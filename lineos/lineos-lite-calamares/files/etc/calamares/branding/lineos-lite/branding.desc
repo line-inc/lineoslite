@@ -1,0 +1,40 @@
+# LineOS Lite installer branding - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+---
+componentName: lineos-lite
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 960px,620px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         LineOS Lite
+    shortProductName:    LineOS Lite
+    version:             1.0
+    shortVersion:        1.0
+    versionedName:       LineOS Lite 1.0
+    shortVersionedName:  LineOS Lite 1.0
+    bootloaderEntryName: LineOS Lite
+    productUrl:          https://lineinc.ro
+    supportUrl:          https://lineinc.ro
+    knownIssuesUrl:      https://lineinc.ro
+    releaseNotesUrl:     https://lineinc.ro
+    donateUrl:           https://lineinc.ro
+
+images:
+    productLogo:         "lineos-icon.png"
+    productIcon:         "lineos-icon.png"
+    productWelcome:      "welcome.png"
+    productBanner:       "release-name-logo.png"
+
+slideshowAPI: 2
+slideshow:               "show.qml"
+
+style:
+   SidebarBackground:        "#2a2e32"
+   SidebarText:              "#ffffff"
+   SidebarTextCurrent:       "#39c653"
+   SidebarBackgroundCurrent: "#2a2e32"

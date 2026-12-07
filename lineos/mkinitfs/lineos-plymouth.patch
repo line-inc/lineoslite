@@ -1,0 +1,80 @@
+--- a/initramfs-init.in	2026-12-03 15:01:32.000000000 +0200
++++ b/initramfs-init.in	2026-12-08 00:27:57.649267441 +0200
+@@ -18,6 +18,35 @@
+ 	printf " * %s: " "$last_emsg"
+ }
+ 
++# LineOS Lite (Line Inc. - https://lineinc.ro): boot splash in the initramfs.
++# Needs "splash" on the kernel command line and the "plymouth" mkinitfs
++# feature. The real graphics driver only loads after switch_root, so the
++# initramfs uses the firmware framebuffer (simpledrm) and shows the simple
++# LineOS Lite logo + spinner; it quits keeping the picture on screen and the
++# OpenRC service "lineos-plymouth" starts the chosen animation on the real
++# driver.
++plymouth_running=""
++lineos_plymouth_start() {
++	[ "$KOPT_splash" = yes ] || return 0
++	[ -n "$plymouth_running" ] && return 0
++	command -v plymouthd >/dev/null 2>&1 || return 0
++	mkdir -p "$ROOT"/run/plymouth
++	plymouthd --mode=boot --pid-file="$ROOT"/run/plymouth/pid --attach-to-session \
++		--kernel-command-line="$(cat /proc/cmdline) plymouth.use-simpledrm plymouth.ignore-udev plymouth.splash=lineos-lite-spinner" \
++		|| return 0
++	plymouth show-splash
++	plymouth_running=yes
++}
++lineos_plymouth_newroot() {
++	[ -n "$plymouth_running" ] || return 0
++	plymouth quit --retain-splash
++	plymouth_running=""
++}
++lineos_plymouth_hide() {
++	[ -n "$plymouth_running" ] && plymouth hide-splash
++	return 0
++}
++
+ eend() {
+ 	if [ "$1" = 0 ] || [ $# -lt 1 ] ; then
+ 		echo "$last_emsg: ok." > "$ROOT"/dev/kmsg
+@@ -35,6 +64,7 @@
+ }
+ 
+ recovery_shell() {
++	lineos_plymouth_hide
+ 	if [ -n "$KOPT_panic" ]; then
+ 		# emergency shell disabled. let kernel panic instead
+ 		exit
+@@ -853,6 +883,8 @@
+ 		sh
+ 	fi
+ 
++	lineos_plymouth_start
++
+ 	if echo "$KOPT_modules $rootfstype" | grep -qw btrfs; then
+ 		/sbin/btrfs device scan >/dev/null || \
+ 			echo "Failed to scan devices for btrfs filesystem."
+@@ -925,6 +957,7 @@
+ 			$MOCK mount -o move "$DIR" "$sysroot/$DIR"
+ 		fi
+ 	done
++	lineos_plymouth_newroot
+ 	$MOCK sync
+ 	# shellcheck disable=SC2093
+ 	# shellcheck disable=SC2086
+@@ -949,6 +982,8 @@
+ 	$repoopts -a "$ROOT"/tmp/apkovls
+ eend $?
+ 
++[ "$SINGLEMODE" = "yes" ] || lineos_plymouth_start
++
+ # Setup network interfaces
+ if $do_networking; then
+ 	configure_ip
+@@ -1220,6 +1255,7 @@
+ sync
+ 
+ [ "$KOPT_splash" = "init" ] && echo exit > "$sysroot/$splashfile"
++lineos_plymouth_newroot
+ echo ""
+ # shellcheck disable=SC2093
+ # shellcheck disable=SC2086

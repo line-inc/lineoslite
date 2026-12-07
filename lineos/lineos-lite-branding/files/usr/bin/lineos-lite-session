@@ -1,0 +1,20 @@
+#!/bin/sh
+# LineOS Lite - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# First login of a user: LineOS Lite wallpaper on every monitor and a LineOS
+# profile picture. Runs from /etc/xdg/autostart, then never again.
+done_file="${XDG_CONFIG_HOME:-$HOME/.config}/lineos-lite-session.done"
+[ -e "$done_file" ] && exit 0
+WALL=/usr/share/backgrounds/lineos-lite/lineos-wallpaper-01.jpg
+# xfdesktop creates its per-monitor properties when it starts
+i=0
+while [ $i -lt 30 ] && ! xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -q 'last-image$'; do
+	sleep 0.5; i=$((i + 1))
+done
+for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'last-image$'); do
+	xfconf-query -c xfce4-desktop -p "$p" -s "$WALL"
+	xfconf-query -c xfce4-desktop -p "${p%last-image}image-style" -n -t int -s 5 2>/dev/null \
+		|| xfconf-query -c xfce4-desktop -p "${p%last-image}image-style" -s 5
+done
+[ -e "$HOME/.face" ] || lineos-lite-avatar "/usr/share/lineos-lite/avatars/LineOS Green.png"
+mkdir -p "${done_file%/*}" && touch "$done_file"

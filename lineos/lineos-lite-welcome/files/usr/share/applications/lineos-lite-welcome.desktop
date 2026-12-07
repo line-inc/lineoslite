@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS Lite Welcome
+Comment=Install, update and set up LineOS Lite
+Exec=lineos-lite-welcome
+Icon=lineos
+Categories=System;Settings;

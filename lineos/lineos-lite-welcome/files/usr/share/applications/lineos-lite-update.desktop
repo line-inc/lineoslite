@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Update LineOS Lite
+Comment=Get the latest LineOS Lite and app updates
+Exec=xfce4-terminal --title="Update LineOS Lite" --hold -x lineos-lite-update
+Icon=system-software-update
+Categories=System;

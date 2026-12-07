@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install LineOS Lite
+Comment=Install LineOS Lite on this computer
+Exec=lineos-lite-welcome --install
+Icon=lineos
+Terminal=false
+Categories=System;

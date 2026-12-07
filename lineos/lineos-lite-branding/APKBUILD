@@ -1,0 +1,22 @@
+# LineOS Lite branding - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+pkgname=lineos-lite-branding
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite branding: os-release, boot animation, wallpapers, icons, avatars, Xfce and login screen look"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="plymouth plymouth-drm yad fastfetch"
+install="$pkgname.post-install $pkgname.post-upgrade"
+triggers="$pkgname.trigger=/usr/lib:/etc:/etc/mkinitfs"
+options="!check"   # artwork and scripts, nothing to test
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/usr/bin/* "$pkgdir"/usr/lib/lineos-lite/* "$pkgdir"/etc/init.d/*
+}

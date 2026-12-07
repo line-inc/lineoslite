@@ -1,0 +1,20 @@
+# LineOS Lite Welcome - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+pkgname=lineos-lite-welcome
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite Welcome: install, update and set up LineOS Lite"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="lineos-lite-branding lineos-lite-keys yad doas"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/usr/bin/*
+}

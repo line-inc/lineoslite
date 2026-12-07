@@ -1,0 +1,25 @@
+# LineOS Lite firmware selection - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# Firmware for common PCs and laptops: AMD/Intel graphics, Intel/Realtek/
+# Atheros/Broadcom/MediaTek Wi-Fi and Bluetooth, Realtek network cards
+# (about 260 MB instead of 840 MB for all of linux-firmware).
+pkgname=lineos-lite-firmware
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite: firmware for common PCs and laptops"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="
+	linux-firmware-amd linux-firmware-amdgpu linux-firmware-radeon
+	linux-firmware-i915 linux-firmware-xe linux-firmware-intel
+	linux-firmware-rtl_nic linux-firmware-rtlwifi linux-firmware-rtw88 linux-firmware-rtw89 linux-firmware-rtl_bt
+	linux-firmware-ath9k_htc linux-firmware-ath10k linux-firmware-ath6k linux-firmware-qca
+	linux-firmware-brcm linux-firmware-cypress linux-firmware-mediatek linux-firmware-other
+	"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+}

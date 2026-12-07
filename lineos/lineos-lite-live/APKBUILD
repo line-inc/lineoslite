@@ -1,0 +1,20 @@
+# LineOS Lite live session - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+pkgname=lineos-lite-live
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite live ISO session: live user, automatic login, installer"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="lineos-lite-desktop lineos-lite-calamares"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/etc/init.d/*
+}

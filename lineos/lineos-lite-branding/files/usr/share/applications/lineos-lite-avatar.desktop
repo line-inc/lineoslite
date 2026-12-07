@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Profile Picture
+GenericName=LineOS Lite profile picture
+Comment=Choose your picture for the login screen and the start menu
+Exec=lineos-lite-avatar
+Icon=lineos
+Categories=Settings;DesktopSettings;
+Keywords=avatar;user;face;account;

@@ -1,0 +1,161 @@
+#!/bin/sh
+#
+# LineOS Lite boot animation settings - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+#   lineos-boot-animation                 choose the boot animation (window)
+#   lineos-boot-animation --set lineos    LineOS Lite 1.0 intro animation (default)
+#   lineos-boot-animation --set spinner   LineOS Lite logo + spinning ring only
+#   lineos-boot-animation --setup         prepare this system for the animation
+#   lineos-boot-animation --status        print the current choice
+#
+# How it works on LineOS Lite: the initramfs shows the logo + spinner on the
+# firmware framebuffer ("plymouth" mkinitfs feature, "splash" kernel option);
+# the OpenRC service lineos-plymouth then plays the chosen animation on the
+# real graphics driver, and lineos-plymouth-quit lets the login screen wait
+# for the intro to finish. Changing the choice needs no initramfs rebuild.
+
+TITLE="LineOS Lite Boot Animation"
+ICON=lineos
+MKINITFS_CONF=/etc/mkinitfs/mkinitfs.conf
+CMDLINE_STAMP=/var/lib/lineos-lite/boot-cmdline-v1
+QUIET_OPTS="quiet splash"
+
+die() { echo "lineos-boot-animation: $*" >&2; exit 1; }
+in_chroot() {
+	# the installer and image builds run this in a chroot: / is not the root of PID 1
+	[ "$(stat -c %d:%i / 2>/dev/null)" != "$(stat -c %d:%i /proc/1/root/. 2>/dev/null)" ]
+}
+
+current_theme() {
+	sed -n 's/^Theme=//p' /etc/plymouth/plymouthd.conf 2>/dev/null | tail -1
+}
+
+set_plymouth_theme() {
+	# written directly: plymouth-set-default-theme needs bash
+	local conf=/etc/plymouth/plymouthd.conf
+	mkdir -p /etc/plymouth
+	[ -f "$conf" ] || : > "$conf"
+	grep -q '^\[Daemon\]' "$conf" || printf '[Daemon]\n' >> "$conf"
+	if grep -q '^Theme=' "$conf"; then
+		sed -i "s/^Theme=.*/Theme=$1/" "$conf"
+	else
+		sed -i "/^\[Daemon\]/a Theme=$1" "$conf"
+	fi
+	grep -q '^ShowDelay=' "$conf" || sed -i "/^Theme=/a ShowDelay=0" "$conf"
+}
+
+# ---- initramfs: "plymouth" feature ---------------------------------------------
+setup_initramfs() {   # prints "changed" when mkinitfs.conf was changed
+	[ -f "$MKINITFS_CONF" ] || return 0
+	grep -q '^features=.*\bplymouth\b' "$MKINITFS_CONF" && return 0
+	if grep -q '^features=' "$MKINITFS_CONF"; then
+		sed -i 's/^features="\([^"]*\)"/features="\1 plymouth"/' "$MKINITFS_CONF"
+	else
+		echo 'features="base plymouth"' >> "$MKINITFS_CONF"
+	fi
+	echo changed
+}
+
+rebuild_initramfs() {
+	in_chroot && return 0   # the installer builds the initramfs itself
+	command -v mkinitfs >/dev/null || return 0
+	local m flavor
+	for m in /lib/modules/*; do
+		[ -d "$m" ] || continue
+		m=${m##*/}; flavor=${m##*-}
+		[ -e "/boot/vmlinuz-$flavor" ] || continue
+		echo ":: Rebuilding the initramfs ($flavor) for the boot animation..."
+		mkinitfs -o "/boot/initramfs-$flavor" "$m"
+	done
+}
+
+# ---- kernel command line (once; the user may change it afterwards) -------------
+add_opts() {   # add_opts "<options>" -> options with $QUIET_OPTS added
+	local line=" $1 " o
+	for o in $QUIET_OPTS; do
+		case "$line" in *" $o "*) ;; *) line="$line$o " ;; esac
+	done
+	echo $line
+}
+
+setup_cmdline() {
+	[ -e "$CMDLINE_STAMP" ] && return 0
+	local cur
+	if [ -f /etc/default/grub ] && grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub; then
+		cur=$(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT=["'\'']\{0,1\}\([^"'\'']*\)["'\'']\{0,1\}$/\1/p' /etc/default/grub)
+		sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"$(add_opts "$cur")\"|" /etc/default/grub
+		if [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null; then
+			grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || echo "warning: grub-mkconfig failed" >&2
+		fi
+	fi
+	if [ -f /etc/update-extlinux.conf ]; then
+		cur=$(sed -n 's/^default_kernel_opts="\(.*\)"$/\1/p' /etc/update-extlinux.conf)
+		sed -i "s|^default_kernel_opts=.*|default_kernel_opts=\"$(add_opts "$cur")\"|" /etc/update-extlinux.conf
+		command -v update-extlinux >/dev/null && update-extlinux >/dev/null 2>&1
+	fi
+	mkdir -p "${CMDLINE_STAMP%/*}" && touch "$CMDLINE_STAMP"
+}
+
+setup_services() {
+	command -v rc-update >/dev/null || return 0
+	rc-update add lineos-plymouth sysinit >/dev/null 2>&1
+	rc-update add lineos-plymouth-quit default >/dev/null 2>&1
+	return 0
+}
+
+setup() {
+	[ "$(id -u)" -eq 0 ] || die "--setup must run as root"
+	case "$(current_theme)" in
+		lineos-lite|lineos-lite-spinner) ;;
+		*) set_plymouth_theme lineos-lite ;;
+	esac
+	setup_services
+	in_chroot || setup_cmdline
+	[ "$(setup_initramfs)" = changed ] && rebuild_initramfs
+	return 0
+}
+
+set_theme() {
+	[ "$(id -u)" -eq 0 ] || die "--set must run as root"
+	case $1 in
+		lineos)  set_plymouth_theme lineos-lite ;;
+		spinner) set_plymouth_theme lineos-lite-spinner ;;
+		*) die "unknown choice '$1' (use lineos or spinner)" ;;
+	esac
+	setup
+}
+
+# ---- window ---------------------------------------------------------------------
+choose() {
+	command -v yad >/dev/null || die "yad is required"
+	local a=FALSE b=FALSE out choice cmd
+	[ "$(current_theme)" = lineos-lite-spinner ] && b=TRUE || a=TRUE
+	out=$(yad --list --radiolist --title="$TITLE" --window-icon="$ICON" --image="$ICON" --center \
+		--width=580 --height=300 --text="<b>Boot animation</b>\nWhat LineOS Lite shows while the computer starts.\n" \
+		--column="" --column="Animation" --column="Description" --print-column=2 --separator= \
+		"$a" "LineOS Lite 1.0 animation" "The LineOS Lite intro, then the spinning ring (default)" \
+		"$b" "Logo and spinner" "Only the LineOS Lite logo with the spinning ring" \
+		--button="Cancel!window-close":1 --button="Apply!dialog-ok-apply":0) || exit 0
+	case $out in
+		"LineOS Lite 1.0 animation") choice=lineos ;;
+		"Logo and spinner")          choice=spinner ;;
+		*) exit 0 ;;
+	esac
+	cmd="doas /usr/bin/lineos-boot-animation --set $choice && echo && echo 'Done. The new boot animation shows at the next start.'"
+	if command -v xfce4-terminal >/dev/null; then
+		xfce4-terminal --hold --title="$TITLE" -x sh -c "$cmd"
+	else
+		pkexec /usr/bin/lineos-boot-animation --set "$choice" \
+			&& yad --info --title="$TITLE" --window-icon="$ICON" --center \
+				--text="Done. The new boot animation shows at the next start." --button=OK:0
+	fi
+}
+
+case "$1" in
+	--set)    set_theme "$2" ;;
+	--setup)  setup ;;
+	--status) [ "$(current_theme)" = lineos-lite-spinner ] && echo spinner || echo lineos ;;
+	""|--gui) choose ;;
+	*) die "unknown option $1 (see the top of $0)" ;;
+esac

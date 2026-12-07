@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+# LineOS Lite boot animation - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# Ends the boot animation before the login screen. With the LineOS Lite 1.0
+# animation the login screen waits until the intro has played (about 18 s
+# after it started); the simple logo + spinner never waits.
+
+description="End the LineOS Lite boot animation"
+
+depend() {
+	before display-manager lightdm xdm
+	after lineos-plymouth
+}
+
+start() {
+	plymouth --ping 2>/dev/null || return 0
+	/usr/lib/lineos-lite/boot-animation-wait
+	plymouth quit --retain-splash
+	return 0
+}

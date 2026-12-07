@@ -1,0 +1,70 @@
+# Calamares installer for LineOS Lite (Alpine Linux has no Calamares package)
+# Maintainer: Line Inc. <packages@lineinc.ro>
+pkgname=calamares
+pkgver=3.3.14
+pkgrel=0
+pkgdesc="Distribution-independent installer framework (used by the LineOS Lite installer)"
+url="https://calamares.io"
+arch="x86 x86_64"
+license="GPL-3.0-or-later AND LGPL-2.1-only"
+depends="
+	cryptsetup
+	dosfstools
+	e2fsprogs
+	kpmcore
+	parted
+	py3-jinja2
+	py3-yaml
+	python3
+	rsync
+	shadow
+	util-linux
+	"
+makedepends="
+	cmake
+	extra-cmake-modules
+	icu-dev
+	kcoreaddons-dev
+	kcrash-dev
+	ki18n-dev
+	kwidgetsaddons-dev
+	kpmcore-dev
+	libpwquality-dev
+	linux-headers
+	parted-dev
+	py3-jsonschema
+	py3-yaml
+	python3-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtsvg-dev
+	qt6-qttools-dev
+	samurai
+	yaml-cpp-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/calamares/calamares/releases/download/v$pkgver/calamares-$pkgver.tar.gz"
+options="!check"   # the test suite needs a full desktop session
+
+build() {
+	# modules for other init systems / initramfs tools are left out:
+	# LineOS Lite uses OpenRC and mkinitfs (shellprocess steps)
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DWITH_QT6=ON \
+		-DINSTALL_CONFIG=OFF \
+		-DINSTALL_POLKIT=OFF \
+		-DBUILD_TESTING=OFF \
+		-DBUILD_APPDATA=OFF \
+		-DSKIP_MODULES="dracut dracutlukscfg initcpio initcpiocfg initramfs initramfscfg plymouthcfg services-systemd luksopenswaphookcfg webview interactiveterminal zfs zfshostid packages"
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+sha512sums="
+b402a450c6af04632738c4aaa871644f72e848bd49a1214cf0c9fa7d7f9b07ebf00b98a39cd009b422970633ef2f02b5f7abeccfdda22a343b70c251083ad0c8  calamares-3.3.14.tar.gz
+"

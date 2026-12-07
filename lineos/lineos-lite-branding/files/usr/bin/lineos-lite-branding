@@ -1,0 +1,48 @@
+#!/bin/sh
+# LineOS Lite branding - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# Writes the LineOS Lite identity into os-release, lsb-release, issue and motd.
+# Runs at install, after package updates (apk trigger) and in the live
+# session, so alpine-release / alpine-baselayout updates cannot bring back
+# the Alpine identity. /etc/alpine-release stays: Alpine tools read it.
+
+mkdir -p /usr/lib
+cat > /usr/lib/os-release << 'RELEASE'
+NAME="LineOS Lite"
+PRETTY_NAME="LineOS Lite 1.0"
+VERSION_CODENAME="lite"
+ID=lineoslite
+ID_LIKE=alpine
+VERSION="1.0"
+VERSION_ID="1.0"
+BUILD_ID="1.0-lite"
+ANSI_COLOR="38;2;57;198;83"
+LOGO=lineos
+HOME_URL="https://lineinc.ro"
+SUPPORT_URL="https://lineinc.ro"
+BUG_REPORT_URL="https://lineinc.ro"
+VENDOR_NAME="Line Inc."
+VENDOR_URL="https://lineinc.ro"
+RELEASE
+chmod 644 /usr/lib/os-release
+[ -L /etc/os-release ] || { rm -f /etc/os-release; ln -s ../usr/lib/os-release /etc/os-release; }
+
+cat > /etc/lsb-release << 'RELEASE'
+DISTRIB_ID=LineOSLite
+DISTRIB_RELEASE=1.0
+DISTRIB_DESCRIPTION="LineOS Lite 1.0"
+RELEASE
+
+cat > /etc/issue << 'RELEASE'
+Welcome to LineOS Lite 1.0 - Line Inc. (https://lineinc.ro)
+Kernel \r on \m (\l)
+
+RELEASE
+
+cat > /etc/motd << 'RELEASE'
+Welcome to LineOS Lite 1.0 by Line Inc.
+https://lineinc.ro
+
+RELEASE
+exit 0

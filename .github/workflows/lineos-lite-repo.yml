@@ -1,0 +1,96 @@
+# LineOS Lite package repository - Line Inc. (https://lineinc.ro)
+#
+# Builds the "lineos" packages (lineos/*) for x86 (32-bit) and x86_64, signs
+# them with the LineOS Lite key (secret LINEOS_LITE_SIGNING_KEY) and
+# publishes the repository on GitHub Pages:
+#   https://line-inc.github.io/lineoslite/v3.25/lineos/<arch>/
+name: LineOS Lite package repository
+
+on:
+  push:
+    branches: [ master ]
+    paths: [ "lineos/**", "lineos-lite/build-packages.sh", ".github/workflows/lineos-lite-repo.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: lineos-lite-repo
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [ x86_64, x86 ]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            lineos
+            lineos-lite
+      - name: Build and sign the packages
+        env:
+          KEY: ${{ secrets.LINEOS_LITE_SIGNING_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "secret LINEOS_LITE_SIGNING_KEY is missing"; exit 1; }
+          umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/lineos-lite.rsa"; umask 022
+          platform=linux/amd64; [ "${{ matrix.arch }}" = x86 ] && platform=linux/386
+          mkdir -p out
+          docker run --rm --platform "$platform" \
+            -e LINEOS_PKGREL="${{ github.run_number }}" \
+            -v "$PWD:/src:ro" -v "$PWD/out:/out" -v "$RUNNER_TEMP/lineos-lite.rsa:/key:ro" \
+            alpine:3.25 sh -c 'sh /src/lineos-lite/build-packages.sh /src /out /key && chown -R '"$(id -u)"' /out'
+          rm -f "$RUNNER_TEMP/lineos-lite.rsa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repo-${{ matrix.arch }}
+          path: out/lineos/${{ matrix.arch }}
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: lineos/lineos-lite-keys
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: repo-*
+          path: artifacts
+      - name: Assemble the site
+        run: |
+          for a in x86 x86_64; do
+            mkdir -p site/v3.25/lineos/$a
+            cp artifacts/repo-$a/* site/v3.25/lineos/$a/
+          done
+          cp lineos/lineos-lite-keys/lineos-lite.rsa.pub site/
+          cat > site/index.html <<'HTML'
+          <!DOCTYPE html><html><head><meta charset="utf-8"><title>LineOS Lite packages</title></head>
+          <body style="font-family:sans-serif;background:#2a2e32;color:#fff;padding:2em">
+          <h1>LineOS Lite package repository</h1>
+          <p>Signed apk repository of LineOS Lite by <a style="color:#39c653" href="https://lineinc.ro">Line Inc.</a></p>
+          <pre>https://line-inc.github.io/lineoslite/v3.25/lineos</pre>
+          <p>Key: <a style="color:#39c653" href="lineos-lite.rsa.pub">lineos-lite.rsa.pub</a> (/etc/apk/keys/)</p>
+          </body></html>
+          HTML
+          ls -R site | head -50
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v4

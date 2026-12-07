@@ -1,0 +1,34 @@
+# LineOS Lite desktop - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# Everything of the LineOS Lite desktop: the live ISO and installed systems
+# use the same list, and updates of this package can bring new apps.
+pkgname=lineos-lite-desktop
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite: Xfce desktop, apps and services"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="
+	lineos-lite-keys lineos-lite-branding lineos-lite-welcome
+	bash doas sudo shadow musl-locales tzdata chrony chrony-openrc
+	eudev udev-init-scripts udev-init-scripts-openrc
+	dbus dbus-openrc dbus-x11 elogind elogind-openrc polkit-elogind accountsservice
+	networkmanager networkmanager-wifi networkmanager-openrc network-manager-applet
+	bluez blueman
+	xorg-server xf86-input-libinput xf86-video-fbdev xf86-video-vesa
+	xf86-video-amdgpu xf86-video-intel xf86-video-nouveau mesa-dri-gallium setxkbmap xrandr
+	lightdm lightdm-openrc lightdm-gtk-greeter
+	xfce4 xfce4-terminal xfce4-screenshooter xfce4-whiskermenu-plugin
+	xfce4-pulseaudio-plugin xfce4-notifyd xfce4-taskmanager xfce-polkit
+	mousepad ristretto thunar-archive-plugin thunar-volman xarchiver xdg-user-dirs
+	gvfs udisks2 pipewire pipewire-pulse wireplumber pavucontrol
+	papirus-icon-theme adwaita-icon-theme font-dejavu font-noto
+	firefox fastfetch htop nano
+	"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+}

@@ -1,74 +1,82 @@
-# Alpine Linux aports repository
+<p align="center"><img src="lineos-lite/logo.png" width="128" alt="LineOS Lite"></p>
 
-This repository contains the APKBUILD files for each and every
-Alpine Linux package, along with the required patches and scripts,
-if any.
+<h1 align="center">LineOS Lite 1.0</h1>
 
-It also contains some extra files and directories related to testing
-(and therefore, building) those packages on GitLab (via GitLab CI).
+<p align="center"><b>The lightweight LineOS by Line Inc.</b> - Xfce desktop on Alpine Linux, runs from RAM.<br>
+<a href="https://lineinc.ro">lineinc.ro</a> · big sister: <a href="https://github.com/Line-Incorporated/lineiso">LineOS 1.0</a></p>
 
-If you want to contribute, please read the
-[contributor guide](https://wiki.alpinelinux.org/wiki/Alpine_Linux:Contribute)
-and feel free to either submit a merge request on
-[GitLab](https://gitlab.alpinelinux.org/alpine/aports),
-or to submit a git patch on the Alpine aports mailing list
-([~alpine/aports@lists.alpinelinux.org](mailto:~alpine/aports@lists.alpinelinux.org)). (note: this mailing list is presently not functional)
+---
 
-## Repositories
+## What it is
 
-The Alpine Linux aports tree consists of 3 repositories (directories). Each of
-these 3 repositories have its own set of policies, use cases and workflows.
-Below is a definition of the basic policies your package should apply to.
-Additional policies could apply, please refer to our developer guidelines.
+LineOS Lite is the light LineOS: the same look and tools as LineOS 1.0, on
+Alpine Linux, for old and new PCs - **32-bit (x86, i586) and 64-bit (x86_64)**.
 
-### main
+* **Alpine Linux 3.25 base** (musl, OpenRC, apk) - small, fast, secure
+* **Xfce desktop** with the LineOS look: 12 LineOS wallpapers, LineOS start
+  button, dark theme with LineOS green, LineOS login screen
+* **LineOS Lite 1.0 boot animation** (Plymouth): the LineOS intro with
+  "Lite 1.0", or the simple logo with spinner (setting "Boot Animation")
+* **LineOS Lite installer** (Calamares): offline from the ISO or online with
+  the latest packages; BIOS and UEFI (32 and 64 bit), GRUB with LineOS Lite look
+* **LineOS Lite Welcome**: install, update, boot animation, profile picture
+* **11 LineOS profile pictures**, `fastfetch` with the Line Inc. logo
+* **Signed LineOS Lite package repository**: updates arrive with the
+  normal Alpine updates (`lineos-lite-update` or `apk upgrade`)
 
-Packages in the main repository should be supported following our official
-release cycle documentation as defined on our
-[website](https://alpinelinux.org/releases/). In case of doubt a package should
-be moved to our community repository instead. The policy for a package in the
-main repository is if this package is reasonable to be expected in a basic
-system and has a developer assigned to it who can maintain it as documented on
-our release page. A package in main is also expected to include proper
-documentation if shipped with the source code and have test suites enabled if
-provided. New packages are rarely introduced directly into the main repository
-and should follow the workflow: `testing => main`.
+## System requirements
 
-### community
+| | Minimum | Recommended |
+|---|---|---|
+| CPU | i586 (32-bit) or x86_64 | 2 cores |
+| RAM | 1 GB (installed), 2 GB (live) | 4 GB |
+| Disk | 6 GB | 20 GB |
+| Boot | BIOS or UEFI (32/64-bit), from USB/DVD | |
 
-Packages in the community repository should be supported following our official
-release cycle documentation as defined on our
-[website](https://alpinelinux.org/releases/). Packages in community are those
-that do not belong in our main repository and have finished testing in our
-testing repository. A package should have a maintainer and have test suites
-enabled if provided and is preferred to ship documentation if the source code
-provides it. New packages are rarely introduced directly into the community
-repository and should follow the workflow: `testing => community`
+## Packages (`lineos/`, repository `lineos`)
 
-### testing
+| Package | What |
+|---|---|
+| `lineos-lite-branding` | os-release, boot animation (themes, OpenRC services, `lineos-boot-animation`), wallpapers, icons, avatars, Xfce + login screen look |
+| `lineos-lite-welcome` | LineOS Lite Welcome, `lineos-lite-update` |
+| `lineos-lite-keys` | public key of the signed repository, repository entry |
+| `lineos-lite-desktop` | the whole Xfce desktop (meta package) |
+| `lineos-lite-firmware` | firmware for common PCs and laptops (meta package) |
+| `lineos-lite-live` | live session: live user `lineos`, automatic login, install icon |
+| `lineos-lite-calamares` | installer settings, branding and install steps |
+| `calamares` | the Calamares installer (not packaged by Alpine) |
+| `mkinitfs` | Alpine's mkinitfs with the boot splash in the initramfs |
 
-Packages in the testing repositories do **not** follow our official release
-cycle documentation as defined on our
-[website](https://alpinelinux.org/releases/) and are **not** included in our
-official releases and are only shipped in our edge branch. This repository is
-specifically designed to introduce and test packages and as a staging area for
-our other repositories. The packages do not follow any of the previously
-mentioned policies and only need to be able to be build correctly. After the
-package is verified to be working it should be moved to one of the other
-repositories as soon as possible following the policies set for that repository.
-If the package is not moved within a 6 month period we will notify the
-maintainer and remove it after 9 months.
+The repository is built and signed by GitHub Actions
+(`.github/workflows/lineos-lite-repo.yml`) and published on GitHub Pages:
+`https://line-inc.github.io/lineoslite/v3.25/lineos`.
 
-## Git Hooks
+## Build
 
-You can find some useful git hooks in the `.githooks` directory.
-To use them, run the following command after cloning this repository:
+Needs Docker.
 
 ```sh
-git config --local core.hooksPath .githooks
+# packages (x86_64; use --platform linux/386 for x86)
+docker run --rm -v "$PWD:/src" -v "$PWD/out:/out" -v ~/.lineos-lite-keys/lineos-lite.rsa:/key:ro \
+    alpine:3.25 sh /src/lineos-lite/build-packages.sh /src /out /key
+# ISO (uses the published repository, or a local one as 3rd argument)
+lineos-lite/build-iso.sh x86      # -> out/LineOS-Lite-1.0-x86.iso
+lineos-lite/build-iso.sh x86_64   # -> out/LineOS-Lite-1.0-x86_64.iso
 ```
 
-## Guidelines
+## Where things are
 
-- [Coding style](CODINGSTYLE.md) - Guidelines for writing APKBUILDs.
-- [Commit style](COMMITSTYLE.md) - Guidelines for git commit messages.
+| Path | What |
+|---|---|
+| `lineos/` | the LineOS Lite packages |
+| `scripts/mkimg.lineoslite.sh` | ISO profile (packages, boot menus, boot splash) |
+| `scripts/genapkovl-lineoslite.sh` | live system: installed packages, services |
+| `lineos-lite/iso/` | boot menu artwork |
+| `lineos-lite/build-*.sh` | container builds of the packages and the ISO |
+
+The rest of this repository is the Alpine Linux package tree (`aports`) it is
+forked from; see [README.alpine.md](README.alpine.md). LineOS Lite is based on
+[Alpine Linux](https://alpinelinux.org) and is not affiliated with it.
+
+---
+© Line Inc. All rights reserved. Alpine Linux packages keep their own licenses.

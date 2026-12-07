@@ -1,0 +1,16 @@
+# LineOS Lite package signing key - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+pkgname=lineos-lite-keys
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="Public key of the signed LineOS Lite package repository, and the repository itself"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+install="$pkgname.post-install $pkgname.post-upgrade"
+options="!check"
+source="lineos-lite.rsa.pub"
+
+package() {
+	install -Dm644 "$srcdir"/lineos-lite.rsa.pub "$pkgdir"/etc/apk/keys/lineos-lite.rsa.pub
+}

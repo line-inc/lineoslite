@@ -1,0 +1,27 @@
+#!/bin/sh
+#
+# LineOS Lite - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# lineos-lite-update: update the whole system in one go:
+#   - LineOS Lite updates from the signed "lineos" repository
+#   - Alpine Linux package updates
+# Extra arguments are passed on to "apk upgrade".
+
+REPO="https://line-inc.github.io/lineoslite/v$(cut -d. -f1,2 /etc/alpine-release)/lineos"
+SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO=doas
+
+echo "==> LineOS Lite update"
+if [ ! -e /etc/apk/keys/lineos-lite.rsa.pub ]; then
+	echo "error: the LineOS Lite signing key is missing (package lineos-lite-keys)" >&2
+	exit 1
+fi
+if ! grep -q "line-inc.github.io/lineoslite" /etc/apk/repositories; then
+	echo "==> Adding the LineOS Lite repository"
+	echo "$REPO" | $SUDO tee -a /etc/apk/repositories >/dev/null || exit 1
+fi
+$SUDO apk update || exit 1
+$SUDO apk upgrade "$@" || exit 1
+for pkg in lineos-lite-keys lineos-lite-branding lineos-lite-welcome; do
+	apk info -e "$pkg" >/dev/null || $SUDO apk add "$pkg"
+done
+echo "==> LineOS Lite is up to date."

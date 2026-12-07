@@ -1,0 +1,18 @@
+#!/bin/sh
+# LineOS Lite - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Waits until the LineOS Lite 1.0 intro has played (the login screen would
+# otherwise cover it on fast computers). The simple "logo and spinner"
+# animation never waits.
+
+INTRO=23     # the intro takes 18.4 s at 50 frames/s (lineos-lite.script); slower
+             # graphics draw fewer frames per second, so leave some slack
+
+theme=$(sed -n 's/^Theme=//p' /etc/plymouth/plymouthd.conf 2>/dev/null | tail -1)
+[ "$theme" = lineos-lite ] || exit 0
+plymouth --ping 2>/dev/null || exit 0
+start=$(cat /run/plymouth/lineos-start 2>/dev/null) || exit 0
+up=$(cut -d' ' -f1 /proc/uptime)
+wait=$(awk -v u="$up" -v s="$start" -v d="$INTRO" 'BEGIN { w = s + d - u; if (w > 0 && w < 30) printf "%.2f", w; else print 0 }')
+[ "$wait" != 0 ] && sleep "$wait"
+exit 0

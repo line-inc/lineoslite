@@ -1,0 +1,32 @@
+#!/sbin/openrc-run
+# LineOS Lite live session - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+
+description="LineOS Lite live session (live user, branding)"
+
+depend() {
+	need localmount
+	before display-manager lightdm
+}
+
+start() {
+	ebegin "Preparing the LineOS Lite live session"
+	/usr/bin/lineos-lite-branding
+	touch /etc/lineos-lite-live
+	# live user "lineos" (no password), logged in automatically by LightDM
+	if ! id lineos >/dev/null 2>&1; then
+		adduser -D -s /bin/bash -g "LineOS Lite Live" lineos
+		passwd -d lineos >/dev/null 2>&1
+		getent group autologin >/dev/null || addgroup -S autologin
+		for g in wheel audio video input netdev plugdev autologin; do
+			getent group "$g" >/dev/null && addgroup lineos "$g" 2>/dev/null
+		done
+		mkdir -p /etc/doas.d
+		echo "permit nopass :wheel" > /etc/doas.d/lineos-live.conf
+		chmod 600 /etc/doas.d/lineos-live.conf
+		install -Dm755 /usr/share/applications/lineos-lite-install.desktop \
+			/home/lineos/Desktop/lineos-lite-install.desktop
+		chown -R lineos:lineos /home/lineos
+	fi
+	eend 0
+}

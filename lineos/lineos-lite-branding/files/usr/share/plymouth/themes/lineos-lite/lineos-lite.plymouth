@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=LineOS Lite
+Description=LineOS Lite 1.0 boot animation by Line Inc. (https://lineinc.ro)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/lineos-lite
+ScriptFile=/usr/share/plymouth/themes/lineos-lite/lineos-lite.script

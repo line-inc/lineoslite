@@ -1,0 +1,6 @@
+/* LineOS Lite: LineOS green accent on Adwaita-dark - Line Inc. (https://lineinc.ro) */
+@define-color accent_color #39c653;
+@define-color accent_bg_color #2fa845;
+@define-color theme_selected_bg_color #2fa845;
+@define-color theme_selected_fg_color #ffffff;
+@define-color selected_bg_color #2fa845;

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS Lite Welcome
+Exec=lineos-lite-welcome --autostart
+Icon=lineos
+OnlyShowIn=XFCE;
+NoDisplay=true

@@ -88,7 +88,7 @@ build_syslinux() {
 	local _fn
 	mkdir -p "$DESTDIR"/boot/syslinux
 	apk fetch --root "$APKROOT" --stdout syslinux | tar -C "$DESTDIR" -xz usr/share/syslinux
-	for _fn in isohdpfx.bin isolinux.bin ldlinux.c32 libutil.c32 libcom32.c32 mboot.c32; do
+	for _fn in isohdpfx.bin isolinux.bin ldlinux.c32 libutil.c32 libcom32.c32 mboot.c32 $syslinux_extra_files; do
 		mv "$DESTDIR"/usr/share/syslinux/$_fn "$DESTDIR"/boot/syslinux/$_fn
 	done
 	rm -rf "$DESTDIR"/usr
@@ -105,6 +105,7 @@ syslinux_gen_config() {
 	echo "TIMEOUT ${syslinux_timeout:-10}"
 	echo "PROMPT ${syslinux_prompt:-1}"
 	echo "DEFAULT ${kernel_flavors%% *}"
+	[ -z "$syslinux_menu" ] || printf "%s\n" "$syslinux_menu"
 
 	local _f _p _initrd
 	for _f in $kernel_flavors; do
@@ -117,7 +118,7 @@ syslinux_gen_config() {
 			cat <<- EOF
 
 			LABEL $_f
-				MENU LABEL Linux $_f
+				MENU LABEL ${boot_title:-Linux $_f}
 				KERNEL /boot/vmlinuz-$_f
 				INITRD $_initrd
 				FDTDIR /boot/dtbs-$_f
@@ -137,7 +138,8 @@ syslinux_gen_config() {
 
 grub_gen_config() {
 	local _f _p _initrd
-	echo "set timeout=1"
+	echo "set timeout=${grub_timeout:-1}"
+	[ -z "$grub_theme" ] || printf "%s\n" "$grub_theme"
 	for _f in $kernel_flavors; do
 		if [ -z "${xen_params+set}" ]; then
 			_initrd="/boot/initramfs-$_f"
@@ -147,7 +149,7 @@ grub_gen_config() {
 
 			cat <<- EOF
 
-			menuentry "Linux $_f" {
+			menuentry "${boot_title:-Linux $_f}" {
 				linux	/boot/vmlinuz-$_f $initfs_cmdline $kernel_cmdline
 				initrd	$_initrd
 			}
@@ -188,7 +190,7 @@ build_grub_cfg() {
 }
 
 gen_volid() {
-	printf "%s" "alpine-${profile_abbrev:-$PROFILE} ${RELEASE%_rc*} $ARCH" | cut -c1-32
+	printf "%s" "${volid_prefix:-alpine}-${profile_abbrev:-$PROFILE} ${RELEASE%_rc*} $ARCH" | cut -c1-32
 }
 
 grub_gen_earlyconf() {

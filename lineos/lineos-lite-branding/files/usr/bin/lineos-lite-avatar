@@ -1,0 +1,41 @@
+#!/bin/sh
+# LineOS Lite profile picture - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# Pick one of the LineOS profile pictures (or any picture) for the login
+# screen and the start menu: ~/.face, plus AccountsService when present.
+#   lineos-lite-avatar [picture]
+
+AVATARS=/usr/share/lineos-lite/avatars
+TITLE="Profile Picture"
+pic="$1"
+if [ -z "$pic" ]; then
+	command -v yad >/dev/null || { echo "yad is required" >&2; exit 1; }
+	set --
+	for f in "$AVATARS"/*.png; do
+		[ -e "$f" ] || continue
+		n=${f##*/}; n=${n%.png}
+		set -- "$@" "$f" "${n#LineOS }"
+	done
+	set -- "$@" "" "Other picture..."
+	choice=$(yad --list --title="$TITLE" --window-icon=lineos --image=lineos --center \
+		--width=420 --height=560 --text="<b>Choose your profile picture</b>\nShown on the login screen and in the start menu." \
+		--column="Picture:IMG" --column="Name" --print-column=2 --separator= \
+		--button="Cancel!window-close":1 --button="Use picture!dialog-ok-apply":0 "$@") || exit 0
+	if [ "$choice" = "Other picture..." ]; then
+		pic=$(yad --file --title="$TITLE" --window-icon=lineos --center --width=800 --height=560 \
+			--file-filter="Pictures | *.png *.jpg *.jpeg *.svg *.webp") || exit 0
+	else
+		pic="$AVATARS/LineOS $choice.png"
+	fi
+fi
+[ -r "$pic" ] || { echo "no such picture: $pic" >&2; exit 1; }
+cp -f "$pic" "$HOME/.face" && chmod 644 "$HOME/.face"
+ln -sf .face "$HOME/.face.icon"
+# AccountsService (used by LightDM): only through its D-Bus API, as the user
+if command -v dbus-send >/dev/null; then
+	dbus-send --system --print-reply --dest=org.freedesktop.Accounts \
+		"/org/freedesktop/Accounts/User$(id -u)" org.freedesktop.Accounts.User.SetIconFile \
+		string:"$HOME/.face" >/dev/null 2>&1
+fi
+exit 0

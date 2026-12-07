@@ -1,0 +1,161 @@
+#!/bin/sh
+#
+# LineOS Lite Welcome - LineOS Lite 1.0
+# Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Usage:
+#   lineos-lite-welcome              open the welcome window
+#   lineos-lite-welcome --install    go straight to "Install LineOS Lite" (live session only)
+#   lineos-lite-welcome --autostart  autostart entry (installed system: first login only)
+
+TITLE="LineOS Lite Welcome"
+PRODUCT="LineOS Lite 1.0"
+URL="https://lineinc.ro"
+ICON=lineos
+CALAMARES_DIR=/etc/calamares
+INSTALL_LOG="$HOME/lineos-lite-install.log"
+
+is_live() { [ -e /etc/lineos-lite-live ] && [ "$(id -un)" = lineos ]; }
+
+die() {
+	echo "lineos-lite-welcome: $1" >&2
+	yad --title="$TITLE" --window-icon="$ICON" --image=dialog-error --center \
+		--text="<b>$1</b>" --button=OK:0 2>/dev/null
+	exit 1
+}
+
+has_internet() {
+	wget -q -T 6 -O /dev/null https://dl-cdn.alpinelinux.org/ 2>/dev/null \
+		|| wget -q -T 6 -O /dev/null "$URL" 2>/dev/null
+}
+
+run_in_terminal() {   # $1 = window title, $2 = shell commands
+	cmd="$2; echo; printf 'Done. Press Enter to close this window...'; read -r _"
+	if command -v xfce4-terminal >/dev/null; then
+		xfce4-terminal --title="$1" -x sh -c "$cmd"
+	elif command -v xterm >/dev/null; then
+		xterm -T "$1" -e sh -c "$cmd"
+	else
+		die "No terminal emulator found."
+	fi
+}
+
+update_mirrors() {
+	run_in_terminal "Fastest Mirror" '
+		echo "==> Choosing the fastest Alpine Linux mirror..."
+		doas setup-apkrepos -f -c || echo "WARNING: could not change the mirror."
+		echo
+		echo "==> Refreshing the package lists..."
+		doas apk update'
+}
+
+update_lineos() {
+	run_in_terminal "Update LineOS Lite" 'lineos-lite-update'
+}
+
+open_support() {
+	xdg-open "$URL" >/dev/null 2>&1 &
+}
+
+install_lineos() {
+	is_live || die "LineOS Lite can only be installed from the LineOS Lite live ISO."
+	command -v calamares >/dev/null || die "The LineOS Lite installer (Calamares) is not available."
+	if pgrep -x calamares >/dev/null; then
+		yad --title="$TITLE" --window-icon="$ICON" --image=dialog-information --center \
+			--text="The LineOS Lite installer is already running." --button=OK:0
+		return
+	fi
+
+	online_ok=no
+	has_internet && online_ok=yes
+	text="<big><b>Install $PRODUCT</b></big>\n\n"
+	text="$text<b>Offline</b>: installs the Xfce desktop exactly as on this live ISO.\n"
+	if [ $online_ok = yes ]; then
+		text="$text<b>Online</b>: installs the latest packages from the internet."
+		yad --title="Install LineOS Lite" --window-icon="$ICON" --image="$ICON" --center --width=520 \
+			--text="$text" \
+			--button="Online!network-wired!Install LineOS Lite with the latest packages from the internet":11 \
+			--button="Offline!network-offline!Install LineOS Lite from the ISO (no internet needed)":13 \
+			--button="Cancel!gtk-cancel":1
+	else
+		text="$text<i>Online install is unavailable: no internet connection was detected.</i>"
+		yad --title="Install LineOS Lite" --window-icon="$ICON" --image="$ICON" --center --width=520 \
+			--text="$text" \
+			--button="Offline!network-offline!Install LineOS Lite from the ISO (no internet needed)":13 \
+			--button="Cancel!gtk-cancel":1
+	fi
+	case $? in
+		11) mode=online ;;
+		13) mode=offline ;;
+		*)  return ;;
+	esac
+	[ -r "$CALAMARES_DIR/settings_$mode.conf" ] || die "Installer configuration settings_$mode.conf is missing."
+
+	{
+		echo "########## $INSTALL_LOG by lineos-lite-welcome"
+		echo "########## Started (UTC): $(date -u '+%F %T')"
+		echo "########## Install mode: $mode"
+		echo "########## $PRODUCT ($(uname -m)), Alpine $(cat /etc/alpine-release 2>/dev/null)"
+		echo "########## Calamares: $(apk info -e -v calamares 2>/dev/null)"
+	} > "$INSTALL_LOG"
+	doas cp "$CALAMARES_DIR/settings_$mode.conf" "$CALAMARES_DIR/settings.conf" >> "$INSTALL_LOG" 2>&1 \
+		|| die "Could not prepare the installer configuration."
+	lang="${LANG:-en_US.UTF-8}"
+	echo "## Starting Calamares (LANG=$lang)" >> "$INSTALL_LOG"
+	doas env DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" LANG="$lang" \
+		XDG_RUNTIME_DIR=/tmp/calamares-runtime calamares -D6 >> "$INSTALL_LOG" 2>&1 &
+	exit 0
+}
+
+main_window() {
+	text="<big><b>Welcome to $PRODUCT</b></big>\n"
+	text="${text}by Line Inc. - <a href='$URL'>$URL</a>\n\n"
+	if is_live; then
+		text="${text}You are running the LineOS Lite live session. Try the desktop, then install LineOS Lite when you are ready."
+	else
+		text="${text}Thank you for choosing LineOS Lite. Documentation, support and contact: $URL"
+	fi
+	while true; do
+		if is_live; then
+			yad --title="$TITLE" --window-icon="$ICON" --image="$ICON" --center --width=560 --text="$text" \
+				--button="Install LineOS Lite!system-software-install!Install LineOS Lite (online or offline)":10 \
+				--button="Fastest Mirror!view-refresh!Choose the fastest package mirror":20 \
+				--button="Support &amp; Docs!help-browser!Open $URL":30 \
+				--button="Close!window-close":1
+		else
+			yad --title="$TITLE" --window-icon="$ICON" --image="$ICON" --center --width=560 --text="$text" \
+				--button="Update LineOS Lite!system-software-update!Get the latest LineOS Lite and app updates":40 \
+				--button="Boot Animation!preferences-desktop-theme!Choose the LineOS Lite 1.0 animation or the logo with the spinner":50 \
+				--button="Profile Picture!user-info!Choose your picture for the login screen":60 \
+				--button="Fastest Mirror!view-refresh!Choose the fastest package mirror":20 \
+				--button="Support &amp; Docs!help-browser!Open $URL":30 \
+				--button="Close!window-close":1
+		fi
+		case $? in
+			10) install_lineos ;;
+			20) update_mirrors ;;
+			30) open_support ;;
+			40) update_lineos ;;
+			50) lineos-boot-animation & ;;
+			60) lineos-lite-avatar & ;;
+			*)  break ;;
+		esac
+	done
+}
+
+command -v yad >/dev/null || { echo "lineos-lite-welcome: yad is required" >&2; exit 1; }
+
+case "$1" in
+	--install)
+		install_lineos ;;
+	--autostart)
+		# installed system: only at the first login after the installation
+		if ! is_live; then
+			marker="${XDG_CONFIG_HOME:-$HOME/.config}/lineos-lite-welcome.done"
+			[ -e "$marker" ] && exit 0
+			mkdir -p "${marker%/*}" && touch "$marker"
+		fi
+		main_window ;;
+	*)
+		main_window ;;
+esac

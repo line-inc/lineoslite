@@ -1,0 +1,27 @@
+#!/sbin/openrc-run
+# LineOS Lite boot animation - Copyright (c) Line Inc. All rights reserved.
+# https://lineinc.ro
+#
+# Plays the chosen LineOS Lite boot animation (Plymouth) as soon as the real
+# graphics driver is loaded. The initramfs splash (logo + spinner) stays on
+# screen until then. Only when "splash" is on the kernel command line.
+
+description="LineOS Lite boot animation"
+
+depend() {
+	need dev
+	after udev-settle udev-trigger hwdrivers modules
+	keyword -prefix -vserver -lxc -docker -podman
+}
+
+start() {
+	grep -qw splash /proc/cmdline || return 0
+	command -v plymouthd >/dev/null || return 0
+	ebegin "Starting the LineOS Lite boot animation"
+	mkdir -p /run/plymouth
+	plymouth --ping 2>/dev/null && plymouth quit
+	cut -d' ' -f1 /proc/uptime > /run/plymouth/lineos-start
+	plymouthd --mode=boot --pid-file=/run/plymouth/pid --attach-to-session \
+		&& plymouth show-splash
+	eend 0
+}
