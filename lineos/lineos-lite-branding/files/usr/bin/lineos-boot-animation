@@ -48,6 +48,18 @@ set_plymouth_theme() {
 # ---- initramfs: "plymouth" feature ---------------------------------------------
 setup_initramfs() {   # prints "changed" when mkinitfs.conf was changed
 	[ -f "$MKINITFS_CONF" ] || return 0
+	# LineOS Lite: once, drop "kms" (every GPU driver + its firmware, ~150 MB)
+	# from the initramfs; the splash there runs on simpledrm ("plymouth"
+	# feature) and the GPU drivers load from the installed system. Adding
+	# "kms" back later is kept.
+	local slim=/etc/lineos-lite/initramfs-slim
+	if [ ! -e "$slim" ]; then
+		mkdir -p "${slim%/*}"; : > "$slim"
+		if grep -q '^features=.*\bkms\b' "$MKINITFS_CONF"; then
+			sed -i '/^features=/{s/\bkms\b//;s/  */ /g;s/" /"/;s/ "/"/}' "$MKINITFS_CONF"
+			grep -q '^features=.*\bplymouth\b' "$MKINITFS_CONF" && { echo changed; return 0; }
+		fi
+	fi
 	grep -q '^features=.*\bplymouth\b' "$MKINITFS_CONF" && return 0
 	if grep -q '^features=' "$MKINITFS_CONF"; then
 		sed -i 's/^features="\([^"]*\)"/features="\1 plymouth"/' "$MKINITFS_CONF"

@@ -1,6 +1,6 @@
---- a/initramfs-init.in	2026-12-03 15:01:32.000000000 +0200
-+++ b/initramfs-init.in	2026-12-08 00:27:57.649267441 +0200
-@@ -18,6 +18,35 @@
+--- a/initramfs-init.in
++++ b/initramfs-init.in
+@@ -18,6 +18,40 @@
  	printf " * %s: " "$last_emsg"
  }
  
@@ -17,6 +17,11 @@
 +	[ -n "$plymouth_running" ] && return 0
 +	command -v plymouthd >/dev/null 2>&1 || return 0
 +	mkdir -p "$ROOT"/run/plymouth
++	# firmware framebuffer as DRM device (the GPU drivers are not in the
++	# initramfs: they load from the installed system, with their firmware)
++	modprobe -q simpledrm 2>/dev/null
++	local _i=0
++	while [ ! -e /dev/dri/card0 ] && [ $_i -lt 10 ]; do sleep 0.1; _i=$((_i + 1)); done
 +	plymouthd --mode=boot --pid-file="$ROOT"/run/plymouth/pid --attach-to-session \
 +		--kernel-command-line="$(cat /proc/cmdline) plymouth.use-simpledrm plymouth.ignore-udev plymouth.splash=lineos-lite-spinner" \
 +		|| return 0
@@ -36,7 +41,7 @@
  eend() {
  	if [ "$1" = 0 ] || [ $# -lt 1 ] ; then
  		echo "$last_emsg: ok." > "$ROOT"/dev/kmsg
-@@ -35,6 +64,7 @@
+@@ -35,6 +69,7 @@
  }
  
  recovery_shell() {
@@ -44,7 +49,7 @@
  	if [ -n "$KOPT_panic" ]; then
  		# emergency shell disabled. let kernel panic instead
  		exit
-@@ -853,6 +883,8 @@
+@@ -853,6 +888,8 @@
  		sh
  	fi
  
@@ -53,7 +58,7 @@
  	if echo "$KOPT_modules $rootfstype" | grep -qw btrfs; then
  		/sbin/btrfs device scan >/dev/null || \
  			echo "Failed to scan devices for btrfs filesystem."
-@@ -925,6 +957,7 @@
+@@ -925,6 +962,7 @@
  			$MOCK mount -o move "$DIR" "$sysroot/$DIR"
  		fi
  	done
@@ -61,7 +66,7 @@
  	$MOCK sync
  	# shellcheck disable=SC2093
  	# shellcheck disable=SC2086
-@@ -949,6 +982,8 @@
+@@ -949,6 +987,8 @@
  	$repoopts -a "$ROOT"/tmp/apkovls
  eend $?
  
@@ -70,7 +75,7 @@
  # Setup network interfaces
  if $do_networking; then
  	configure_ip
-@@ -1220,6 +1255,7 @@
+@@ -1220,6 +1260,7 @@
  sync
  
  [ "$KOPT_splash" = "init" ] && echo exit > "$sysroot/$splashfile"
