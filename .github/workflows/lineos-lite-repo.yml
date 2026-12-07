@@ -30,7 +30,7 @@ jobs:
       matrix:
         arch: [ x86_64, x86 ]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
           filter: blob:none
@@ -50,7 +50,7 @@ jobs:
             -v "$PWD:/src:ro" -v "$PWD/out:/out" -v "$RUNNER_TEMP/lineos-lite.rsa:/key:ro" \
             alpine:3.25 sh -c 'sh /src/lineos-lite/build-packages.sh /src /out /key && chown -R '"$(id -u)"' /out'
           rm -f "$RUNNER_TEMP/lineos-lite.rsa"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: repo-${{ matrix.arch }}
           path: out/lineos/${{ matrix.arch }}
@@ -63,12 +63,12 @@ jobs:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
           filter: blob:none
           sparse-checkout: lineos/lineos-lite-keys
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: repo-*
           path: artifacts
@@ -89,8 +89,8 @@ jobs:
           </body></html>
           HTML
           ls -R site | head -50
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
