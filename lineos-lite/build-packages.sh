@@ -24,7 +24,9 @@ install -d -o build /home/build/.abuild
 install -m600 -o build "$KEY" /home/build/.abuild/$KEYNAME
 openssl rsa -in "$KEY" -pubout -out /home/build/.abuild/$KEYNAME.pub 2>/dev/null
 cp /home/build/.abuild/$KEYNAME.pub /etc/apk/keys/
-printf 'PACKAGER_PRIVKEY=/home/build/.abuild/%s\nPACKAGER="Line Inc. <packages@lineinc.ro>"\n' \
+# DISTFILES_MIRROR: Alpine's copy of every source (gitlab.alpinelinux.org
+# refuses downloads from CI machines)
+printf 'PACKAGER_PRIVKEY=/home/build/.abuild/%s\nPACKAGER="Line Inc. <packages@lineinc.ro>"\nDISTFILES_MIRROR=https://distfiles.alpinelinux.org/distfiles/v3.25\n' \
 	"$KEYNAME" > /home/build/.abuild/abuild.conf
 chown build /home/build/.abuild/abuild.conf
 mkdir -p "$OUT"; chown build "$OUT"
