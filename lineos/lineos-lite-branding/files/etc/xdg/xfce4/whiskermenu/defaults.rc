@@ -1,0 +1,10 @@
+# LineOS Lite start menu defaults (Line Inc., https://lineinc.ro): used for every
+# account, also when the Education Edition locks the student's panel.
+button-title=LineOS Lite
+button-icon=lineos
+show-button-title=false
+show-button-icon=true
+launcher-show-name=true
+launcher-show-description=false
+position-categories-alternate=true
+favorites=firefox.desktop,thunar.desktop,xfce4-terminal.desktop,lineos-lite-welcome.desktop,xfce-settings-manager.desktop
