@@ -60,17 +60,16 @@ MENU CLEAR"
 
 	# UEFI: GRUB with the LineOS Lite background
 	grub_timeout=5
-	grub_mod="$grub_mod png gfxterm gfxmenu font all_video"
+	grub_mod="$grub_mod png gfxterm gfxterm_background gfxmenu font all_video"
 	grub_theme='insmod all_video
 insmod gfxterm
+insmod gfxterm_background
+insmod gfxmenu
 insmod png
 if loadfont /boot/grub/fonts/unicode.pf2; then
 	set gfxmode=auto
 	terminal_output gfxterm
-	background_image /boot/grub/lineos-lite.png
-	set menu_color_normal=white/black
-	set menu_color_highlight=black/light-green
-	set color_normal=white/black
+	set theme=/boot/grub/themes/lineos-lite/theme.txt
 fi
 set gfxpayload=keep'
 
@@ -91,14 +90,17 @@ build_lineos_boot_theme() {
 	_here="$(readlink -f "$scriptdir")/../lineos-lite/iso"
 	mkdir -p "$DESTDIR"/boot/syslinux "$DESTDIR"/boot/grub/fonts
 	cp "$_here"/splash.png "$DESTDIR"/boot/syslinux/splash.png
-	cp "$_here"/grub-background.png "$DESTDIR"/boot/grub/lineos-lite.png
+	# the LineOS Lite GRUB theme of the installed system (lineos-lite-branding)
+	mkdir -p "$DESTDIR"/boot/grub/themes
+	cp -r "$_here"/../../lineos/lineos-lite-branding/files/usr/share/grub/themes/lineos-lite \
+		"$DESTDIR"/boot/grub/themes/
 	apk fetch --root "$APKROOT" --quiet --stdout grub | tar -C "$WORKDIR" -zx usr/share/grub/unicode.pf2
 	cp "$WORKDIR"/usr/share/grub/unicode.pf2 "$DESTDIR"/boot/grub/fonts/unicode.pf2
 }
 
 section_lineos_boot_theme() {
 	[ "$PROFILE" = lineoslite ] || return 0
-	build_section lineos_boot_theme $( (cat "$(readlink -f "$scriptdir")"/../lineos-lite/iso/*.png; echo 2) | checksum)
+	build_section lineos_boot_theme $( (cat "$(readlink -f "$scriptdir")"/../lineos-lite/iso/*.png "$(readlink -f "$scriptdir")"/../lineos/lineos-lite-branding/files/usr/share/grub/themes/lineos-lite/*; echo 3) | checksum)
 }
 
 # LineOS Lite live system image (boot/lineos-lite.sfs): the live packages
