@@ -16,3 +16,5 @@ build.log
 core
 !core/
 .vscode/
+__pycache__/
+*.pyc
