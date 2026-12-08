@@ -171,7 +171,9 @@ jobs:
           cat build.log
           if [ "${rc:-0}" != 0 ]; then
             # the end of the log as a public annotation (job logs need a login)
-            echo "::error title=Package build failed::$(tail -30 build.log | sed -e 's/%/%25/g' -e 's/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            # the error lines (abuild's clean-up comes after them)
+            errs=$(grep -n -iE "error|fatal|killed|undefined reference|not found|>>> " build.log | grep -v -iE "werror|error_|errors\.|purging|Looking for" | tail -40)
+            echo "::error title=Package build failed::$(printf '%s\n' "$errs" | sed -e 's/%/%25/g' -e 's/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')"
             exit 1
           fi
       - name: Test the packages
