@@ -19,6 +19,7 @@ source="https://github.com/veyon/veyon/releases/download/v$pkgver/veyon-$pkgver-
 	veyon.initd
 	musl-no-backtrace.patch
 	qt-quit-on-last-window.patch
+	variantstream-reset-status.patch
 	"
 builddir="$srcdir/veyon-$pkgver"
 # suid: veyon-input-helper blocks keyboard and mouse while the teacher locks the screens
@@ -57,4 +58,5 @@ af5e470357e397491136ac97b815e573248c0ef7defbb3d32ed59139e5c53cde2bbb82952dc5a0c2
 dbbd61bcc8a1d7d59c3af6a965cb5b2fb131c43860827e974a5b24f4fab51bc4503c82ec59e4e70df56682d1a0964ea6d8eb392e1c9556274daa175f6cd3f11c  veyon.initd
 76ddfd83200c8b609366b7cd5908c83133ad8ef40dc88c4ddf1156fdda1077377e42041cd7c4d3b86ec0c5947872454cb24d0dd7183e16e6d333a0fbe8457e7a  musl-no-backtrace.patch
 2db77f3913293fef901ae3a47b068288384aaffb97ee075b594c6ecfd26c7b6bd3d2bf1a1121fb5a74d37d6040ae67ea097d144b73c5895ef021dc525bef3fa3  qt-quit-on-last-window.patch
+bb37fb5c8261f43e80b9b36d02e2a6268fc257ed4fe9d42bc3a70aae9de86ba144cf78b62a7182e8d731696eddb5914cac92c447a232565d95fbc788bba619ed  variantstream-reset-status.patch
 "
