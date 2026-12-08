@@ -4,7 +4,11 @@
 # Live ISO profile: Alpine Linux base, Xfce desktop, LineOS Lite branding,
 # boot animation and installer. For x86 (32-bit, i586) and x86_64.
 # Built by lineos-lite/build-iso.sh (needs the "lineos" repository and the
-# LineOS Lite mkinitfs on the build machine).
+# LineOS Lite init from lineos-lite-branding on the build machine).
+#
+# Layout of the ISO: boot/lineos-lite.sfs is the whole system (desktop,
+# installer, kernel, firmware); the live session runs from it with a RAM
+# layer, the offline install unpacks it. No modloop, no package copies.
 
 profile_lineoslite() {
 	profile_standard
@@ -25,9 +29,9 @@ profile_lineoslite() {
 	kernel_addons=
 	boot_addons="amd-ucode intel-ucode"
 	initrd_ucode="/boot/amd-ucode.img /boot/intel-ucode.img"
-	# boot splash in the initramfs (patched mkinitfs, "plymouth" feature);
-	# no "kms": the graphics firmware is only in the modloop
-	initfs_features="$initfs_features plymouth"
+	# boot splash in the initramfs (LineOS Lite init, "lineos-plymouth"
+	# feature); no "kms": graphics drivers load from the live system
+	initfs_features="$initfs_features lineos-plymouth"
 	modloop_addons="mkinitfs plymouth plymouth-drm lineos-lite-branding"
 	# live system: compressed image boot/lineos-lite.sfs + RAM layer (patched init)
 	initfs_features="$initfs_features squashfs"
@@ -73,15 +77,9 @@ if loadfont /boot/grub/fonts/unicode.pf2; then
 fi
 set gfxpayload=keep'
 
-	apks="$apks
-		alpine-base lineos-lite-live lineos-lite-desktop lineos-lite-firmware
-		lineos-lite-calamares calamares mkinitfs
-		grub grub-bios grub-efi efibootmgr e2fsprogs dosfstools
-		"
-	local _k
-	for _k in $kernel_flavors; do
-		apks="$apks linux-$_k"
-	done
+	# packages on the ISO: only a marker repository (the boot code looks for
+	# it to find the boot media); everything else is in boot/lineos-lite.sfs
+	apks="lineos-lite-keys"
 }
 
 # LineOS Lite boot menu artwork: syslinux background, GRUB background + font
@@ -106,28 +104,29 @@ section_lineos_boot_theme() {
 # LineOS Lite live system image (boot/lineos-lite.sfs): the live packages
 # installed once at build time and compressed. The patched init mounts it
 # with a RAM layer on top instead of installing every package into RAM.
-lineos_live_pkgs="alpine-base lineos-lite-live openssl"
+# lineos-lite-edu + veyon: the Education Edition (installer page "Edition");
+# the installer removes them again for the normal edition
+lineos_live_pkgs="alpine-base lineos-lite-live lineos-lite-firmware openssl lineos-lite-edu veyon"
 
 build_lineos_live_root() {
-	local _root="$WORKDIR/lineos-live-root" _d
+	local _root="$WORKDIR/lineos-live-root" _d _k _kpkgs=
+	for _k in $kernel_flavors; do _kpkgs="$_kpkgs linux-$_k"; done
 	doas rm -rf "$_root"
 	mkdir -p "$_root"/etc/apk "$_root"/proc "$_root"/sys "$_root"/dev
 	cp -a "$APKROOT"/etc/apk/keys "$_root"/etc/apk/
+	# no grub.cfg in the image (the installer makes it): GRUB's trigger off
+	echo "disable_trigger=1" > "$_root"/etc/update-grub.conf
 	for _d in proc sys dev; do doas mount --bind /$_d "$_root"/$_d; done
 	doas apk add --root "$_root" --initdb --arch "$ARCH" --no-progress \
 		--repositories-file "$APKROOT"/etc/apk/repositories \
 		--cache-dir "$APKROOT"/etc/apk/cache \
-		$lineos_live_pkgs
+		$lineos_live_pkgs $_kpkgs
 	local _rc=$?
 	for _d in dev sys proc; do doas umount "$_root"/$_d; done
 	[ $_rc -eq 0 ] || return 1
 	# repositories, hostname and services come from the apkovl / the init
-	doas rm -f "$_root"/etc/apk/repositories
+	doas rm -f "$_root"/etc/apk/repositories "$_root"/etc/update-grub.conf
 	doas rm -rf "$_root"/etc/apk/cache "$_root"/var/cache/apk/*
-	# the modloop has /lib/modules/<version>/vmlinuz -> /boot/vmlinuz-<flavor>;
-	# the kernel is on the boot media only, a placeholder keeps depmod quiet
-	local _f
-	for _f in $kernel_flavors; do doas mkdir -p "$_root"/boot; doas touch "$_root"/boot/vmlinuz-$_f; done
 	mkdir -p "$DESTDIR"/boot
 	doas mksquashfs "$_root" "$DESTDIR"/boot/lineos-lite.sfs -comp xz -Xbcj x86 \
 		-noappend -no-progress -wildcards -e "proc/*" "sys/*" "dev/*"
@@ -137,5 +136,50 @@ build_lineos_live_root() {
 
 section_lineos_live_root() {
 	[ "$PROFILE" = lineoslite ] || return 0
-	build_section lineos_live_root $ARCH $( (apk fetch --root "$APKROOT" --simulate --recursive $lineos_live_pkgs | sort; echo 1) | checksum)
+	local _k _kpkgs=
+	for _k in $kernel_flavors; do _kpkgs="$_kpkgs linux-$_k"; done
+	build_section lineos_live_root $ARCH $( (apk fetch --root "$APKROOT" --simulate --recursive $lineos_live_pkgs $_kpkgs | sort; echo 2) | checksum)
+}
+
+# no modloop on the LineOS Lite ISO: kernel modules and firmware are in the
+# live system image (boot/lineos-lite.sfs); update-kernel still makes the
+# kernel and initramfs. Called by mkimage.sh after the sections are merged.
+post_merge_lineoslite() {
+	rm -f "$DESTDIR"/boot/modloop-*
+	lineos_secure_boot
+}
+
+# UEFI Secure Boot (x86_64): shim signed by Microsoft (lineos-lite-secureboot)
+# starts GRUB and the kernel signed with the LineOS Lite Secure Boot key.
+# The first time, MokManager asks to enroll the key: "Enroll key from disk"
+# -> EFIBOOT -> LineOS-Lite-SecureBoot.cer. Needs the key in ~/sbkey (see
+# lineos-lite/build-iso.sh); without it the ISO starts as before.
+lineos_secure_boot() {
+	local _k="$HOME/sbkey" _sb _g _f
+	[ "$ARCH" = x86_64 ] || return 0
+	[ -s "$_k/iso.key" ] || { msg "no Secure Boot key: ISO without Secure Boot"; return 0; }
+	_sb="$(readlink -f "$scriptdir")/../lineos/lineos-lite-secureboot/files/usr/share/lineos-lite/secureboot"
+	_g="$DESTDIR/efi/boot"
+	# GRUB with SBAT data and every module built in (no module loading
+	# under Secure Boot), signed
+	grub_gen_earlyconf > "$WORKDIR/grub_early.sb.cfg"
+	rm -f "$_g"/bootx64.efi
+	grub-mkimage --config="$WORKDIR/grub_early.sb.cfg" \
+		--directory="$WORKDIR"/usr/lib/grub/x86_64-efi --prefix="/boot/grub" \
+		--output="$_g/grubx64.efi.unsigned" --format=x86_64-efi --compression=xz \
+		--sbat "$_sb/sbat.csv" \
+		$grub_mod $(sed -n '/^GRUB_MODULES="/,/"$/p' "$_sb"/../../../sbin/lineos-lite-secureboot | tr -d '"' | sed 's/GRUB_MODULES=//') \
+		|| return 1
+	sbsign --key "$_k/iso.key" --cert "$_k/iso.crt" --output "$_g/grubx64.efi" "$_g/grubx64.efi.unsigned" || return 1
+	rm -f "$_g/grubx64.efi.unsigned"
+	cp "$_sb/shimx64.efi" "$_g/bootx64.efi"
+	cp "$_sb/mmx64.efi" "$_g/mmx64.efi"
+	cp "$_k/iso.cer" "$DESTDIR/efi/LineOS-Lite-SecureBoot.cer"
+	cp "$_k/iso.cer" "$DESTDIR/LineOS-Lite-SecureBoot.cer"
+	# the kernel(s)
+	for _f in "$DESTDIR"/boot/vmlinuz-*; do
+		sbsign --key "$_k/iso.key" --cert "$_k/iso.crt" --output "$_f.signed" "$_f" || return 1
+		rm -f "$_f"; mv "$_f.signed" "$_f"
+	done
+	msg "Secure Boot: shim + signed GRUB and kernel"
 }

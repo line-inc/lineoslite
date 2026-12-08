@@ -1,0 +1,152 @@
+#!/bin/sh
+#
+# LineOS Lite - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# lineos-lite-secureboot: start LineOS Lite with UEFI Secure Boot turned on
+# (64-bit PCs). Chain: shim (signed by Microsoft, from Debian) -> GRUB and
+# the kernel, signed with a key made for this computer, which the user
+# confirms once in MokManager (blue screen at the next start, password =
+# the user's login password).
+#
+#   lineos-lite-secureboot setup <user>   make the key, install shim + signed
+#                                         GRUB, sign the kernels, ask to enroll
+#   lineos-lite-secureboot update         after GRUB/kernel updates (apk trigger):
+#                                         re-install GRUB, re-sign the kernels
+#   lineos-lite-secureboot status
+#
+# Configuration: /etc/lineos-lite/bootloader (secureboot=yes, efi_dir, ...)
+set -u
+CONF=/etc/lineos-lite/bootloader
+KEYDIR=/etc/lineos-lite/secureboot
+SHIM=/usr/share/lineos-lite/secureboot
+ID=lineos-lite
+# every GRUB module LineOS Lite needs, built into GRUB: with Secure Boot GRUB
+# may not load modules from the disk
+GRUB_MODULES="all_video boot cat chain configfile echo efifwsetup efinet ext2 fat font
+gettext gfxmenu gfxterm gfxterm_background gzio halt help iso9660 jpeg keystatus
+loadenv loopback linux ls lsefi lsefimmap lsefisystab memdisk minicmd normal
+ntfs part_apple part_msdos part_gpt password_pbkdf2 png probe reboot regexp
+search search_fs_uuid search_fs_file search_label sleep smbios squash4 test
+tpm true video xfs btrfs lvm mdraid09 mdraid1x crypto cryptodisk luks luks2
+gcry_rijndael gcry_sha256 gcry_sha512"
+
+log() { echo "lineos-lite-secureboot: $*"; }
+die() { log "ERROR: $*" >&2; exit 1; }
+
+load_conf() {
+	firmware= target= efi_dir= bootloader_id= secureboot=
+	[ -r "$CONF" ] && . "$CONF"
+	efi_dir=${efi_dir:-/boot/efi}; bootloader_id=${bootloader_id:-$ID}
+}
+
+sb_enabled() {   # firmware has Secure Boot on
+	local v
+	v=$(od -An -t u1 -j 4 -N 1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | tr -d ' ')
+	[ "$v" = 1 ]
+}
+
+make_key() {
+	[ -s "$KEYDIR/db.key" ] && [ -s "$KEYDIR/db.crt" ] && return 0
+	mkdir -p "$KEYDIR"; chmod 700 "$KEYDIR"
+	( umask 077
+	  openssl req -new -x509 -newkey rsa:2048 -nodes -days 36500 -sha256 \
+		-subj "/CN=LineOS Lite Secure Boot ($(cat /etc/hostname 2>/dev/null || echo computer))/O=Line Inc./" \
+		-keyout "$KEYDIR/db.key" -out "$KEYDIR/db.crt" >/dev/null 2>&1 ) || die "making the key failed"
+	openssl x509 -in "$KEYDIR/db.crt" -outform DER -out "$KEYDIR/db.cer" || die "converting the key failed"
+	chmod 600 "$KEYDIR/db.key"; chmod 644 "$KEYDIR/db.crt" "$KEYDIR/db.cer"
+}
+
+signed_by_us() { sbverify --cert "$KEYDIR/db.crt" "$1" >/dev/null 2>&1; }
+
+sign() {   # sign <file>: (re)sign in place with this computer's key
+	signed_by_us "$1" && return 0
+	sbsign --key "$KEYDIR/db.key" --cert "$KEYDIR/db.crt" --output "$1.signed" "$1" >/dev/null 2>&1 \
+		&& mv -f "$1.signed" "$1" || { rm -f "$1.signed"; die "signing $1 failed"; }
+}
+
+sign_kernels() {
+	local k
+	for k in /boot/vmlinuz-*; do
+		[ -f "$k" ] || continue
+		sign "$k" && log "signed $k"
+	done
+}
+
+install_grub() {
+	local dir="$efi_dir/EFI/$bootloader_id" boot d
+	mountpoint -q "$efi_dir" || mount "$efi_dir" 2>/dev/null
+	[ -d "$efi_dir/EFI" ] || die "no EFI system partition at $efi_dir"
+	grub-install --target=x86_64-efi --efi-directory="$efi_dir" --bootloader-id="$bootloader_id" \
+		--sbat "$SHIM/sbat.csv" --modules="$(echo $GRUB_MODULES)" --no-nvram >/dev/null 2>&1 \
+		|| die "grub-install failed"
+	sign "$dir/grubx64.efi"
+	cp -f "$SHIM/shimx64.efi" "$dir/shimx64.efi"
+	cp -f "$SHIM/mmx64.efi" "$dir/mmx64.efi"
+	# fallback path (firmware that ignores boot entries): shim + GRUB + MokManager
+	boot=
+	for d in "$efi_dir"/EFI/[Bb][Oo][Oo][Tt]; do [ -d "$d" ] && boot=$d; done
+	[ -n "$boot" ] || { boot="$efi_dir/EFI/BOOT"; mkdir -p "$boot"; }
+	cp -f "$SHIM/shimx64.efi" "$boot/BOOTX64.EFI"
+	cp -f "$dir/grubx64.efi" "$boot/grubx64.efi"
+	cp -f "$SHIM/mmx64.efi" "$boot/mmx64.efi"
+	log "GRUB installed and signed ($dir)"
+}
+
+boot_entry() {   # firmware boot entry -> shimx64.efi
+	local src disk part n
+	src=$(findmnt -n -o SOURCE "$efi_dir") || return 0
+	disk=/dev/$(lsblk -n -o PKNAME "$src" | head -1)
+	part=$(cat "/sys/class/block/${src##*/}/partition" 2>/dev/null) || return 0
+	for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} LineOS Lite.*/\1/p'); do
+		efibootmgr -q -b "$n" -B
+	done
+	efibootmgr -q -c -d "$disk" -p "$part" -L "LineOS Lite" -l "\\EFI\\$bootloader_id\\shimx64.efi" \
+		&& log "boot entry LineOS Lite -> shimx64.efi"
+}
+
+enroll() {   # enroll <user>: ask MokManager to add the key at the next start
+	local user="$1" hash hf
+	hf=$(mktemp)
+	hash=$(awk -F: -v u="$user" '$1==u{print $2}' /etc/shadow 2>/dev/null)
+	case "$hash" in
+	'$6$'*|'$5$'*) echo "$hash" > "$hf" ;;
+	*) mokutil --generate-hash=lineoslite > "$hf" 2>/dev/null ;;   # fallback password
+	esac
+	mokutil --import "$KEYDIR/db.cer" --hash-file "$hf" || { rm -f "$hf"; die "mokutil --import failed"; }
+	rm -f "$hf"
+	log "key enrollment requested: confirm it in MokManager at the next start"
+}
+
+set_conf() {   # set_conf key value
+	if grep -q "^$1=" "$CONF" 2>/dev/null; then sed -i "s#^$1=.*#$1=$2#" "$CONF"
+	else echo "$1=$2" >> "$CONF"; fi
+}
+
+case "${1:-}" in
+setup)
+	load_conf
+	[ "$firmware" = efi ] && [ "$target" = x86_64-efi ] || die "Secure Boot needs a 64-bit UEFI LineOS Lite"
+	make_key
+	install_grub
+	sign_kernels
+	boot_entry
+	set_conf secureboot yes
+	[ -n "${2:-}" ] && enroll "$2"
+	;;
+update)
+	load_conf
+	[ "$secureboot" = yes ] || exit 0
+	[ -s "$KEYDIR/db.key" ] || exit 0
+	sign_kernels
+	install_grub
+	;;
+status)
+	load_conf
+	echo "firmware Secure Boot: $(sb_enabled && echo on || echo off)"
+	echo "LineOS Lite Secure Boot setup: ${secureboot:-no}"
+	[ -s "$KEYDIR/db.cer" ] && mokutil --test-key "$KEYDIR/db.cer" 2>/dev/null
+	for k in /boot/vmlinuz-*; do [ -f "$k" ] && echo "$k: $(signed_by_us "$k" && echo signed || echo NOT signed)"; done
+	;;
+*)
+	echo "usage: $0 setup <user> | update | status" >&2; exit 2 ;;
+esac

@@ -9,8 +9,19 @@ arch="noarch"
 license="custom"
 depends="plymouth plymouth-drm yad fastfetch xrandr"
 install="$pkgname.post-install $pkgname.post-upgrade"
-triggers="$pkgname.trigger=/usr/lib:/etc:/etc/mkinitfs"
+triggers="$pkgname.trigger=/usr/lib:/etc:/etc/mkinitfs:/usr/lib/grub/*"
+# the LineOS Lite init (live system + boot animation) is Alpine's current
+# initramfs-init with our patch on top, made at build time: Alpine can update
+# mkinitfs freely, every LineOS Lite build follows its newest init
+makedepends="mkinitfs patch"
 options="!check"   # artwork and scripts, nothing to test
+
+build() {
+	cp /usr/share/mkinitfs/initramfs-init "$srcdir"/initramfs-init
+	patch "$srcdir"/initramfs-init < "$startdir"/initramfs/lineos-initramfs-init.patch
+	sh -n "$srcdir"/initramfs-init
+	apk info -e mkinitfs >/dev/null && apk list -I mkinitfs 2>/dev/null | cut -d" " -f1 > "$srcdir"/initramfs-init.base
+}
 
 package() {
 	mkdir -p "$pkgdir"
@@ -19,4 +30,7 @@ package() {
 	find "$pkgdir" -type d -exec chmod 755 {} +
 	find "$pkgdir" -type f -exec chmod 644 {} +
 	chmod 755 "$pkgdir"/usr/bin/* "$pkgdir"/usr/lib/lineos-lite/* "$pkgdir"/etc/init.d/*
+	# used through init= in /etc/mkinitfs/mkinitfs.conf (lineos-boot-animation --setup)
+	install -Dm755 "$srcdir"/initramfs-init "$pkgdir"/usr/share/lineos-lite/initramfs-init
+	install -Dm644 "$srcdir"/initramfs-init.base "$pkgdir"/usr/share/lineos-lite/initramfs-init.base
 }

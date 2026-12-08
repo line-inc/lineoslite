@@ -2,7 +2,7 @@
 # Maintainer: Line Inc. <packages@lineinc.ro>
 pkgname=calamares
 pkgver=3.3.14
-pkgrel=0
+pkgrel=${LINEOS_PKGREL:-0}   # LineOS Lite: CI run number (rebuilds reach the users)
 pkgdesc="Distribution-independent installer framework (used by the LineOS Lite installer)"
 url="https://calamares.io"
 arch="x86 x86_64"

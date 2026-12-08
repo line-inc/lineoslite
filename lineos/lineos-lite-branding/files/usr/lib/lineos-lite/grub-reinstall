@@ -1,0 +1,58 @@
+#!/bin/sh
+#
+# LineOS Lite - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Re-installs the GRUB boot loader after GRUB itself was updated (apk trigger
+# of lineos-lite-branding on /usr/lib/grub). Alpine updates the GRUB files but
+# not the boot loader on the disk; when the two no longer match (for example
+# GRUB 2.12 -> 2.16 with Alpine 3.25) the computer may not start. The
+# installer records how GRUB was installed in /etc/lineos-lite/bootloader:
+#   firmware=efi  target=x86_64-efi|i386-efi  efi_dir=/boot/efi  bootloader_id=lineos-lite
+#   firmware=bios device=/dev/disk/by-id/...
+CONF=/etc/lineos-lite/bootloader
+STAMP=/var/lib/lineos-lite/grub-installed
+[ -r "$CONF" ] || exit 0
+command -v grub-install >/dev/null || exit 0
+# not inside the installer's chroot / a build root
+[ -e /proc/1/root ] && [ "$(stat -c %d:%i /)" != "$(stat -c %d:%i /proc/1/root/. 2>/dev/null)" ] && exit 0
+
+firmware= target= efi_dir= bootloader_id= device= secureboot=
+. "$CONF"
+# Secure Boot systems: lineos-lite-secureboot installs and signs GRUB
+[ "$secureboot" = yes ] && exit 0
+cur=$(apk info -v grub grub-efi grub-bios 2>/dev/null | sort | tr '\n' ' ')
+[ "$cur" = "$(cat "$STAMP" 2>/dev/null)" ] && exit 0
+
+echo "LineOS Lite: GRUB was updated, installing the new boot loader..."
+rc=1
+case "$firmware" in
+efi)
+	[ -n "$efi_dir" ] || exit 0
+	mountpoint -q "$efi_dir" || mount "$efi_dir" 2>/dev/null
+	if grub-install --target="$target" --efi-directory="$efi_dir" \
+		--bootloader-id="${bootloader_id:-lineos-lite}"; then
+		rc=0
+		# the fallback copy some firmware starts (EFI/Boot/boot*.efi)
+		case "$target" in
+		x86_64-efi) src=grubx64.efi dst=bootx64.efi ;;
+		*)          src=grubia32.efi dst=bootia32.efi ;;
+		esac
+		for d in "$efi_dir"/EFI/[Bb][Oo][Oo][Tt]; do
+			[ -d "$d" ] && [ -e "$efi_dir/EFI/${bootloader_id:-lineos-lite}/$src" ] \
+				&& cp -f "$efi_dir/EFI/${bootloader_id:-lineos-lite}/$src" "$d/$dst"
+		done
+	fi
+	;;
+bios)
+	[ -b "$device" ] && grub-install --target=i386-pc "$device" && rc=0
+	;;
+esac
+if [ $rc -eq 0 ]; then
+	mkdir -p "${STAMP%/*}"; echo "$cur" > "$STAMP"
+	grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+	echo "LineOS Lite: boot loader updated."
+else
+	echo "LineOS Lite: WARNING: installing the new GRUB boot loader failed;" >&2
+	echo "  run 'doas /usr/lib/lineos-lite/grub-reinstall' before restarting." >&2
+fi
+exit 0

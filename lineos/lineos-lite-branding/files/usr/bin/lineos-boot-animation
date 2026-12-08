@@ -10,7 +10,8 @@
 #   lineos-boot-animation --status        print the current choice
 #
 # How it works on LineOS Lite: the initramfs shows the logo + spinner on the
-# firmware framebuffer ("plymouth" mkinitfs feature, "splash" kernel option);
+# firmware framebuffer ("lineos-plymouth" mkinitfs feature + the LineOS Lite
+# init, "splash" kernel option);
 # the OpenRC service lineos-plymouth then plays the chosen animation on the
 # real graphics driver, and lineos-plymouth-quit lets the login screen wait
 # for the intro to finish. Changing the choice needs no initramfs rebuild.
@@ -47,28 +48,50 @@ set_plymouth_theme() {
 	grep -q '^ShowDelay=' "$conf" || sed -i "/^Theme=/a ShowDelay=0" "$conf"
 }
 
-# ---- initramfs: "plymouth" feature ---------------------------------------------
+# ---- initramfs: LineOS Lite init + "lineos-plymouth" feature ---------------------
+LINEOS_INIT=/usr/share/lineos-lite/initramfs-init
+
+has_feature() {   # has_feature <name>: is <name> in features="..." of mkinitfs.conf
+	sed -n 's/^features="\(.*\)"/ \1 /p' "$MKINITFS_CONF" | grep -q " $1 "
+}
+
 setup_initramfs() {   # prints "changed" when mkinitfs.conf was changed
 	[ -f "$MKINITFS_CONF" ] || return 0
+	local changed=
+	# the LineOS Lite init (lineos-lite-branding) instead of Alpine's: with
+	# this line Alpine's mkinitfs package can be updated without losing the
+	# boot animation; without the file (package removed) Alpine's init is used
+	if ! grep -q "^if \[ -e $LINEOS_INIT \]" "$MKINITFS_CONF"; then
+		printf '%s\n' "# LineOS Lite: init with the boot animation and the live system" \
+			"if [ -e $LINEOS_INIT ]; then init=$LINEOS_INIT; fi" >> "$MKINITFS_CONF"
+		changed=1
+	fi
 	# LineOS Lite: once, drop "kms" (every GPU driver + its firmware, ~150 MB)
-	# from the initramfs; the splash there runs on simpledrm ("plymouth"
-	# feature) and the GPU drivers load from the installed system. Adding
-	# "kms" back later is kept.
+	# from the initramfs; the splash there runs on simpledrm and the GPU
+	# drivers load from the installed system. Adding "kms" back later is kept.
 	local slim=/etc/lineos-lite/initramfs-slim
 	if [ ! -e "$slim" ]; then
 		mkdir -p "${slim%/*}"; : > "$slim"
-		if grep -q '^features=.*\bkms\b' "$MKINITFS_CONF"; then
-			sed -i '/^features=/{s/\bkms\b//;s/  */ /g;s/" /"/;s/ "/"/}' "$MKINITFS_CONF"
-			grep -q '^features=.*\bplymouth\b' "$MKINITFS_CONF" && { echo changed; return 0; }
+		if has_feature kms; then
+			sed -i '/^features=/{s/\([" ]\)kms\([" ]\)/\1\2/;s/  */ /g;s/" /"/;s/ "/"/}' "$MKINITFS_CONF"
+			changed=1
 		fi
 	fi
-	grep -q '^features=.*\bplymouth\b' "$MKINITFS_CONF" && return 0
-	if grep -q '^features=' "$MKINITFS_CONF"; then
-		sed -i 's/^features="\([^"]*\)"/features="\1 plymouth"/' "$MKINITFS_CONF"
-	else
-		echo 'features="base plymouth"' >> "$MKINITFS_CONF"
+	# the feature was called "plymouth" in the first LineOS Lite mkinitfs
+	if has_feature plymouth; then
+		sed -i '/^features=/{s/\([" ]\)plymouth\([" ]\)/\1lineos-plymouth\2/}' "$MKINITFS_CONF"
+		changed=1
 	fi
-	echo changed
+	if ! has_feature lineos-plymouth; then
+		if grep -q '^features=' "$MKINITFS_CONF"; then
+			sed -i 's/^features="\([^"]*\)"/features="\1 lineos-plymouth"/' "$MKINITFS_CONF"
+		else
+			echo 'features="base lineos-plymouth"' >> "$MKINITFS_CONF"
+		fi
+		changed=1
+	fi
+	[ -n "$changed" ] && echo changed
+	return 0
 }
 
 rebuild_initramfs() {

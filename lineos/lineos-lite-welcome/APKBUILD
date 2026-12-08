@@ -7,7 +7,7 @@ pkgdesc="LineOS Lite Welcome: install, update and set up LineOS Lite"
 url="https://lineinc.ro"
 arch="noarch"
 license="custom"
-depends="lineos-lite-branding lineos-lite-keys yad doas"
+depends="lineos-lite-branding lineos-lite-keys yad doas libnotify"
 options="!check"
 
 package() {
@@ -16,5 +16,5 @@ package() {
 	chown -R root:root "$pkgdir"
 	find "$pkgdir" -type d -exec chmod 755 {} +
 	find "$pkgdir" -type f -exec chmod 644 {} +
-	chmod 755 "$pkgdir"/usr/bin/*
+	chmod 755 "$pkgdir"/usr/bin/* "$pkgdir"/etc/periodic/hourly/*
 }

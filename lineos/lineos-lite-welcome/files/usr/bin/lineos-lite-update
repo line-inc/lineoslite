@@ -5,10 +5,74 @@
 # lineos-lite-update: update the whole system in one go:
 #   - LineOS Lite updates from the signed "lineos" repository
 #   - Alpine Linux package updates
-# Extra arguments are passed on to "apk upgrade".
+#
+#   lineos-lite-update [apk upgrade options]
+#   lineos-lite-update --release [--yes]
+#       move to the newest Alpine Linux release that LineOS Lite supports
+#       (the "lineos" repository lists it in releases.txt only after its
+#       packages were built and tested for that release)
+#   lineos-lite-update --check
+#       print "<updates> <newer release or ->" (used by the update notifier)
 
-REPO="https://line-inc.github.io/lineoslite/v$(cut -d. -f1,2 /etc/alpine-release)/lineos"
+SITE="https://line-inc.github.io/lineoslite"
+BRANCH="v$(cut -d. -f1,2 /etc/alpine-release)"
+REPO="$SITE/$BRANCH/lineos"
 SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO=doas
+
+# newest release in releases.txt that is newer than ours (or nothing)
+newer_release() {
+	local latest
+	latest=$(wget -q -T 15 -O - "$SITE/releases.txt" 2>/dev/null \
+		| sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' | sort -t. -k1,1n -k2,2n | tail -1)
+	[ -n "$latest" ] && latest="v$latest"
+	[ -n "$latest" ] || return 0
+	[ "$latest" = "$BRANCH" ] && return 0
+	# compare v3.25 / v3.26 numerically
+	if [ "$(printf '%s\n%s\n' "${BRANCH#v}" "${latest#v}" | sort -t. -k1,1n -k2,2n | tail -1)" = "${latest#v}" ]; then
+		echo "$latest"
+	fi
+}
+
+case "${1:-}" in
+--check)
+	n=$(apk list -u 2>/dev/null | grep -c .)
+	r=$(newer_release)
+	echo "$n ${r:--}"
+	exit 0
+	;;
+--release)
+	NEW=$(newer_release)
+	if [ -z "$NEW" ]; then
+		echo "==> LineOS Lite already runs on the newest supported Alpine Linux release ($BRANCH)."
+		exit 0
+	fi
+	echo "==> LineOS Lite release upgrade: Alpine Linux $BRANCH -> $NEW"
+	echo "    All packages are upgraded to $NEW; this takes a while and needs"
+	echo "    the internet. Restart the computer when it is done."
+	if [ "${2:-}" != "--yes" ]; then
+		printf "Continue? [y/N] "; read -r a
+		case "$a" in y|Y|yes|YES) ;; *) echo "Cancelled."; exit 1 ;; esac
+	fi
+	# bring this release up to date first (newest apk-tools, LineOS Lite packages)
+	"$0" || exit 1
+	$SUDO cp /etc/apk/repositories /etc/apk/repositories.$BRANCH.bak || exit 1
+	$SUDO sed -i "s#/$BRANCH/#/$NEW/#g" /etc/apk/repositories || exit 1
+	echo "==> Repositories:"; cat /etc/apk/repositories
+	if ! $SUDO apk update; then
+		echo "error: the $NEW repositories are not reachable; going back to $BRANCH" >&2
+		$SUDO cp /etc/apk/repositories.$BRANCH.bak /etc/apk/repositories
+		exit 1
+	fi
+	$SUDO apk add --upgrade apk-tools || exit 1
+	$SUDO apk upgrade --available || {
+		echo "error: the upgrade did not finish; run 'lineos-lite-update' again" >&2
+		exit 1
+	}
+	sync
+	echo "==> LineOS Lite now runs on Alpine Linux $NEW. Please restart the computer."
+	exit 0
+	;;
+esac
 
 echo "==> LineOS Lite update"
 if [ ! -e /etc/apk/keys/lineos-lite.rsa.pub ]; then
@@ -20,8 +84,13 @@ if ! grep -q "line-inc.github.io/lineoslite" /etc/apk/repositories; then
 	echo "$REPO" | $SUDO tee -a /etc/apk/repositories >/dev/null || exit 1
 fi
 $SUDO apk update || exit 1
+# apk-tools first: a newer apk understands what the newer packages need
+$SUDO apk add --upgrade apk-tools || exit 1
 $SUDO apk upgrade "$@" || exit 1
 for pkg in lineos-lite-keys lineos-lite-branding lineos-lite-welcome; do
 	apk info -e "$pkg" >/dev/null || $SUDO apk add "$pkg"
 done
 echo "==> LineOS Lite is up to date."
+NEW=$(newer_release)
+[ -n "$NEW" ] && echo "==> A newer release is available (Alpine Linux $NEW): run 'lineos-lite-update --release'."
+exit 0

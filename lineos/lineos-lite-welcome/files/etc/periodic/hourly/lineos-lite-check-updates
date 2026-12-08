@@ -1,0 +1,16 @@
+#!/bin/sh
+# LineOS Lite - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# Update check for the LineOS Lite update notifier (run hourly by crond, as
+# root): refreshes the package lists at most every 6 hours and writes
+# /var/lib/lineos-lite/updates: "<number of updates> <newer release or ->"
+STATE=/var/lib/lineos-lite/updates
+[ -e /etc/lineos-lite-live ] && exit 0
+if [ -f "$STATE" ] && [ -z "$(find "$STATE" -mmin +360 2>/dev/null)" ]; then
+	exit 0
+fi
+apk update -q >/dev/null 2>&1 || exit 0
+mkdir -p "${STATE%/*}"
+/usr/bin/lineos-lite-update --check > "$STATE.tmp" 2>/dev/null && mv -f "$STATE.tmp" "$STATE"
+chmod 644 "$STATE" 2>/dev/null
+exit 0

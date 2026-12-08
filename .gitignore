@@ -18,3 +18,5 @@ core
 .vscode/
 __pycache__/
 *.pyc
+*.key
+*.rsa

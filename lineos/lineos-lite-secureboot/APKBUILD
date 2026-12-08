@@ -1,0 +1,26 @@
+# LineOS Lite Secure Boot - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# Start LineOS Lite with UEFI Secure Boot on (64-bit PCs): shim signed by
+# Microsoft (from Debian, see files/usr/share/lineos-lite/secureboot/README),
+# GRUB and kernels signed with a key made for each computer. The trigger
+# re-signs after kernel and GRUB updates.
+pkgname=lineos-lite-secureboot
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite: UEFI Secure Boot support (shim, signed GRUB and kernel)"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom BSD-2-Clause"
+depends="sbsigntool mokutil efibootmgr openssl grub-efi lsblk findmnt"
+triggers="$pkgname.trigger=/boot:/usr/lib/grub/*"
+options="!check !strip"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/usr/sbin/lineos-lite-secureboot
+}

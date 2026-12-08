@@ -1,0 +1,46 @@
+#!/bin/sh
+#
+# LineOS Lite - Copyright (c) Line Inc. All rights reserved. - https://lineinc.ro
+#
+# lineos-lite-update-notifier: started with the desktop session; shows a
+# notification when updates are available (once a day while they are
+# pending) with buttons to update right away. The list of updates comes from
+# /etc/periodic/hourly/lineos-lite-check-updates (crond, as root).
+STATE=/var/lib/lineos-lite/updates
+SEEN="${XDG_CACHE_HOME:-$HOME/.cache}/lineos-lite/update-notified"
+ICON=/usr/share/pixmaps/lineos-icon.png
+[ -e /etc/lineos-lite-live ] && exit 0
+command -v notify-send >/dev/null || exit 0
+mkdir -p "${SEEN%/*}"
+
+run_in_terminal() {
+	xfce4-terminal --title "LineOS Lite Update" -x sh -c \
+		"$*; echo; echo 'Press Enter to close this window.'; read x"
+}
+
+sleep 120
+while :; do
+	if [ -r "$STATE" ]; then
+		read -r n rel < "$STATE"
+		n=${n:-0}; rel=${rel:--}
+		key="$n $rel $(date +%F)"
+		if { [ "$n" -gt 0 ] || [ "$rel" != - ]; } && [ "$key" != "$(cat "$SEEN" 2>/dev/null)" ]; then
+			echo "$key" > "$SEEN"
+			if [ "$n" -gt 0 ]; then
+				[ "$n" -eq 1 ] && what="1 update is" || what="$n updates are"
+				act=$(notify-send -a "LineOS Lite" -i "$ICON" -u normal \
+					-A update="Update now" -A later="Later" \
+					"Updates available" "$what available for LineOS Lite.")
+				[ "$act" = update ] && run_in_terminal lineos-lite-update
+			fi
+			if [ "$rel" != - ]; then
+				act=$(notify-send -a "LineOS Lite" -i "$ICON" -u normal \
+					-A release="Upgrade" -A later="Later" \
+					"New LineOS Lite release" \
+					"LineOS Lite can move to Alpine Linux $rel. Save your work first; it takes a while.")
+				[ "$act" = release ] && run_in_terminal lineos-lite-update --release
+			fi
+		fi
+	fi
+	sleep 1800
+done

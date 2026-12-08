@@ -64,7 +64,6 @@ rc_add dmesg sysinit
 rc_add udev sysinit
 rc_add udev-trigger sysinit
 rc_add udev-settle sysinit
-rc_add modloop sysinit
 rc_add lineos-plymouth sysinit
 
 rc_add hwclock boot
@@ -79,6 +78,8 @@ rc_add dbus default
 rc_add elogind default
 rc_add networkmanager default
 rc_add chronyd default
+rc_add bluetooth default
+rc_add cupsd default
 rc_add lineos-live default
 rc_add lineos-plymouth-quit default
 rc_add lightdm default

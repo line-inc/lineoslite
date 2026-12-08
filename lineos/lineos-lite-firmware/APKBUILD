@@ -1,9 +1,11 @@
 # LineOS Lite firmware selection - Copyright (c) Line Inc. All rights reserved.
 # Maintainer: Line Inc. <packages@lineinc.ro>
 #
-# Firmware for common PCs and laptops: AMD/Intel graphics, Intel/Realtek/
-# Atheros/Broadcom/MediaTek Wi-Fi and Bluetooth, Realtek network cards
-# (about 260 MB instead of 840 MB for all of linux-firmware).
+# Firmware for old and new PCs and laptops: AMD/Intel/NVIDIA graphics,
+# Intel/Realtek/Atheros (ath6k..ath12k)/Broadcom/MediaTek/TI/Marvell
+# Libertas/Redpine Wi-Fi and Bluetooth, Realtek network cards, laptop sound
+# (Intel SOF, Cirrus). Leaves out server, phone/ARM and camera firmware of
+# linux-firmware (Qualcomm SoC, Marvell server, Netronome, ...).
 pkgname=lineos-lite-firmware
 pkgver=1.0
 pkgrel=${LINEOS_PKGREL:-0}
@@ -17,6 +19,9 @@ depends="
 	linux-firmware-rtl_nic linux-firmware-rtlwifi linux-firmware-rtw88 linux-firmware-rtw89 linux-firmware-rtl_bt
 	linux-firmware-ath9k_htc linux-firmware-ath10k linux-firmware-ath6k linux-firmware-qca
 	linux-firmware-brcm linux-firmware-cypress linux-firmware-mediatek linux-firmware-other
+	linux-firmware-ath11k linux-firmware-ath12k linux-firmware-ti-connectivity linux-firmware-ti
+	linux-firmware-libertas linux-firmware-rsi linux-firmware-cirrus linux-firmware-nvidia
+	sof-firmware
 	"
 options="!check"
 

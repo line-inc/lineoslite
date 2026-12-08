@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LineOS Lite 1.0 - the lightweight LineOS by Line Inc.</title>
+<meta name="description" content="LineOS Lite: a light Xfce desktop on Alpine Linux for old and new PCs, 32-bit and 64-bit. By Line Inc.">
+<style>
+  :root { --bg:#1e2124; --panel:#2a2e32; --text:#e8eaec; --muted:#9aa1a7; --green:#39c653; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+  a { color: var(--green); }
+  header { padding: 4.5rem 1.5rem 3rem; text-align:center; background: radial-gradient(ellipse at 50% 0%, #2c3a30 0%, var(--bg) 70%); }
+  .mark { width:84px; height:84px; background:var(--green); margin:0 auto 1.2rem; position:relative; box-shadow:0 0 60px rgba(57,198,83,.35); }
+  .mark::after { content:""; position:absolute; left:31px; right:31px; bottom:24px; height:3px; background:var(--bg); }
+  h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin:.2rem 0; font-weight:600; letter-spacing:-.01em; }
+  h1 span { color: var(--green); }
+  .tag { color: var(--muted); font-size:1.15rem; max-width: 40rem; margin: .6rem auto 1.6rem; }
+  .btn { display:inline-block; padding:.75rem 1.4rem; margin:.3rem; border-radius:6px; text-decoration:none; font-weight:600; }
+  .btn.primary { background:var(--green); color:#0d1410; }
+  .btn.ghost { border:1px solid #4a5056; color:var(--text); }
+  main { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+  section { margin-top: 3.5rem; }
+  h2 { font-size:1.6rem; font-weight:600; margin-bottom:1rem; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap:1rem; }
+  .card { background:var(--panel); border-radius:8px; padding:1.1rem 1.2rem; }
+  .card h3 { margin:.1rem 0 .4rem; font-size:1.05rem; color:var(--green); font-weight:600; }
+  .card p { margin:0; color:var(--muted); font-size:.95rem; }
+  .shots { display:grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap:1rem; }
+  figure { margin:0; background:var(--panel); border-radius:8px; overflow:hidden; }
+  figure img { width:100%; display:block; aspect-ratio: 16/10; object-fit: cover; }
+  figcaption { padding:.6rem .9rem; font-size:.9rem; color:var(--muted); }
+  table { border-collapse: collapse; width:100%; background:var(--panel); border-radius:8px; overflow:hidden; }
+  th, td { text-align:left; padding:.6rem .9rem; border-bottom:1px solid #353a3f; font-size:.95rem; }
+  th { color: var(--green); font-weight:600; }
+  code, pre { background:#15181a; border-radius:5px; font-family: ui-monospace, "DejaVu Sans Mono", monospace; }
+  code { padding:.1rem .35rem; }
+  pre { padding:.9rem 1rem; overflow-x:auto; font-size:.9rem; }
+  footer { text-align:center; color: var(--muted); padding: 2rem 1rem 3rem; font-size:.9rem; border-top:1px solid #2f3337; }
+</style>
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true"></div>
+  <h1>LineOS <span>Lite</span> 1.0</h1>
+  <p class="tag">The lightweight LineOS by Line Inc. &mdash; a fast Xfce desktop on Alpine Linux for old and new PCs, 32-bit and 64-bit.</p>
+  <a class="btn primary" href="https://github.com/line-inc/lineoslite">Source &amp; build on GitHub</a>
+  <a class="btn ghost" href="edu/">Education Edition</a>
+  <a class="btn ghost" href="https://lineinc.ro">Line Inc. &mdash; Support &amp; Docs</a>
+</header>
+<main>
+  <section>
+    <h2>Screenshots</h2>
+    <div class="shots">
+      <figure><img src="screenshots/boot-animation.png" alt="LineOS Lite boot animation" loading="lazy"><figcaption>Boot animation</figcaption></figure>
+      <figure><img src="screenshots/desktop.png" alt="LineOS Lite desktop with the Welcome window" loading="lazy"><figcaption>Desktop and LineOS Lite Welcome</figcaption></figure>
+      <figure><img src="screenshots/login.png" alt="LineOS Lite login screen" loading="lazy"><figcaption>Login screen</figcaption></figure>
+      <figure><img src="screenshots/installer.png" alt="LineOS Lite installer" loading="lazy"><figcaption>Installer</figcaption></figure>
+      <figure><img src="screenshots/boot-menu-uefi.png" alt="LineOS Lite boot menu" loading="lazy"><figcaption>Boot menu</figcaption></figure>
+      <figure><img src="screenshots/update-notifier.png" alt="LineOS Lite update notification" loading="lazy"><figcaption>Update notifications</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>What you get</h2>
+    <div class="grid">
+      <div class="card"><h3>Light and quick</h3><p>Alpine Linux base with OpenRC and musl: the desktop starts in about 300&nbsp;MB of RAM.</p></div>
+      <div class="card"><h3>Old and new PCs</h3><p>32-bit (x86) and 64-bit (x86_64), BIOS and UEFI (also 32-bit UEFI tablets), Secure Boot on 64-bit PCs.</p></div>
+      <div class="card"><h3>Lots of drivers</h3><p>Graphics from 3dfx, S3, SiS, ATI Rage and Riva cards to current AMD, Intel and NVIDIA; Wi-Fi, Bluetooth, laptop sound, printers, modems.</p></div>
+      <div class="card"><h3>Two browsers</h3><p>Firefox, plus NetSurf for very old PCs with little memory.</p></div>
+      <div class="card"><h3>Easy installer</h3><p>Graphical installer that works offline in a few minutes, or installs the newest packages online.</p></div>
+      <div class="card"><h3>Updates that tell you</h3><p>A notification when updates are ready; one click updates Alpine and LineOS Lite together.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>System requirements</h2>
+    <table>
+      <tr><th></th><th>Minimum</th><th>Recommended</th></tr>
+      <tr><td>Processor</td><td>32-bit x86 with SSE2 (Pentium 4, Pentium M, Atom, Athlon 64 or newer) or any 64-bit processor</td><td>64-bit, 2 cores</td></tr>
+      <tr><td>Memory</td><td>1 GB</td><td>2 GB or more</td></tr>
+      <tr><td>Disk</td><td>8 GB</td><td>20 GB</td></tr>
+      <tr><td>Start from</td><td colspan="2">USB stick or DVD (ISO image), BIOS or UEFI</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Updates for LineOS Lite</h2>
+    <p>This site is also the signed LineOS Lite package repository. Every LineOS Lite system already uses it; to update, click <b>Update</b> in LineOS Lite Welcome, use the update notification, or run:</p>
+    <pre>lineos-lite-update</pre>
+    <p>Repository: <code>https://line-inc.github.io/lineoslite/&lt;release&gt;/lineos</code>, supported Alpine Linux releases in <a href="releases.txt">releases.txt</a>.
+    Signing keys: <a href="lineos-lite.rsa.pub">lineos-lite.rsa.pub</a> and the offline backup key <a href="lineos-lite-backup.rsa.pub">lineos-lite-backup.rsa.pub</a>.</p>
+  </section>
+</main>
+<footer>
+  LineOS Lite &copy; Line Inc. &mdash; <a href="https://lineinc.ro">lineinc.ro</a> &middot; Built on <a href="https://alpinelinux.org">Alpine Linux</a>
+</footer>
+</body>
+</html>

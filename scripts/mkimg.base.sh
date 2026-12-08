@@ -262,7 +262,15 @@ create_image_iso() {
 	fi
 	if [ -e "${DESTDIR}/efi" -a -e "${DESTDIR}/boot/grub" ]; then
 		# Create the EFI boot partition image
-		mformat -i ${DESTDIR}/boot/grub/efi.img -C -f 1440 -N 0 ::
+		# (LineOS Lite: bigger than a floppy when shim + MokManager are in it)
+		local _efikb=$(( $(du -sLk ${DESTDIR}/efi | cut -f1) + 512 ))
+		if [ $_efikb -le 1400 ]; then
+			mformat -i ${DESTDIR}/boot/grub/efi.img -C -f 1440 -N 0 ::
+		else
+			rm -f ${DESTDIR}/boot/grub/efi.img
+			truncate -s $(( (_efikb / 1024 + 2) * 1024 ))K ${DESTDIR}/boot/grub/efi.img
+			mkfs.vfat -n EFIBOOT ${DESTDIR}/boot/grub/efi.img >/dev/null
+		fi
 		mcopy -i ${DESTDIR}/boot/grub/efi.img -s ${DESTDIR}/efi ::
 		touch -md "@${SOURCE_DATE_EPOCH}" ${DESTDIR}/boot/grub/efi.img
 

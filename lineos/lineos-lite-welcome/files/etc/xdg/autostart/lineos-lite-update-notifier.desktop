@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS Lite Update Notifier
+Comment=Tells you when LineOS Lite updates are available
+Exec=/usr/bin/lineos-lite-update-notifier
+Icon=/usr/share/pixmaps/lineos-icon.png
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

@@ -1,16 +1,37 @@
 # LineOS Lite package repository - Line Inc. (https://lineinc.ro)
 #
-# Builds the "lineos" packages (lineos/*) for x86 (32-bit) and x86_64, signs
-# them with the LineOS Lite key (secret LINEOS_LITE_SIGNING_KEY) and
-# publishes the repository on GitHub Pages:
-#   https://line-inc.github.io/lineoslite/v3.25/lineos/<arch>/
+# Builds the "lineos" packages (lineos/*) for x86 (32-bit) and x86_64 and every
+# supported Alpine Linux release, tests them, signs them with the LineOS Lite
+# key (secret LINEOS_LITE_SIGNING_KEY) and publishes the repository and the
+# LineOS Lite website on GitHub Pages:
+#   https://line-inc.github.io/lineoslite/<release>/lineos/<arch>/
+#   https://line-inc.github.io/lineoslite/releases.txt  (releases that work)
+#
+# So that Alpine Linux updates never break LineOS Lite:
+#  - every week the published packages are checked against the current Alpine
+#    packages (check-repo.sh: everything installs, the installer finds all its
+#    libraries and starts, the LineOS Lite init builds an initramfs); when a
+#    check fails, or Alpine updated mkinitfs, everything is rebuilt with a
+#    higher release number, so the fix reaches users as a normal update
+#  - a new stable Alpine release is built and tested automatically; it is
+#    published (and offered to users by lineos-lite-update --release) only
+#    when it passes
+#  - the site is only replaced when every release already published built and
+#    passed; otherwise the old, working site stays and the run fails (e-mail)
 name: LineOS Lite package repository
 
 on:
   push:
     branches: [ master ]
-    paths: [ "lineos/**", "lineos-lite/build-packages.sh", ".github/workflows/lineos-lite-repo.yml" ]
+    paths: [ "lineos/**", "lineos-edu/**", "lineos-lite/**", "docs/screenshots/**", ".github/workflows/lineos-lite-repo.yml" ]
+  schedule:
+    - cron: "17 4 * * 1"   # Mondays 04:17 UTC: health check against current Alpine
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: "Rebuild even if the published packages pass the checks"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -21,14 +42,108 @@ concurrency:
   group: lineos-lite-repo
   cancel-in-progress: false
 
+env:
+  SITE: https://line-inc.github.io/lineoslite
+
 jobs:
-  build:
+  releases:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    outputs:
+      required: ${{ steps.r.outputs.required }}
+      all: ${{ steps.r.outputs.all }}
+      checks: ${{ steps.r.outputs.checks }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: lineos-lite
+      - id: r
+        name: Releases to build
+        run: |
+          # required: our list + every release already published (never drop one)
+          req=$( { grep -E '^v[0-9]+\.[0-9]+$' lineos-lite/alpine-releases
+                   curl -sf "$SITE/releases.txt" | grep -E '^v[0-9]+\.[0-9]+$' || true; } | sort -uV)
+          latest=$(curl -sf https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml \
+                   | sed -n 's/^ *branch: *\(v[0-9.]*\)$/\1/p' | head -1)
+          all=$(printf '%s\n%s\n' "$req" "$latest" | grep . | sort -uV)
+          echo "required: $req / newest Alpine: ${latest:-?}"
+          j() { printf '%s\n' "$@" | grep . | jq -R . | jq -cs .; }
+          echo "required=$(j $req)" >> "$GITHUB_OUTPUT"
+          echo "all=$(j $all)" >> "$GITHUB_OUTPUT"
+          # health checks: the published releases
+          pub=$(curl -sf "$SITE/releases.txt" | grep -E '^v[0-9]+\.[0-9]+$' || true)
+          echo "checks=$(j ${pub:-none})" >> "$GITHUB_OUTPUT"
+
+  check:
+    # weekly: do the published packages still work with today's Alpine?
+    needs: releases
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.rebuild)
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        release: ${{ fromJSON(needs.releases.outputs.checks) }}
         arch: [ x86_64, x86 ]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            lineos-lite
+            lineos/lineos-lite-keys
+      - name: Check ${{ matrix.release }} ${{ matrix.arch }}
+        run: |
+          mkdir -p result; r="${{ matrix.release }}"
+          [ "$r" = none ] && { echo rebuild > result/state; exit 0; }
+          platform=linux/amd64; [ "${{ matrix.arch }}" = x86 ] && platform=linux/386
+          set +e
+          docker run --rm --platform "$platform" -v "$PWD:/src:ro" alpine:"${r#v}" \
+            sh /src/lineos-lite/check-repo.sh "$SITE/$r" /src/lineos/lineos-lite-keys/lineos-lite.rsa.pub
+          rc=$?
+          echo "check exit code: $rc"
+          if [ $rc -eq 0 ]; then echo ok > result/state; else echo rebuild > result/state; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: check-${{ matrix.release }}-${{ matrix.arch }}
+          path: result/state
+
+  plan:
+    needs: [ releases, check ]
+    if: ${{ !cancelled() && needs.releases.result == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.p.outputs.build }}
+    steps:
+      - uses: actions/download-artifact@v8
+        if: needs.check.result != 'skipped'
+        with:
+          pattern: check-*
+          path: checks
+      - id: p
+        run: |
+          build=true
+          if [ "${{ needs.check.result }}" != skipped ]; then
+            # health check run: rebuild only if a check asked for it or a new
+            # Alpine release is not published yet
+            build=false
+            grep -rqs rebuild checks/ && build=true
+            all='${{ needs.releases.outputs.all }}'; pub='${{ needs.releases.outputs.checks }}'
+            for r in $(echo "$all" | jq -r '.[]'); do
+              echo "$pub" | jq -e --arg r "$r" 'index($r)' >/dev/null || { echo "new release $r"; build=true; }
+            done
+          fi
+          echo "build: $build"; echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [ releases, plan ]
+    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.releases.outputs.all) }}
+        arch: [ x86_64, x86 ]
+    # a new Alpine release may fail: it is then just not published yet
+    continue-on-error: ${{ !contains(fromJSON(needs.releases.outputs.required), matrix.release) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,6 +151,7 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             lineos
+            lineos-edu
             lineos-lite
       - name: Build and sign the packages
         env:
@@ -43,21 +159,38 @@ jobs:
         run: |
           [ -n "$KEY" ] || { echo "secret LINEOS_LITE_SIGNING_KEY is missing"; exit 1; }
           umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/lineos-lite.rsa"; umask 022
+          r="${{ matrix.release }}"
           platform=linux/amd64; [ "${{ matrix.arch }}" = x86 ] && platform=linux/386
           mkdir -p out
           docker run --rm --platform "$platform" \
             -e LINEOS_PKGREL="${{ github.run_number }}" \
             -v "$PWD:/src:ro" -v "$PWD/out:/out" -v "$RUNNER_TEMP/lineos-lite.rsa:/key:ro" \
-            alpine:3.25 sh -c 'sh /src/lineos-lite/build-packages.sh /src /out /key && chown -R '"$(id -u)"' /out'
+            alpine:"${r#v}" sh -c 'sh /src/lineos-lite/build-packages.sh /src /out /key && chown -R '"$(id -u)"' /out'
           rm -f "$RUNNER_TEMP/lineos-lite.rsa"
+      - name: Test the packages
+        run: |
+          r="${{ matrix.release }}"
+          platform=linux/amd64; [ "${{ matrix.arch }}" = x86 ] && platform=linux/386
+          set +e
+          docker run --rm --platform "$platform" -v "$PWD:/src:ro" alpine:"${r#v}" \
+            sh /src/lineos-lite/check-repo.sh /src/out /src/lineos/lineos-lite-keys/lineos-lite.rsa.pub
+          rc=$?
+          # 3 = works (init made from this Alpine's mkinitfs cannot be older)
+          [ $rc -eq 0 ] || [ $rc -eq 3 ] || exit 1
       - uses: actions/upload-artifact@v7
         with:
-          name: repo-${{ matrix.arch }}
+          name: repo-${{ matrix.release }}-${{ matrix.arch }}
           path: out/lineos/${{ matrix.arch }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: edu-${{ matrix.release }}-${{ matrix.arch }}
+          path: out/lineos-edu/${{ matrix.arch }}
           if-no-files-found: error
 
   deploy:
-    needs: build
+    needs: [ releases, build ]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -67,28 +200,51 @@ jobs:
         with:
           fetch-depth: 1
           filter: blob:none
-          sparse-checkout: lineos/lineos-lite-keys
+          sparse-checkout: |
+            lineos/lineos-lite-keys
+            lineos-lite/site
+            docs/screenshots
       - uses: actions/download-artifact@v8
         with:
-          pattern: repo-*
+          pattern: "*-v*"
           path: artifacts
       - name: Assemble the site
         run: |
-          for a in x86 x86_64; do
-            mkdir -p site/v3.25/lineos/$a
-            cp artifacts/repo-$a/* site/v3.25/lineos/$a/
+          mkdir -p site
+          : > site/releases.txt
+          for r in $(echo '${{ needs.releases.outputs.all }}' | jq -r '.[]'); do
+            if [ -d artifacts/repo-$r-x86 ] && [ -d artifacts/repo-$r-x86_64 ]; then
+              for a in x86 x86_64; do
+                mkdir -p site/$r/lineos/$a site/$r/lineos-edu/$a
+                cp artifacts/repo-$r-$a/* site/$r/lineos/$a/
+                cp artifacts/edu-$r-$a/* site/$r/lineos-edu/$a/ 2>/dev/null || true
+              done
+              echo "$r" >> site/releases.txt
+            elif echo '${{ needs.releases.outputs.required }}' | jq -e --arg r "$r" 'index($r)' >/dev/null; then
+              echo "release $r is required but did not build: keeping the old site"; exit 1
+            else
+              echo "new release $r did not build or pass the checks: not published yet"
+            fi
           done
-          cp lineos/lineos-lite-keys/lineos-lite.rsa.pub site/
-          cat > site/index.html <<'HTML'
-          <!DOCTYPE html><html><head><meta charset="utf-8"><title>LineOS Lite packages</title></head>
-          <body style="font-family:sans-serif;background:#2a2e32;color:#fff;padding:2em">
-          <h1>LineOS Lite package repository</h1>
-          <p>Signed apk repository of LineOS Lite by <a style="color:#39c653" href="https://lineinc.ro">Line Inc.</a></p>
-          <pre>https://line-inc.github.io/lineoslite/v3.25/lineos</pre>
-          <p>Key: <a style="color:#39c653" href="lineos-lite.rsa.pub">lineos-lite.rsa.pub</a> (/etc/apk/keys/)</p>
-          </body></html>
-          HTML
-          ls -R site | head -50
+          echo "published releases:"; cat site/releases.txt
+          cp lineos/lineos-lite-keys/*.rsa.pub site/
+          cp -r lineos-lite/site/. site/
+          [ -d docs/screenshots ] && mkdir -p site/screenshots && cp docs/screenshots/* site/screenshots/
+          # Education Edition page: its own list of packages per release
+          rows=""
+          for r in $(cat site/releases.txt); do
+            for a in x86_64 x86; do
+              for f in site/$r/lineos-edu/$a/*.apk; do
+                [ -e "$f" ] || continue
+                b=${f##*/}; n=${b%-*-r*.apk}; v=${b#"$n"-}; v=${v%.apk}
+                rows="$rows<tr><td>$n</td><td>$v</td><td>$r $a</td><td><a href=\"../$r/lineos-edu/$a/$b\">download</a></td></tr>"
+              done
+            done
+          done
+          table="<table><tr><th>Package</th><th>Version</th><th>Release</th><th></th></tr>$rows</table>"
+          python3 -c 'import sys; p="site/edu/index.html"; t=open(p).read(); open(p,"w").write(t.replace("@BUILT@", sys.argv[1]).replace("@PACKAGES@", sys.argv[2]))' \
+            "$(date -u '+%Y-%m-%d %H:%M UTC')" "$table"
+          ls -R site | head -60
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

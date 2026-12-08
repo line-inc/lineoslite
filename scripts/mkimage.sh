@@ -176,6 +176,8 @@ build_profile() {
 				done
 			done
 			echo "${image_name}-${RELEASE} ${build_date}" > "$DESTDIR"/.alpine-release
+			# LineOS Lite: profile hook after merging the sections
+			if type post_merge_$PROFILE >/dev/null 2>&1; then post_merge_$PROFILE; fi
 		fi
 	fi
 

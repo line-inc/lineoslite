@@ -1,5 +1,5 @@
---- a/initramfs-init.in
-+++ b/initramfs-init.in
+--- a/initramfs-init
++++ b/initramfs-init
 @@ -18,6 +18,75 @@
  	printf " * %s: " "$last_emsg"
  }
