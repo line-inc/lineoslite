@@ -1,0 +1,46 @@
+# LineOS Lite Education Edition - Veyon for the classroom, packaged by Line Inc.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+# Veyon: https://veyon.io (GPL-2.0). New Veyon version: change pkgver, run
+# "abuild checksum"; CI publishes it in the lineos-edu repository.
+pkgname=veyon
+pkgver=4.11.6
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="Classroom management: see, control and lock the student computers (Veyon)"
+url="https://veyon.io"
+arch="x86 x86_64"
+license="GPL-2.0-only"
+depends="x11vnc"
+makedepends="cmake samurai qt6-qtbase-dev qt6-qttools-dev qt6-qtdeclarative-dev qt6-qthttpserver-dev qca-qt6-dev
+	libvncserver-dev libfakekey-dev procps-ng-dev libxtst-dev libxrandr-dev libxdamage-dev
+	libxcomposite-dev libxinerama-dev lzo-dev openldap-dev cyrus-sasl-dev linux-pam-dev
+	openssl-dev pipewire-dev libjpeg-turbo-dev libpng-dev zlib-dev"
+subpackages="$pkgname-openrc"
+source="https://github.com/veyon/veyon/releases/download/v$pkgver/veyon-$pkgver-src.tar.bz2
+	veyon.initd"
+builddir="$srcdir/veyon-$pkgver"
+options="!check"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DWITH_QT6=ON \
+		-DWITH_LTO=OFF \
+		-DWITH_PCH=OFF \
+		-DWITH_TESTS=OFF
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	rm -rf "$pkgdir"/usr/lib/systemd "$pkgdir"/lib/systemd
+	install -Dm755 "$srcdir"/veyon.initd "$pkgdir"/etc/init.d/veyon
+	install -d "$pkgdir/etc/xdg/Veyon Solutions"
+	printf '[Authentication]\nMethod=1\n' > "$pkgdir/etc/xdg/Veyon Solutions/Veyon.conf"
+}
+
+sha512sums="
+af5e470357e397491136ac97b815e573248c0ef7defbb3d32ed59139e5c53cde2bbb82952dc5a0c2c88f9de32fc4fe877285dd73b0f74adb8e57de9e55fcafb8  veyon-$pkgver-src.tar.bz2
+dbbd61bcc8a1d7d59c3af6a965cb5b2fb131c43860827e974a5b24f4fab51bc4503c82ec59e4e70df56682d1a0964ea6d8eb392e1c9556274daa175f6cd3f11c  veyon.initd
+"
