@@ -21,7 +21,8 @@ source="https://github.com/veyon/veyon/releases/download/v$pkgver/veyon-$pkgver-
 	qt-quit-on-last-window.patch
 	"
 builddir="$srcdir/veyon-$pkgver"
-options="!check"
+# suid: veyon-input-helper blocks keyboard and mouse while the teacher locks the screens
+options="!check suid"
 
 prepare() {
 	default_prepare
@@ -45,6 +46,7 @@ build() {
 package() {
 	DESTDIR="$pkgdir" cmake --install build
 	rm -rf "$pkgdir"/usr/lib/systemd "$pkgdir"/lib/systemd
+	rmdir "$pkgdir"/lib 2>/dev/null || true
 	install -Dm755 "$srcdir"/veyon.initd "$pkgdir"/etc/init.d/veyon
 	install -d "$pkgdir/etc/xdg/Veyon Solutions"
 	printf '[Authentication]\nMethod=1\n' > "$pkgdir/etc/xdg/Veyon Solutions/Veyon.conf"
