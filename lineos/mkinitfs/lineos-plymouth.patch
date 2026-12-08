@@ -1,6 +1,6 @@
 --- a/initramfs-init.in
 +++ b/initramfs-init.in
-@@ -18,6 +18,40 @@
+@@ -18,6 +18,75 @@
  	printf " * %s: " "$last_emsg"
  }
  
@@ -28,6 +28,41 @@
 +	plymouth show-splash
 +	plymouth_running=yes
 +}
++# LineOS Lite live system (kernel option lineos_live=/boot/lineos-lite.sfs):
++# the system is a compressed image on the boot media with a RAM layer on top
++# (overlay), so only changes use RAM - instead of installing every package
++# into RAM. Without the image the normal Alpine diskless boot is used.
++lineos_live=""
++lineos_live_mount() {
++	[ -n "$KOPT_lineos_live" ] || return 1
++	local m sfs="" d="$ROOT"/media/lineos-live
++	for m in "$ROOT"/media/*; do
++		if [ -f "$m$KOPT_lineos_live" ]; then
++			sfs="$m$KOPT_lineos_live"
++			break
++		fi
++	done
++	[ -n "$sfs" ] || return 1
++	ebegin "Mounting the LineOS Lite live system"
++	$MOCK modprobe -q loop
++	$MOCK modprobe -q squashfs
++	$MOCK modprobe -q overlay
++	mkdir -p "$d"/ro "$d"/rw
++	if ! $MOCK mount -t squashfs -o ro,loop "$sfs" "$d"/ro; then
++		eend 1; return 1
++	fi
++	if ! $MOCK mount -t tmpfs -o "$1" lineos-live-rw "$d"/rw; then
++		$MOCK umount "$d"/ro; eend 1; return 1
++	fi
++	mkdir -p "$d"/rw/upper "$d"/rw/work
++	if ! $MOCK mount -t overlay \
++		-o lowerdir="$d"/ro,upperdir="$d"/rw/upper,workdir="$d"/rw/work \
++		lineos-live "$sysroot"; then
++		$MOCK umount "$d"/rw "$d"/ro; eend 1; return 1
++	fi
++	lineos_live=yes
++	eend 0
++}
 +lineos_plymouth_newroot() {
 +	[ -n "$plymouth_running" ] || return 0
 +	plymouth quit --retain-splash
@@ -41,7 +76,7 @@
  eend() {
  	if [ "$1" = 0 ] || [ $# -lt 1 ] ; then
  		echo "$last_emsg: ok." > "$ROOT"/dev/kmsg
-@@ -35,6 +69,7 @@
+@@ -35,6 +104,7 @@
  }
  
  recovery_shell() {
@@ -49,7 +84,24 @@
  	if [ -n "$KOPT_panic" ]; then
  		# emergency shell disabled. let kernel panic instead
  		exit
-@@ -853,6 +888,8 @@
+@@ -503,7 +573,7 @@
+ 		echo "resume: no hibernation support found"
+ 		return
+ 	fi
+-	echo "Resume from disk"
++	[ "$KOPT_quiet" = yes ] || echo "Resume from disk"
+ 	case "$KOPT_resume" in
+ 	UUID*|LABEL*) resume_dev=$(findfs "$KOPT_resume");;
+ 	*) resume_dev="$KOPT_resume";;
+@@ -612,6 +682,7 @@
+ 	init_args
+ 	ip
+ 	keep_apk_new
++	lineos_live
+ 	memdisk
+ 	modules
+ 	nbd
+@@ -853,6 +924,8 @@
  		sh
  	fi
  
@@ -58,7 +110,7 @@
  	if echo "$KOPT_modules $rootfstype" | grep -qw btrfs; then
  		/sbin/btrfs device scan >/dev/null || \
  			echo "Failed to scan devices for btrfs filesystem."
-@@ -925,6 +962,7 @@
+@@ -925,6 +998,7 @@
  			$MOCK mount -o move "$DIR" "$sysroot/$DIR"
  		fi
  	done
@@ -66,7 +118,7 @@
  	$MOCK sync
  	# shellcheck disable=SC2093
  	# shellcheck disable=SC2086
-@@ -949,6 +987,8 @@
+@@ -949,6 +1023,8 @@
  	$repoopts -a "$ROOT"/tmp/apkovls
  eend $?
  
@@ -75,7 +127,49 @@
  # Setup network interfaces
  if $do_networking; then
  	configure_ip
-@@ -1220,6 +1260,7 @@
+@@ -971,7 +1047,8 @@
+ fi
+ 
+ 
+-$MOCK mount -t tmpfs -o "$rootflags" tmpfs "$sysroot"
++lineos_live_mount "$rootflags" || \
++	$MOCK mount -t tmpfs -o "$rootflags" tmpfs "$sysroot"
+ if [ "$KOPT_bootstrap_usr_merged" = "yes" ]; then
+ 	$MOCK mkdir -p "$sysroot"/usr/lib "$sysroot"/usr/bin "$sysroot"/usr/sbin
+ 	$MOCK ln -s usr/bin usr/sbin usr/lib "$sysroot"/
+@@ -998,6 +1075,23 @@
+ 	pkgs=$(echo "$KOPT_pkgs" | tr ',' ' ' )
+ fi
+ 
++if [ "$lineos_live" = yes ]; then
++	# LineOS Lite live image: everything is installed; only the live
++	# settings (apkovl) and the apk keys go on top
++	if [ -f "$ovl" ]; then
++		ebegin "Loading user settings from $ovl"
++		unpack_apkovl "$ovl" "$sysroot"
++		eend $? "$errstr"
++	fi
++	mkdir -p "$sysroot"/etc/apk/keys/
++	$MOCK cp -a /etc/apk/keys "$sysroot"/etc/apk
++	# modloop verification key
++	for _pubkey in "$ROOT"/var/cache/misc/*modloop*.SIGN.RSA.*.pub; do
++		[ -f "$_pubkey" ] || continue
++		mkdir -p "$sysroot"/var/cache/misc
++		cp "$_pubkey" "$sysroot"/var/cache/misc/
++	done
++else
+ # load apkovl or set up a minimal system
+ if [ -f "$ovl" ]; then
+ 	ebegin "Loading user settings from $ovl"
+@@ -1175,6 +1269,7 @@
+ fi
+ $MOCK umount "$sysroot"/sys "$sysroot"/proc "$sysroot"/dev
+ eend 0
++fi # lineos_live
+ 
+ # unmount ovl mount if needed
+ if [ -n "$ovl_unmount" ]; then
+@@ -1220,6 +1315,7 @@
  sync
  
  [ "$KOPT_splash" = "init" ] && echo exit > "$sysroot/$splashfile"

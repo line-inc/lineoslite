@@ -29,7 +29,9 @@ profile_lineoslite() {
 	# no "kms": the graphics firmware is only in the modloop
 	initfs_features="$initfs_features plymouth"
 	modloop_addons="mkinitfs plymouth plymouth-drm lineos-lite-branding"
-	initfs_cmdline="modules=loop,squashfs,sd-mod,usb-storage quiet splash"
+	# live system: compressed image boot/lineos-lite.sfs + RAM layer (patched init)
+	initfs_features="$initfs_features squashfs"
+	initfs_cmdline="modules=loop,squashfs,sd-mod,usb-storage lineos_live=/boot/lineos-lite.sfs quiet splash EINFO_QUIET=YES vt.global_cursor_default=0"
 	kernel_cmdline="vga=current loglevel=3"
 
 	# BIOS: graphical LineOS Lite menu
@@ -97,4 +99,41 @@ build_lineos_boot_theme() {
 section_lineos_boot_theme() {
 	[ "$PROFILE" = lineoslite ] || return 0
 	build_section lineos_boot_theme $( (cat "$(readlink -f "$scriptdir")"/../lineos-lite/iso/*.png; echo 2) | checksum)
+}
+
+# LineOS Lite live system image (boot/lineos-lite.sfs): the live packages
+# installed once at build time and compressed. The patched init mounts it
+# with a RAM layer on top instead of installing every package into RAM.
+lineos_live_pkgs="alpine-base lineos-lite-live openssl"
+
+build_lineos_live_root() {
+	local _root="$WORKDIR/lineos-live-root" _d
+	doas rm -rf "$_root"
+	mkdir -p "$_root"/etc/apk "$_root"/proc "$_root"/sys "$_root"/dev
+	cp -a "$APKROOT"/etc/apk/keys "$_root"/etc/apk/
+	for _d in proc sys dev; do doas mount --bind /$_d "$_root"/$_d; done
+	doas apk add --root "$_root" --initdb --arch "$ARCH" --no-progress \
+		--repositories-file "$APKROOT"/etc/apk/repositories \
+		--cache-dir "$APKROOT"/etc/apk/cache \
+		$lineos_live_pkgs
+	local _rc=$?
+	for _d in dev sys proc; do doas umount "$_root"/$_d; done
+	[ $_rc -eq 0 ] || return 1
+	# repositories, hostname and services come from the apkovl / the init
+	doas rm -f "$_root"/etc/apk/repositories
+	doas rm -rf "$_root"/etc/apk/cache "$_root"/var/cache/apk/*
+	# the modloop has /lib/modules/<version>/vmlinuz -> /boot/vmlinuz-<flavor>;
+	# the kernel is on the boot media only, a placeholder keeps depmod quiet
+	local _f
+	for _f in $kernel_flavors; do doas mkdir -p "$_root"/boot; doas touch "$_root"/boot/vmlinuz-$_f; done
+	mkdir -p "$DESTDIR"/boot
+	doas mksquashfs "$_root" "$DESTDIR"/boot/lineos-lite.sfs -comp xz -Xbcj x86 \
+		-noappend -no-progress -wildcards -e "proc/*" "sys/*" "dev/*"
+	doas chown "$(id -u)" "$DESTDIR"/boot/lineos-lite.sfs
+	doas rm -rf "$_root"
+}
+
+section_lineos_live_root() {
+	[ "$PROFILE" = lineoslite ] || return 0
+	build_section lineos_live_root $ARCH $( (apk fetch --root "$APKROOT" --simulate --recursive $lineos_live_pkgs | sort; echo 1) | checksum)
 }

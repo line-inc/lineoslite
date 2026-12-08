@@ -2,7 +2,7 @@
 
 <h1 align="center">LineOS Lite 1.0</h1>
 
-<p align="center"><b>The lightweight LineOS by Line Inc.</b> - Xfce desktop on Alpine Linux, runs from RAM.<br>
+<p align="center"><b>The lightweight LineOS by Line Inc.</b> - Xfce desktop on Alpine Linux, live from USB or DVD.<br>
 <a href="https://lineinc.ro">lineinc.ro</a> · big sister: <a href="https://github.com/Line-Incorporated/lineiso">LineOS 1.0</a></p>
 
 ---

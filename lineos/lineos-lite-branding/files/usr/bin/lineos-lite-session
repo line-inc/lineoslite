@@ -6,15 +6,29 @@
 done_file="${XDG_CONFIG_HOME:-$HOME/.config}/lineos-lite-session.done"
 [ -e "$done_file" ] && exit 0
 WALL=/usr/share/backgrounds/lineos-lite/lineos-wallpaper-01.jpg
-# xfdesktop creates its per-monitor properties when it starts
+# xfdesktop 4.20 stores nothing while it shows its default backdrop, so the
+# wallpaper is set for every connected monitor (xrandr name, e.g.
+# "monitorVirtual-1") and every workspace; xfdesktop applies it at once.
+set_wallpaper() {
+	local mon ws count
+	count=$(xfconf-query -c xfwm4 -p /general/workspace_count 2>/dev/null || echo 4)
+	for mon in $(xrandr --listmonitors 2>/dev/null | sed -n 's/.* //p' | sed 1d) 0; do
+		ws=0
+		while [ "$ws" -lt "$count" ]; do
+			p=/backdrop/screen0/monitor$mon/workspace$ws
+			xfconf-query -c xfce4-desktop -p "$p/last-image" -s "$WALL" 2>/dev/null ||
+				xfconf-query -c xfce4-desktop -n -t string -p "$p/last-image" -s "$WALL"
+			xfconf-query -c xfce4-desktop -p "$p/image-style" -s 5 2>/dev/null ||
+				xfconf-query -c xfce4-desktop -n -t int -p "$p/image-style" -s 5
+			ws=$((ws + 1))
+		done
+	done
+}
+# wait for the desktop (xfconfd) to be up
 i=0
-while [ $i -lt 30 ] && ! xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -q 'last-image$'; do
+while [ $i -lt 30 ] && ! pgrep -u "$(id -u)" xfdesktop >/dev/null 2>&1; do
 	sleep 0.5; i=$((i + 1))
 done
-for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'last-image$'); do
-	xfconf-query -c xfce4-desktop -p "$p" -s "$WALL"
-	xfconf-query -c xfce4-desktop -p "${p%last-image}image-style" -n -t int -s 5 2>/dev/null \
-		|| xfconf-query -c xfce4-desktop -p "${p%last-image}image-style" -s 5
-done
+set_wallpaper
 [ -e "$HOME/.face" ] || lineos-lite-avatar "/usr/share/lineos-lite/avatars/LineOS Green.png"
 mkdir -p "${done_file%/*}" && touch "$done_file"

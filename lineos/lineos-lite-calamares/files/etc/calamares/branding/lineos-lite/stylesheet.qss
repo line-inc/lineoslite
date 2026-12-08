@@ -1,6 +1,9 @@
 /* LineOS Lite installer - Line Inc. (https://lineinc.ro) */
 #mainApp { background-color: #2a2e32; color: #ffffff; }
 #sidebarApp { background-color: #2a2e32; }
+#mainApp QLabel { color: #ffffff; background: transparent; }
+#mainApp QCheckBox, #mainApp QRadioButton { color: #ffffff; }
 QPushButton:default, QPushButton:focus { border: 1px solid #39c653; }
 QProgressBar::chunk { background-color: #39c653; }
 QRadioButton::indicator:checked, QCheckBox::indicator:checked { background-color: #39c653; }
+#mainApp QScrollArea, #mainApp QScrollArea > QWidget, #mainApp QScrollArea > QWidget > QWidget { background-color: #2a2e32; }

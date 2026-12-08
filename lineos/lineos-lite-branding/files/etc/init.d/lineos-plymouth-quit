@@ -14,8 +14,24 @@ depend() {
 }
 
 start() {
-	plymouth --ping 2>/dev/null || return 0
-	/usr/lib/lineos-lite/boot-animation-wait
-	plymouth quit --retain-splash
+	grep -qw splash /proc/cmdline || return 0
+	command -v plymouth >/dev/null || return 0
+	if plymouth --ping 2>/dev/null; then
+		/usr/lib/lineos-lite/boot-animation-wait
+	elif command -v plymouthd >/dev/null; then
+		# the initramfs splash left the console in graphics mode (the
+		# animation did not start): a short Plymouth run puts it back
+		mkdir -p /run/plymouth
+		plymouthd --mode=boot --pid-file=/run/plymouth/pid 2>/dev/null || return 0
+	fi
+	# Blank console under the animation, then quit WITHOUT --retain-splash:
+	# a console left in graphics mode blocks every VT switch (the kernel
+	# ignores switches in KD_GRAPHICS + VT_AUTO), so the login screen on
+	# VT 7 would never appear.
+	printf '\033[2J\033[H\033[?25l' > /dev/tty1 2>/dev/null
+	plymouth quit
+	# straight to the login screen's console (VT 7), so the text login
+	# prompt on tty1 does not flash before the login screen appears
+	[ -e /etc/runlevels/default/lightdm ] && chvt 7 2>/dev/null
 	return 0
 }

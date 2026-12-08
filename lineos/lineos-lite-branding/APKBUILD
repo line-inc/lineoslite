@@ -7,7 +7,7 @@ pkgdesc="LineOS Lite branding: os-release, boot animation, wallpapers, icons, av
 url="https://lineinc.ro"
 arch="noarch"
 license="custom"
-depends="plymouth plymouth-drm yad fastfetch"
+depends="plymouth plymouth-drm yad fastfetch xrandr"
 install="$pkgname.post-install $pkgname.post-upgrade"
 triggers="$pkgname.trigger=/usr/lib:/etc:/etc/mkinitfs"
 options="!check"   # artwork and scripts, nothing to test

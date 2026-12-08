@@ -18,8 +18,10 @@
 TITLE="LineOS Lite Boot Animation"
 ICON=lineos
 MKINITFS_CONF=/etc/mkinitfs/mkinitfs.conf
-CMDLINE_STAMP=/var/lib/lineos-lite/boot-cmdline-v1
-QUIET_OPTS="quiet splash"
+CMDLINE_STAMP=/var/lib/lineos-lite/boot-cmdline-v2
+# quiet boot under the animation: no OpenRC messages (EINFO_QUIET reaches
+# OpenRC as environment), no blinking console cursor
+QUIET_OPTS="quiet splash EINFO_QUIET=YES vt.global_cursor_default=0"
 
 die() { echo "lineos-boot-animation: $*" >&2; exit 1; }
 in_chroot() {

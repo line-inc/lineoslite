@@ -32,6 +32,8 @@ rc_add() {
 tmp="$(mktemp -d)"
 trap cleanup EXIT
 
+mkdir -p "$tmp"/etc
+
 makefile root:root 0644 "$tmp"/etc/hostname <<EOT
 $HOSTNAME
 EOT
@@ -53,6 +55,7 @@ mkdir -p "$tmp"/etc/apk
 makefile root:root 0644 "$tmp"/etc/apk/world <<EOT
 alpine-base
 lineos-lite-live
+openssl
 EOT
 
 # devices: udev (needed by Xorg / libinput) instead of mdev

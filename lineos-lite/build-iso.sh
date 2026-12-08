@@ -41,8 +41,8 @@ docker run --rm --privileged --platform "$PLATFORM" "${mounts[@]}" \
 	# key that signs the modloop of the ISO (made for this build only)
 	su build -c "abuild-keygen -a -i -n >/dev/null 2>&1"
 	mkdir -p /tmp/work /tmp/iso && chown build /tmp/work /tmp/iso
-	su build -c "cd /home/build/lineoslite && sh scripts/mkimage.sh \
-		--profile lineoslite --arch $(apk --print-arch) --tag $TAG \
+	su build -c "cd /home/build/lineoslite/scripts && sh ./mkimage.sh \
+		--profile lineoslite --hostkeys --arch $(apk --print-arch) --tag $TAG \
 		--workdir /tmp/work --outdir /tmp/iso \
 		--repository $M/$ALPINE/main --repository $M/$ALPINE/community \
 		--repository $REPO/lineos"

@@ -1,0 +1,47 @@
+# LineOS Lite GRUB theme - Line Inc. (https://lineinc.ro)
+title-text: ""
+desktop-image: "background.png"
+desktop-image-scale-method: "stretch"
+desktop-color: "#000000"
+terminal-font: "Unifont Regular 16"
+terminal-left: "10%"
+terminal-top: "30%"
+terminal-width: "80%"
+terminal-height: "60%"
+terminal-border: "0"
+
++ boot_menu {
+	left = 30%
+	top = 33%
+	width = 40%
+	height = 40%
+	item_font = "Unifont Regular 16"
+	item_color = "#d0d0d0"
+	selected_item_color = "#000000"
+	selected_item_pixmap_style = "select_*.png"
+	item_height = 32
+	item_padding = 8
+	item_spacing = 6
+	scrollbar = false
+}
+
++ label {
+	id = "__timeout__"
+	text = "Starting LineOS Lite in %d s"
+	left = 0
+	top = 80%
+	width = 100%
+	align = "center"
+	font = "Unifont Regular 16"
+	color = "#39c653"
+}
+
++ label {
+	text = "Enter: start    e: edit    c: command line"
+	left = 0
+	top = 88%
+	width = 100%
+	align = "center"
+	font = "Unifont Regular 16"
+	color = "#707070"
+}
