@@ -3,7 +3,14 @@
 #sidebarApp { background-color: #2a2e32; }
 #mainApp QLabel { color: #ffffff; background: transparent; }
 #mainApp QCheckBox, #mainApp QRadioButton { color: #ffffff; }
-QPushButton:default, QPushButton:focus { border: 1px solid #39c653; }
+/* a border alone drops the native button background (dark text on the dark
+   page for Install/Done): draw the main button fully in LineOS green */
+QPushButton:default, QPushButton:focus { border: 1px solid #2fa845; border-radius: 3px;
+    background-color: #39c653; color: #ffffff; padding: 4px 14px; }
+/* message boxes ("Continue with Installation?") are children of #mainApp and get
+   its white text: give them the installer's dark background */
+QMessageBox { background-color: #2a2e32; }
+QMessageBox QLabel { color: #ffffff; }
 QProgressBar::chunk { background-color: #39c653; }
 QRadioButton::indicator:checked, QCheckBox::indicator:checked { background-color: #39c653; }
 #mainApp QScrollArea, #mainApp QScrollArea > QWidget, #mainApp QScrollArea > QWidget > QWidget { background-color: #2a2e32; }

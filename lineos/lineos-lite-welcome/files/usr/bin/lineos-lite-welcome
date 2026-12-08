@@ -74,15 +74,15 @@ install_lineos() {
 		text="$text<b>Online</b>: installs the latest packages from the internet."
 		yad --title="Install LineOS Lite" --window-icon="$ICON" --image="$ICON" --center --width=520 \
 			--text="$text" \
-			--button="Online!network-wired!Install LineOS Lite with the latest packages from the internet":11 \
-			--button="Offline!network-offline!Install LineOS Lite from the ISO (no internet needed)":13 \
-			--button="Cancel!gtk-cancel":1
+			--button="Online!internet-web-browser!Install LineOS Lite with the latest packages from the internet":11 \
+			--button="Offline!brasero!Install LineOS Lite from the ISO (no internet needed)":13 \
+			--button="Cancel":1
 	else
 		text="$text<i>Online install is unavailable: no internet connection was detected.</i>"
 		yad --title="Install LineOS Lite" --window-icon="$ICON" --image="$ICON" --center --width=520 \
 			--text="$text" \
-			--button="Offline!network-offline!Install LineOS Lite from the ISO (no internet needed)":13 \
-			--button="Cancel!gtk-cancel":1
+			--button="Offline!brasero!Install LineOS Lite from the ISO (no internet needed)":13 \
+			--button="Cancel":1
 	fi
 	case $? in
 		11) mode=online ;;
@@ -119,17 +119,17 @@ main_window() {
 		if is_live; then
 			yad --title="$TITLE" --window-icon="$ICON" --image="$ICON" --center --width=560 --text="$text" \
 				--button="Install LineOS Lite!system-software-install!Install LineOS Lite (online or offline)":10 \
-				--button="Fastest Mirror!view-refresh!Choose the fastest package mirror":20 \
+				--button="Fastest Mirror!preferences-system-network!Choose the fastest package mirror":20 \
 				--button="Support &amp; Docs!help-browser!Open $URL":30 \
-				--button="Close!window-close":1
+				--button="Close":1
 		else
 			yad --title="$TITLE" --window-icon="$ICON" --image="$ICON" --center --width=560 --text="$text" \
 				--button="Update LineOS Lite!system-software-update!Get the latest LineOS Lite and app updates":40 \
 				--button="Boot Animation!preferences-desktop-theme!Choose the LineOS Lite 1.0 animation or the logo with the spinner":50 \
 				--button="Profile Picture!user-info!Choose your picture for the login screen":60 \
-				--button="Fastest Mirror!view-refresh!Choose the fastest package mirror":20 \
+				--button="Fastest Mirror!preferences-system-network!Choose the fastest package mirror":20 \
 				--button="Support &amp; Docs!help-browser!Open $URL":30 \
-				--button="Close!window-close":1
+				--button="Close":1
 		fi
 		case $? in
 			10) install_lineos ;;
