@@ -1,0 +1,19 @@
+--- a/plugins/filetransfer/FileTransferPlugin.cpp
++++ b/plugins/filetransfer/FileTransferPlugin.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ #include <QCoreApplication>
++#include <QGuiApplication>
+ #include <QDesktopServices>
+ #include <QFileDialog>
+ #include <QFileInfo>
+@@ -450,7 +451,7 @@
+ 
+ FileTransferPlugin::LockedFileAction FileTransferPlugin::queryLockedFileAction(const QString& fileName)
+ {
+-	qApp->setQuitOnLastWindowClosed(false);
++	QGuiApplication::setQuitOnLastWindowClosed(false);
+ 
+ 	const auto processId = VeyonCore::platform().filesystemFunctions().findFileLockingProcess(fileName);
+ 	const auto applicationName = VeyonCore::platform().coreFunctions().getApplicationName(processId);

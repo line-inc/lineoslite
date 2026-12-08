@@ -17,7 +17,9 @@ makedepends="cmake samurai qt6-qtbase-dev qt6-qttools-dev qt6-qtdeclarative-dev 
 subpackages="$pkgname-openrc"
 source="https://github.com/veyon/veyon/releases/download/v$pkgver/veyon-$pkgver-src.tar.bz2
 	veyon.initd
-	musl-no-backtrace.patch"
+	musl-no-backtrace.patch
+	qt-quit-on-last-window.patch
+	"
 builddir="$srcdir/veyon-$pkgver"
 options="!check"
 
@@ -36,7 +38,8 @@ build() {
 		-DWITH_LTO=OFF \
 		-DWITH_PCH=OFF \
 		-DWITH_TESTS=OFF
-	cmake --build build
+	# -k 0: report every failing file in one run, not only the first
+	cmake --build build -- -k 0
 }
 
 package() {
@@ -51,4 +54,5 @@ sha512sums="
 af5e470357e397491136ac97b815e573248c0ef7defbb3d32ed59139e5c53cde2bbb82952dc5a0c2c88f9de32fc4fe877285dd73b0f74adb8e57de9e55fcafb8  veyon-$pkgver-src.tar.bz2
 dbbd61bcc8a1d7d59c3af6a965cb5b2fb131c43860827e974a5b24f4fab51bc4503c82ec59e4e70df56682d1a0964ea6d8eb392e1c9556274daa175f6cd3f11c  veyon.initd
 76ddfd83200c8b609366b7cd5908c83133ad8ef40dc88c4ddf1156fdda1077377e42041cd7c4d3b86ec0c5947872454cb24d0dd7183e16e6d333a0fbe8457e7a  musl-no-backtrace.patch
+2db77f3913293fef901ae3a47b068288384aaffb97ee075b594c6ecfd26c7b6bd3d2bf1a1121fb5a74d37d6040ae67ea097d144b73c5895ef021dc525bef3fa3  qt-quit-on-last-window.patch
 "
