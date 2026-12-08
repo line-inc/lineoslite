@@ -16,7 +16,8 @@ makedepends="cmake samurai qt6-qtbase-dev qt6-qttools-dev qt6-qtdeclarative-dev 
 	openssl-dev pipewire-dev libjpeg-turbo-dev libpng-dev zlib-dev"
 subpackages="$pkgname-openrc"
 source="https://github.com/veyon/veyon/releases/download/v$pkgver/veyon-$pkgver-src.tar.bz2
-	veyon.initd"
+	veyon.initd
+	musl-no-backtrace.patch"
 builddir="$srcdir/veyon-$pkgver"
 options="!check"
 
@@ -43,4 +44,5 @@ package() {
 sha512sums="
 af5e470357e397491136ac97b815e573248c0ef7defbb3d32ed59139e5c53cde2bbb82952dc5a0c2c88f9de32fc4fe877285dd73b0f74adb8e57de9e55fcafb8  veyon-$pkgver-src.tar.bz2
 dbbd61bcc8a1d7d59c3af6a965cb5b2fb131c43860827e974a5b24f4fab51bc4503c82ec59e4e70df56682d1a0964ea6d8eb392e1c9556274daa175f6cd3f11c  veyon.initd
+76ddfd83200c8b609366b7cd5908c83133ad8ef40dc88c4ddf1156fdda1077377e42041cd7c4d3b86ec0c5947872454cb24d0dd7183e16e6d333a0fbe8457e7a  musl-no-backtrace.patch
 "
