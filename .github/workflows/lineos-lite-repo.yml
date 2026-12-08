@@ -165,8 +165,15 @@ jobs:
           docker run --rm --platform "$platform" \
             -e LINEOS_PKGREL="${{ github.run_number }}" \
             -v "$PWD:/src:ro" -v "$PWD/out:/out" -v "$RUNNER_TEMP/lineos-lite.rsa:/key:ro" \
-            alpine:"${r#v}" sh -c 'sh /src/lineos-lite/build-packages.sh /src /out /key && chown -R '"$(id -u)"' /out'
+            alpine:"${r#v}" sh -c 'sh /src/lineos-lite/build-packages.sh /src /out /key && chown -R '"$(id -u)"' /out' \
+            > build.log 2>&1 || rc=$?
           rm -f "$RUNNER_TEMP/lineos-lite.rsa"
+          cat build.log
+          if [ "${rc:-0}" != 0 ]; then
+            # the end of the log as a public annotation (job logs need a login)
+            echo "::error title=Package build failed::$(tail -30 build.log | sed -e 's/%/%25/g' -e 's/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          fi
       - name: Test the packages
         run: |
           r="${{ matrix.release }}"
