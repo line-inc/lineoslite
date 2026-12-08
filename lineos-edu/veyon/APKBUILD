@@ -21,6 +21,12 @@ source="https://github.com/veyon/veyon/releases/download/v$pkgver/veyon-$pkgver-
 builddir="$srcdir/veyon-$pkgver"
 options="!check"
 
+prepare() {
+	default_prepare
+	# a distribution build must not fail on new compiler warnings
+	sed -i 's/"-Wall;-Werror"/"-Wall"/' cmake/modules/SetDefaultTargetProperties.cmake
+}
+
 build() {
 	cmake -B build -G Ninja \
 		-DCMAKE_BUILD_TYPE=MinSizeRel \
