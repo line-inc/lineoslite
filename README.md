@@ -65,6 +65,16 @@ Every release is tested in virtual machines, screenshots in
 | Offline install + first start | ✔ | ✔ |
 | 1 GB RAM | ✔ | ✔ |
 
+### Screenshots
+
+| Live session | Installer | Edition page |
+|:---:|:---:|:---:|
+| ![Live session](docs/screenshots/live.png) | ![Installer](docs/screenshots/installer.png) | ![Edition: LineOS Lite](docs/screenshots/edition.png) |
+| **Summary** | **Installed** | **First start: system information** (546 MB RAM used) |
+| ![Summary](docs/screenshots/install-summary.png) | ![Done](docs/screenshots/install-done.png) | ![fastfetch](docs/screenshots/fastfetch.png) |
+| **Install: offline or online** | **Last check before installing** | **Login screen** |
+| ![Install mode](docs/screenshots/install-mode.png) | ![Confirm](docs/screenshots/install-confirm.png) | ![Login](docs/screenshots/login.png) |
+
 ## Secure Boot
 
 64-bit LineOS Lite starts with Secure Boot turned on. It uses *shim* signed by
@@ -122,6 +132,14 @@ LineOS Lite for schools. There are two kinds of accounts on every computer: the 
 | Student | Terminal | Restrictions | Classroom |
 |:---:|:---:|:---:|:---:|
 | ![Student](docs/screenshots/edu-panel-student.png) | ![Terminal](docs/screenshots/edu-panel-terminal.png) | ![Restrictions](docs/screenshots/edu-panel-restrictions.png) | ![Classroom](docs/screenshots/edu-panel-classroom.png) |
+
+**In use** (tested on an installed LineOS Lite Education Edition):
+
+| Edition page | First login of the administrator | Login screen: teacher and student |
+|:---:|:---:|:---:|
+| ![Edition page](docs/screenshots/edition-edu.png) | ![First login](docs/screenshots/edu-first-login.png) | ![Login screen](docs/screenshots/edu-login-screen.png) |
+| **Student desktop** (panel locked, LineOS start menu) | **Terminal: ask** (an administrator opens it with their password) | |
+| ![Student desktop](docs/screenshots/edu-student-desktop.png) | ![Terminal locked](docs/screenshots/edu-terminal-locked.png) | |
 
 ### Installing
 
