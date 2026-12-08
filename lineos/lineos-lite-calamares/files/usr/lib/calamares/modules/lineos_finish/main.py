@@ -43,6 +43,12 @@ def run():
     # doas for administrators, like sudo
     write(root, "/etc/doas.d/20-wheel.conf", "permit persist :wheel\n", 0o600)
 
+    # GRUB's apk trigger: on again (kernel and GRUB updates refresh grub.cfg)
+    try:
+        os.remove(os.path.join(root, "etc/update-grub.conf"))
+    except OSError:
+        pass
+
     # no live session leftovers
     for f in ("/etc/lineos-lite-live", "/etc/doas.d/lineos-live.conf",
               "/etc/lightdm/lightdm.conf.d/50-lineos-live.conf"):

@@ -85,6 +85,11 @@ def run():
     if os.path.isdir(keys):
         shutil.rmtree(keys)
     shutil.copytree("/etc/apk/keys", keys)
+    # GRUB's apk trigger (update-grub) must not run before the installer has
+    # written /etc/default/grub and installed the boot loader (the bootloader
+    # step makes grub.cfg); lineos_finish turns it on again for updates.
+    with open(os.path.join(root, "etc/update-grub.conf"), "w") as f:
+        f.write("# LineOS Lite installer: off during the install\ndisable_trigger=1\n")
     repofile = "/tmp/lineos-install-repositories"
     with open(repofile, "w") as f:
         f.write("\n".join(repos) + "\n")
