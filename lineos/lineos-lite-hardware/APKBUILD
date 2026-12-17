@@ -1,0 +1,37 @@
+# LineOS Lite on older computers - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# What helps LineOS Lite run on old PCs and netbooks:
+# - compressed memory (zram swap, half the RAM) and earlyoom, so a full
+#   memory closes the biggest program instead of freezing the computer
+# - no window effects (compositor) when the computer has under 1.7 GB RAM
+# - drivers for old graphics chips (Silicon Motion, S3, Rendition, Alliance,
+#   Ark, Number Nine), next to the ones in lineos-lite-desktop
+# - lineos-wifi-firmware: firmware for old Broadcom (b43) and Intel
+#   PRO/Wireless 2100/2200/2915 Wi-Fi, which we may not put on the ISO; it is
+#   downloaded once, as soon as the computer is online (cable or phone)
+pkgname=lineos-lite-hardware
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite: compressed memory, low-memory mode and drivers for older computers"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="
+	earlyoom earlyoom-openrc xfconf
+	b43-fwcutter libarchive-tools curl
+	xf86-video-siliconmotion xf86-video-s3virge xf86-video-rendition
+	xf86-video-apm xf86-video-ark xf86-video-i128
+	"
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/etc/init.d/* "$pkgdir"/usr/sbin/* "$pkgdir"/usr/lib/lineos-lite/* \
+		"$pkgdir"/etc/NetworkManager/dispatcher.d/*
+}

@@ -60,6 +60,11 @@ open_support() {
 install_lineos() {
 	is_live || die "LineOS Lite can only be installed from the LineOS Lite live ISO."
 	command -v calamares >/dev/null || die "The LineOS Lite installer (Calamares) is not available."
+	# the full-screen LineOS Setup (the same as the boot menu entry "Install")
+	if command -v lineos-setup >/dev/null; then
+		lineos-setup --install >/dev/null 2>&1 &
+		exit 0
+	fi
 	if pgrep -x calamares >/dev/null; then
 		yad --title="$TITLE" --window-icon="$ICON" --image=dialog-information --center \
 			--text="The LineOS Lite installer is already running." --button=OK:0
@@ -98,8 +103,14 @@ install_lineos() {
 		echo "########## $PRODUCT ($(uname -m)), Alpine $(cat /etc/alpine-release 2>/dev/null)"
 		echo "########## Calamares: $(apk info -e -v calamares 2>/dev/null)"
 	} > "$INSTALL_LOG"
-	doas cp "$CALAMARES_DIR/settings_$mode.conf" "$CALAMARES_DIR/settings.conf" >> "$INSTALL_LOG" 2>&1 \
-		|| die "Could not prepare the installer configuration."
+	# LineOS Setup look (step timeline) when lineos-lite-setup is installed
+	if [ -x /usr/lib/lineos-setup/prepare-installer ]; then
+		doas /usr/lib/lineos-setup/prepare-installer "$mode" window >> "$INSTALL_LOG" 2>&1 \
+			|| die "Could not prepare the installer configuration."
+	else
+		doas cp "$CALAMARES_DIR/settings_$mode.conf" "$CALAMARES_DIR/settings.conf" >> "$INSTALL_LOG" 2>&1 \
+			|| die "Could not prepare the installer configuration."
+	fi
 	lang="${LANG:-en_US.UTF-8}"
 	echo "## Starting Calamares (LANG=$lang)" >> "$INSTALL_LOG"
 	doas env DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" LANG="$lang" \
@@ -127,6 +138,7 @@ main_window() {
 				--button="Update LineOS Lite!system-software-update!Get the latest LineOS Lite and app updates":40 \
 				--button="Boot Animation!preferences-desktop-theme!Choose the LineOS Lite 1.0 animation or the logo with the spinner":50 \
 				--button="Profile Picture!user-info!Choose your picture for the login screen":60 \
+				--button="Line Account!line-account!Sign in to your Line account: your devices and Line Inc. support":70 \
 				--button="Fastest Mirror!preferences-system-network!Choose the fastest package mirror":20 \
 				--button="Support &amp; Docs!help-browser!Open $URL":30 \
 				--button="Close":1
@@ -138,6 +150,7 @@ main_window() {
 			40) update_lineos ;;
 			50) lineos-boot-animation & ;;
 			60) lineos-lite-avatar & ;;
+			70) line-account & ;;
 			*)  break ;;
 		esac
 	done
@@ -154,6 +167,9 @@ case "$1" in
 			marker="${XDG_CONFIG_HOME:-$HOME/.config}/lineos-lite-welcome.done"
 			[ -e "$marker" ] && exit 0
 			mkdir -p "${marker%/*}" && touch "$marker"
+			# first start after the installation: the full-screen assistant
+			# (lineos-firstrun: Wi-Fi, Line account) instead of this window
+			[ "$(cat /etc/lineos-firstrun 2>/dev/null)" = "$(id -un)" ] && command -v lineos-firstrun >/dev/null && exit 0
 		fi
 		main_window ;;
 	*)

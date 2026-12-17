@@ -13,6 +13,13 @@ start() {
 	ebegin "Preparing the LineOS Lite live session"
 	/usr/bin/lineos-lite-branding
 	touch /etc/lineos-lite-live
+	# boot menu entry "Install LineOS Lite" (lineos_setup=1): the live user
+	# starts in the full-screen LineOS Setup screen instead of the desktop
+	if grep -qw "lineos_setup=1" /proc/cmdline && [ -x /usr/lib/lineos-setup/session-x11 ]; then
+		printf '[Seat:*]\nautologin-session=lineos-setup\n' > /etc/lightdm/lightdm.conf.d/60-lineos-setup.conf
+	else
+		rm -f /etc/lightdm/lightdm.conf.d/60-lineos-setup.conf
+	fi
 	# live user "lineos" (no password), logged in automatically by LightDM
 	if ! id lineos >/dev/null 2>&1; then
 		adduser -D -s /bin/bash -g "LineOS Lite Live" lineos

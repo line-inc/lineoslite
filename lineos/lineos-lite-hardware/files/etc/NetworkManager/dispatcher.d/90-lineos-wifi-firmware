@@ -1,0 +1,7 @@
+#!/bin/sh
+# LineOS Lite: when a network comes up, fetch missing Wi-Fi firmware (old
+# Broadcom and Intel cards). Quick check first: nothing to do on most PCs.
+[ "$2" = up ] || [ "$2" = connectivity-change ] || exit 0
+/usr/sbin/lineos-wifi-firmware --check || exit 0
+/usr/sbin/lineos-wifi-firmware >/dev/null 2>&1 &
+exit 0

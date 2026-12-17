@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS Lite Setup
+Comment=Install LineOS Lite or try it first (boot menu entry "Install LineOS Lite")
+Exec=/usr/lib/lineos-setup/session-x11
+NoDisplay=true

@@ -1,0 +1,8 @@
+#!/bin/sh
+# LineOS Lite - Copyright (c) Line Inc. All rights reserved.
+# Computers with little memory (see /etc/init.d/lineos-hardware): Xfce
+# without window effects (shadows, transparency), which old graphics chips
+# draw slowly.
+[ -e /run/lineos-lowmem ] || exit 0
+xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s false 2>/dev/null ||
+	xfconf-query -c xfwm4 -p /general/use_compositing -s false

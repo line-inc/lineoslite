@@ -17,10 +17,10 @@
 set -eu
 SRC=$(readlink -f "$1"); OUT=$(readlink -f "$2"); KEY=$(readlink -f "$3")
 KEYNAME=lineos-lite.rsa
-# build order: dependencies first
-PKGS="calamares lineos-lite-keys lineos-lite-branding lineos-lite-welcome lineos-lite-secureboot
-	lineos-lite-firmware lineos-lite-desktop lineos-lite-calamares lineos-lite-live"
-EDU_PKGS="lineos-lite-edu veyon"
+# build order: dependencies first (LINEOS_PKGS / LINEOS_EDU_PKGS: only these)
+PKGS="${LINEOS_PKGS-calamares lineos-lite-keys lineos-lite-branding lineos-lite-crash lineos-lite-account lineos-lite-setup lineos-lite-welcome lineos-lite-secureboot
+	lineos-lite-firmware lineos-lite-hardware lineos-lite-desktop lineos-lite-calamares lineos-lite-live}"
+EDU_PKGS="${LINEOS_EDU_PKGS-lineos-lite-edu veyon}"
 
 BRANCH=v$(cut -d. -f1,2 /etc/alpine-release)
 # alpine-sdk; mkinitfs + patch: lineos-lite-branding makes the LineOS Lite init

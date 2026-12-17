@@ -1,0 +1,4 @@
+#!/bin/sh
+rc-service line-crash stop >/dev/null 2>&1 || true
+rc-update del line-crash default >/dev/null 2>&1 || true
+exit 0

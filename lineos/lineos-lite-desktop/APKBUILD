@@ -16,7 +16,7 @@ url="https://lineinc.ro"
 arch="noarch"
 license="custom"
 depends="
-	lineos-lite-keys lineos-lite-branding lineos-lite-welcome
+	lineos-lite-keys lineos-lite-branding lineos-lite-crash lineos-lite-hardware lineos-lite-account lineos-lite-welcome
 	bash doas sudo shadow musl-locales tzdata chrony chrony-openrc
 	eudev udev-init-scripts udev-init-scripts-openrc
 	dbus dbus-openrc dbus-x11 elogind elogind-openrc polkit-elogind accountsservice

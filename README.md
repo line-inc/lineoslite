@@ -24,6 +24,9 @@ Alpine Linux, for old and new PCs - **32-bit (x86) and 64-bit (x86_64)**.
   button, dark theme with LineOS green, LineOS login screen
 * **LineOS Lite 1.0 boot animation** (Plymouth): the LineOS intro with
   "Lite 1.0", or the simple logo with spinner (setting "Boot Animation")
+* **LineOS Setup**: choose *Install LineOS Lite* in the boot menu and the
+  installer opens full screen. At the first start a short assistant helps with
+  Wi-Fi and the Line account; it opens once and never again
 * **LineOS Lite installer** (Calamares): offline from the ISO (unpacks the
   system image, a few minutes) or online with the latest packages; BIOS and
   UEFI (32 and 64 bit), GRUB with the LineOS Lite theme
@@ -32,6 +35,11 @@ Alpine Linux, for old and new PCs - **32-bit (x86) and 64-bit (x86_64)**.
   cards to current AMD, Intel and NVIDIA; Intel/Realtek/Atheros/Broadcom/
   MediaTek/TI/Marvell Wi-Fi and Bluetooth; laptop sound (Intel SOF, Cirrus);
   printers (CUPS, driverless); mobile broadband modems; NTFS/exFAT; phones (MTP)
+* **Made for little memory**: compressed memory (zram), a guard that closes the
+  biggest program before the computer freezes (earlyoom), no window effects
+  below 1.7 GB of RAM
+* **Old Wi-Fi cards**: Broadcom (b43) and Intel PRO/Wireless 2100/2200 firmware,
+  which Alpine Linux does not have, is downloaded at the first wired connection
 * **Two browsers**: Firefox, and NetSurf for very old PCs with little memory
 * **LineOS Lite Welcome**: install, update, boot animation, profile picture
 * **Update notifications**: a notification when updates are ready, one click
@@ -45,7 +53,7 @@ Alpine Linux, for old and new PCs - **32-bit (x86) and 64-bit (x86_64)**.
 | | Minimum | Recommended |
 |---|---|---|
 | CPU | 32-bit x86 with SSE2 (Pentium 4, Pentium M, Atom, Athlon 64 or newer) or any x86_64 | 64-bit, 2 cores |
-| RAM | 1 GB | 2 GB or more |
+| RAM | 512 MB (1 GB to browse the web) | 2 GB or more |
 | Disk | 8 GB | 20 GB |
 | Boot | BIOS or UEFI (32/64-bit), from USB/DVD | |
 
@@ -63,17 +71,24 @@ Every release is tested in virtual machines, screenshots in
 | Live boot, UEFI | ✔ (32-bit UEFI) | ✔ |
 | Live boot, UEFI with Secure Boot | - | ✔ |
 | Offline install + first start | ✔ | ✔ |
+| 512 MB RAM, Atom N270, 1024x600 (Eee PC size): live, install, first start | ✔ | - |
 | 1 GB RAM | ✔ | ✔ |
 
 ### Screenshots
 
-| Live session | Installer | Edition page |
+| Boot menu | LineOS Setup (full screen) | First start: assistant |
 |:---:|:---:|:---:|
-| ![Live session](docs/screenshots/live.png) | ![Installer](docs/screenshots/installer.png) | ![Edition: LineOS Lite](docs/screenshots/edition.png) |
-| **Summary** | **Installed** | **First start: system information** (546 MB RAM used) |
+| ![Boot menu](docs/screenshots/boot-menu.png) | ![Installer](docs/screenshots/installer.png) | ![Assistant](docs/screenshots/first-start.png) |
+| **Assistant: Line account** | **Assistant: ready** | **On a 1024x600 netbook screen** |
+| ![Line account](docs/screenshots/first-start-account.png) | ![Ready](docs/screenshots/first-start-ready.png) | ![Netbook](docs/screenshots/netbook.png) |
+
+| Live session | Installation | Edition page |
+|:---:|:---:|:---:|
+| ![Live session](docs/screenshots/live.png) | ![Installation](docs/screenshots/installing.png) | ![Edition: LineOS Lite](docs/screenshots/edition.png) |
+| **Summary** | **Installed** | **First start: system information** (492 MB RAM used) |
 | ![Summary](docs/screenshots/install-summary.png) | ![Done](docs/screenshots/install-done.png) | ![fastfetch](docs/screenshots/fastfetch.png) |
-| **Install: offline or online** | **Last check before installing** | **Login screen** |
-| ![Install mode](docs/screenshots/install-mode.png) | ![Confirm](docs/screenshots/install-confirm.png) | ![Login](docs/screenshots/login.png) |
+| **Users** | **Last check before installing** | **Login screen** |
+| ![Users](docs/screenshots/install-users.png) | ![Confirm](docs/screenshots/install-confirm.png) | ![Login](docs/screenshots/login.png) |
 
 ## Secure Boot
 
@@ -112,6 +127,10 @@ Microsoft (from Debian, see `lineos/lineos-lite-secureboot`):
 | `lineos-lite-branding` | os-release, boot animation (themes, OpenRC services, LineOS Lite init, `lineos-boot-animation`), wallpapers, icons, avatars, Xfce + login screen look, Firefox/NetSurf home page, GRUB re-install after updates |
 | `lineos-lite-welcome` | LineOS Lite Welcome, `lineos-lite-update`, update notifier |
 | `lineos-lite-keys` | public keys of the signed repository (main + backup), repository entry |
+| `lineos-lite-setup` | LineOS Setup: the installer full screen from the boot menu |
+| `lineos-lite-account` | Line Account app and the assistant of the first start |
+| `lineos-lite-crash` | crash screen with LINE-XXXX codes ([list](LINEOS-ERROR-CODES.txt)) |
+| `lineos-lite-hardware` | old computers: zram, low-memory mode, old graphics drivers, firmware for old Wi-Fi cards |
 | `lineos-lite-desktop` | the whole Xfce desktop, apps and drivers (meta package) |
 | `lineos-lite-firmware` | firmware for old and new PCs and laptops (meta package) |
 | `lineos-lite-secureboot` | shim, signed GRUB and kernel, `lineos-lite-secureboot` |

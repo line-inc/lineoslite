@@ -30,6 +30,8 @@ package() {
 	find "$pkgdir" -type d -exec chmod 755 {} +
 	find "$pkgdir" -type f -exec chmod 644 {} +
 	chmod 755 "$pkgdir"/usr/bin/* "$pkgdir"/usr/lib/lineos-lite/* "$pkgdir"/etc/init.d/*
+	# computers installed before LineOS Dark have the theme name "Adwaita-dark"
+	ln -s LineOS-Dark "$pkgdir"/usr/share/themes/Adwaita-dark
 	# used through init= in /etc/mkinitfs/mkinitfs.conf (lineos-boot-animation --setup)
 	install -Dm755 "$srcdir"/initramfs-init "$pkgdir"/usr/share/lineos-lite/initramfs-init
 	install -Dm644 "$srcdir"/initramfs-init.base "$pkgdir"/usr/share/lineos-lite/initramfs-init.base

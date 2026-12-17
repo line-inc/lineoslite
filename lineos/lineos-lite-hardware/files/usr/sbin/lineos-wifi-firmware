@@ -1,0 +1,69 @@
+#!/bin/sh
+# LineOS Lite - Copyright (c) Line Inc. All rights reserved.
+#
+# Firmware for Wi-Fi cards found in old laptops and netbooks, which
+# LineOS Lite may not include on the ISO:
+#   - Broadcom BCM43xx on the b43 driver (cut from Broadcom's driver with
+#     b43-fwcutter, as Debian's firmware-b43-installer does)
+#   - Intel PRO/Wireless 2100, 2200 and 2915 (Debian's firmware-ipw2x00)
+# NetworkManager runs it when a network comes up (cable, phone USB); you can
+# run it by hand too:  doas lineos-wifi-firmware
+# --check: exit 0 only if a card here is missing its firmware.
+set -u
+FW=/lib/firmware
+
+B43_URL="https://github.com/minios-linux/b43-firmware/releases/download/b43-firmware/broadcom-wl-6.30.163.46.tar.bz2"
+B43_SHA512="0144894fbbb5e8ebab6c423d9bd0f3249be94f2f468a50b8bf721a3b17f1f6e57467c79e87abc8d136bfc92e701ed046885fead892e9a73efa5217d710311ae9"
+IPW_DEB="firmware-ipw2x00_20261019-1_all.deb"
+IPW_URLS="https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/$IPW_DEB
+https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/non-free-firmware/f/firmware-nonfree/$IPW_DEB"
+IPW_SHA256="26beea586ff34eff4c106b866e8e04da2b4c23bd52f69bdf1ca9f4e80471067b"
+
+need_b43() { [ -d /sys/module/b43 ] && ! ls "$FW"/b43/ucode*.fw >/dev/null 2>&1; }
+need_ipw2100() { [ -d /sys/module/ipw2100 ] && [ ! -e "$FW"/ipw2100-1.3.fw ]; }
+need_ipw2200() { [ -d /sys/module/ipw2200 ] && [ ! -e "$FW"/ipw2200-bss.fw ]; }
+
+if [ "${1:-}" = --check ]; then
+	need_b43 || need_ipw2100 || need_ipw2200
+	exit
+fi
+[ "$(id -u)" = 0 ] || { echo "Run it as root: doas lineos-wifi-firmware" >&2; exit 1; }
+
+log() { echo "$*"; logger -t lineos-wifi-firmware "$*" 2>/dev/null; }
+get() { curl -fsSL --retry 2 --connect-timeout 20 -o "$2" "$1"; }
+reload() { modprobe -r "$1" 2>/dev/null; modprobe "$1"; }
+
+# one at a time (NetworkManager may call it for several connections)
+exec 9>/run/lineos-wifi-firmware.lock
+flock -n 9 || exit 0
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+rc=0
+
+if need_b43; then
+	log "Broadcom Wi-Fi: downloading the firmware"
+	if get "$B43_URL" "$tmp/wl.tar.bz2" &&
+		echo "$B43_SHA512  $tmp/wl.tar.bz2" | sha512sum -c -s - &&
+		bunzip2 -c "$tmp/wl.tar.bz2" | tar -x -C "$tmp" &&
+		b43-fwcutter -w "$FW" "$tmp"/broadcom-wl-6.30.163.46.wl_apsta.o >/dev/null; then
+		reload b43; log "Broadcom Wi-Fi: firmware installed"
+	else
+		log "Broadcom Wi-Fi: the firmware download failed"; rc=1
+	fi
+fi
+
+if need_ipw2100 || need_ipw2200; then
+	log "Intel PRO/Wireless: downloading the firmware"
+	ok=
+	for u in $IPW_URLS; do
+		get "$u" "$tmp/ipw.deb" && echo "$IPW_SHA256  $tmp/ipw.deb" | sha256sum -c -s - && { ok=1; break; }
+	done
+	if [ -n "$ok" ] && bsdtar -xOf "$tmp/ipw.deb" 'data.tar.*' | bsdtar -xf - -C "$tmp" &&
+		cp "$tmp"/usr/lib/firmware/ipw2*.fw "$tmp"/usr/lib/firmware/ipw2x00.LICENSE "$FW"/; then
+		for m in ipw2100 ipw2200; do [ -d /sys/module/$m ] && reload $m; done
+		log "Intel PRO/Wireless: firmware installed"
+	else
+		log "Intel PRO/Wireless: the firmware download failed"; rc=1
+	fi
+fi
+exit $rc

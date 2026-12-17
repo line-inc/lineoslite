@@ -1,0 +1,27 @@
+# LineOS Lite crash reports - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# After a crash the computer restarts and a full-screen report shows a
+# LINE-XXXX error code (LINEOS-ERROR-CODES.txt explains them). The same code
+# as LineOS (files/ is a copy of lineiso crash/files; sync-crash.sh updates it).
+pkgname=lineos-lite-crash
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite crash screen and LINE-XXXX error codes"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="python3 py3-gobject3 gtk+3.0 libnotify xdg-utils xdg-user-dirs"
+install="$pkgname.post-install $pkgname.pre-deinstall"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	# systemd files are for LineOS only
+	rm -rf "$pkgdir"/usr/lib/systemd
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/usr/bin/* "$pkgdir"/etc/init.d/*
+}

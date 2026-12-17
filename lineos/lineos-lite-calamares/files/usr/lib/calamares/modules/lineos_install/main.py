@@ -20,7 +20,7 @@ import libcalamares
 
 LIVE_ONLY = {
     # live session only: not wanted on the installed system
-    "calamares", "lineos-lite-calamares", "lineos-lite-live",
+    "calamares", "lineos-lite-calamares", "lineos-lite-live", "lineos-lite-setup",
 }
 # LineOS Lite Education Edition (installer page "Edition", packagechooser@edition)
 EDU_PKGS = ["lineos-lite-edu", "veyon", "veyon-openrc"]
@@ -77,6 +77,17 @@ def run_progress(cmd, pattern, scale=1.0, offset=0.0):
                     frac = int(m.group(1)) / 100.0
                 libcalamares.job.setprogress(offset + scale * min(frac, 1.0))
     return proc.wait(), "\n".join(last)
+
+
+def low_memory_options():
+    """unsquashfs wants 512 MB for its caches and stops when that is more than
+    75% of the RAM: small caches on netbooks and other PCs with 1 GB or less"""
+    try:
+        with open("/proc/meminfo") as f:
+            mb = int(re.search(r"MemTotal:\s+(\d+)", f.read()).group(1)) // 1024
+    except (OSError, AttributeError):
+        return []
+    return ["-mem", "96M"] if mb < 1100 else []
 
 
 def education():
@@ -142,7 +153,8 @@ def install_offline(root, conf, branch):
         return ("The LineOS Lite system image was not found",
                 "No boot/lineos-lite.sfs on the boot media (/media/*).")
     libcalamares.utils.debug("lineos_install: unpacking " + image)
-    rc, out = run_progress(["unsquashfs", "-f", "-d", root, "-percentage", image],
+    rc, out = run_progress(["unsquashfs"] + low_memory_options()
+                           + ["-f", "-d", root, "-percentage", image],
                            r"^(\d+)$", scale=0.85)
     if rc != 0:
         return ("Copying LineOS Lite failed",

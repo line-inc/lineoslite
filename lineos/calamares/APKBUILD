@@ -46,6 +46,13 @@ subpackages="$pkgname-dev $pkgname-doc"
 source="https://github.com/calamares/calamares/releases/download/v$pkgver/calamares-$pkgver.tar.gz"
 options="!check"   # the test suite needs a full desktop session
 
+prepare() {
+	default_prepare
+	# LineOS Setup: the installer is "the installer", not "Calamares", in the one
+	# message that named it (modules missing at start-up)
+	sed -i -e 's/"Calamares Initialization Failed"/"The installer could not start"/' -e 's/Calamares was unable to load all of the configured modules. "/The installer could not load all of its parts. "/' -e 's/"This is a problem with the way Calamares is being used by the distribution."/"Please report this to Line Inc. at https:\/\/lineinc.ro."/' "$builddir"/src/libcalamaresui/ViewManager.cpp
+}
+
 build() {
 	# modules for other init systems / initramfs tools are left out:
 	# LineOS Lite uses OpenRC and mkinitfs (shellprocess steps)

@@ -24,7 +24,13 @@ profile_lineoslite() {
 	hostname="lineos"
 	apkovl="genapkovl-lineoslite.sh"
 	volid_prefix="LINEOS"
-	boot_title="LineOS Lite 1.0"
+	boot_title="Try LineOS Lite 1.0"
+	# second boot menu entry: the full-screen LineOS Setup screen (lineos-lite-setup)
+	boot_setup_title="Install LineOS Lite 1.0"
+	boot_setup_cmdline="lineos_setup=1"
+	# third entry: graphics card trouble (no driver mode setting; Xorg vesa)
+	boot_safe_title="Try LineOS Lite 1.0 - Safe graphics"
+	boot_safe_cmdline="nomodeset"
 	kernel_flavors="lts"
 	kernel_addons=
 	boot_addons="amd-ucode intel-ucode"
@@ -36,7 +42,11 @@ profile_lineoslite() {
 	# live system: compressed image boot/lineos-lite.sfs + RAM layer (patched init)
 	initfs_features="$initfs_features squashfs"
 	initfs_cmdline="modules=loop,squashfs,sd-mod,usb-storage lineos_live=/boot/lineos-lite.sfs quiet splash EINFO_QUIET=YES vt.global_cursor_default=0"
-	kernel_cmdline="vga=current loglevel=3"
+	# no "vga=current": on some graphics cards the boot menu leaves a 24-bit
+	# VESA mode, and the desktop drawn into it as 32-bit came out as stripes
+	# and repeated pictures (HP desktop, 2026-12-13). The graphics driver sets
+	# the screen mode itself.
+	kernel_cmdline="loglevel=3"
 
 	# BIOS: graphical LineOS Lite menu
 	syslinux_timeout=50

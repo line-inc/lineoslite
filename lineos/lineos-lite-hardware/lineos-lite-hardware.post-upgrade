@@ -1,0 +1,6 @@
+#!/bin/sh
+rc-update add lineos-hardware boot >/dev/null 2>&1 || true
+rc-update add earlyoom default >/dev/null 2>&1 || true
+# installed computers: the swap partition of the disk, next to zram
+[ -e /etc/init.d/swap ] && rc-update add swap boot >/dev/null 2>&1 || true
+exit 0

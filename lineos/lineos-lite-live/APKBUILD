@@ -7,7 +7,7 @@ pkgdesc="LineOS Lite live ISO session: live user, automatic login, installer"
 url="https://lineinc.ro"
 arch="noarch"
 license="custom"
-depends="lineos-lite-desktop lineos-lite-calamares"
+depends="lineos-lite-desktop lineos-lite-calamares lineos-lite-setup"
 options="!check"
 
 package() {

@@ -72,12 +72,14 @@ rc_add sysctl boot
 rc_add hostname boot
 rc_add bootmisc boot
 rc_add syslog boot
+rc_add lineos-hardware boot
 
 rc_add udev-postmount default
 rc_add dbus default
 rc_add elogind default
 rc_add networkmanager default
 rc_add chronyd default
+rc_add earlyoom default
 rc_add bluetooth default
 rc_add cupsd default
 rc_add lineos-live default

@@ -1,0 +1,41 @@
+#!/sbin/openrc-run
+# LineOS Lite - Copyright (c) Line Inc. All rights reserved.
+description="LineOS Lite: compressed memory (zram) and low-memory mode"
+
+depend() {
+	after modules
+	before lightdm
+}
+
+start() {
+	ebegin "Setting up compressed memory"
+	local mem z=/sys/block/zram0 a mb
+	mem=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)	# kB
+	# under ~1.7 GB of RAM: the desktop starts without window effects
+	if [ "$mem" -lt 1700000 ]; then touch /run/lineos-lowmem; else rm -f /run/lineos-lowmem; fi
+	if grep -q '^/dev/zram0 ' /proc/swaps; then eend 0; return 0; fi
+	[ -e $z ] || modprobe zram num_devices=1 2>/dev/null
+	if [ ! -e $z ]; then eend 0 "no zram in this kernel"; return 0; fi
+	# the best compression the kernel has, set before the size
+	for a in zstd lz4 lzo-rle lzo; do
+		if grep -qw "$a" $z/comp_algorithm; then echo "$a" > $z/comp_algorithm; break; fi
+	done
+	# half the RAM, at most 4 GB (in MB: 32-bit shells count to 2 GB only)
+	mb=$((mem / 2048)); [ "$mb" -gt 4096 ] && mb=4096
+	# netbooks and other PCs with 1 GB or less: as big as the RAM (the pages
+	# are compressed to about a third)
+	[ "$mem" -lt 1100000 ] && mb=$((mem / 1024))
+	echo "${mb}M" > $z/disksize &&
+		mkswap /dev/zram0 >/dev/null 2>&1 &&
+		swapon -p 100 /dev/zram0
+	local rc=$?
+	# zram is fast: use it before dropping files from memory
+	[ $rc -eq 0 ] && sysctl -q -w vm.swappiness=100 vm.page-cluster=0 >/dev/null 2>&1
+	eend $rc
+}
+
+stop() {
+	swapoff /dev/zram0 2>/dev/null
+	[ -e /sys/block/zram0/reset ] && echo 1 > /sys/block/zram0/reset 2>/dev/null
+	return 0
+}

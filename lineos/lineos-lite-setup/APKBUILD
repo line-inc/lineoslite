@@ -1,0 +1,29 @@
+# LineOS Lite Setup - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# The boot menu entry "Install LineOS Lite": the installer full screen in the
+# LineOS Setup look (step timeline). Its last step makes the assistant of the
+# first start (lineos-firstrun, package lineos-lite-account) open once in the
+# new system. Live ISO only.
+# The same code as LineOS (files/ is a copy of lineiso setup/files;
+# sync-setup.sh updates it).
+pkgname=lineos-lite-setup
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite Setup: installer start screen and installer look"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="python3 py3-gobject3 gtk+3.0 librsvg networkmanager-cli doas xfwm4 xfce4-settings lineos-lite-account"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	# the Wayland session is for LineOS (KDE Plasma) only
+	rm -f "$pkgdir"/usr/lib/lineos-setup/session-wayland
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/usr/bin/* "$pkgdir"/usr/lib/lineos-setup/*
+}

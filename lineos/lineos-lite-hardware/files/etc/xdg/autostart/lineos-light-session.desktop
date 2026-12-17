@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS Lite low-memory mode
+Exec=/usr/lib/lineos-lite/light-session
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-XFCE-Autostart-Override=true

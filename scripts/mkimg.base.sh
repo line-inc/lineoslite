@@ -124,6 +124,25 @@ syslinux_gen_config() {
 				FDTDIR /boot/dtbs-$_f
 				APPEND $initfs_cmdline $kernel_cmdline
 			EOF
+			# LineOS Lite: second entry, straight into LineOS Setup (installer)
+			[ -z "$boot_setup_title" ] || cat <<- EOF
+
+			LABEL $_f-setup
+				MENU LABEL $boot_setup_title
+				KERNEL /boot/vmlinuz-$_f
+				INITRD $_initrd
+				FDTDIR /boot/dtbs-$_f
+				APPEND $initfs_cmdline $kernel_cmdline $boot_setup_cmdline
+			EOF
+			[ -z "$boot_safe_title" ] || cat <<- EOF
+
+			LABEL $_f-safe
+				MENU LABEL $boot_safe_title
+				KERNEL /boot/vmlinuz-$_f
+				INITRD $_initrd
+				FDTDIR /boot/dtbs-$_f
+				APPEND $initfs_cmdline $kernel_cmdline $boot_safe_cmdline
+			EOF
 		else
 			cat <<- EOF
 
@@ -151,6 +170,20 @@ grub_gen_config() {
 
 			menuentry "${boot_title:-Linux $_f}" {
 				linux	/boot/vmlinuz-$_f $initfs_cmdline $kernel_cmdline
+				initrd	$_initrd
+			}
+			EOF
+			[ -z "$boot_setup_title" ] || cat <<- EOF
+
+			menuentry "$boot_setup_title" {
+				linux	/boot/vmlinuz-$_f $initfs_cmdline $kernel_cmdline $boot_setup_cmdline
+				initrd	$_initrd
+			}
+			EOF
+			[ -z "$boot_safe_title" ] || cat <<- EOF
+
+			menuentry "$boot_safe_title" {
+				linux	/boot/vmlinuz-$_f $initfs_cmdline $kernel_cmdline $boot_safe_cmdline
 				initrd	$_initrd
 			}
 			EOF

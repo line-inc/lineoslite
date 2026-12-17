@@ -1,0 +1,25 @@
+# LineOS Lite - Line Account - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# Sign in to the Line account from LineOS Lite itself (no browser), see and sign
+# out every device on the account, and report problems to Line Inc. with the
+# LINE-XXXX crash code. The same code as LineOS (files/ is a copy of lineiso
+# account/files; sync-account.sh updates it).
+pkgname=lineos-lite-account
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="Line Account for LineOS Lite: sign in, devices, support"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="python3 py3-gobject3 py3-cairo gtk+3.0 librsvg xdg-utils hicolor-icon-theme"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/usr/bin/*
+}
