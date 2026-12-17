@@ -20,6 +20,10 @@ start() {
 	else
 		rm -f /etc/lightdm/lightdm.conf.d/60-lineos-setup.conf
 	fi
+	# started with "Safe graphics": the installed system starts that way too
+	if grep -qw nomodeset /proc/cmdline; then
+		sed -i '/nomodeset/!s/^\(kernel_params:.*"\) *\]/\1, "nomodeset" ]/' /etc/calamares/modules/grubcfg.conf
+	fi
 	# live user "lineos" (no password), logged in automatically by LightDM
 	if ! id lineos >/dev/null 2>&1; then
 		adduser -D -s /bin/bash -g "LineOS Lite Live" lineos

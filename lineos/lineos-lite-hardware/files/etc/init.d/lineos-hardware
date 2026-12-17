@@ -1,13 +1,27 @@
 #!/sbin/openrc-run
 # LineOS Lite - Copyright (c) Line Inc. All rights reserved.
-description="LineOS Lite: compressed memory (zram) and low-memory mode"
+description="LineOS Lite: compressed memory (zram), low-memory mode, safe graphics"
 
 depend() {
+	after root localmount
 	after modules
 	before lightdm
 }
 
+# "Safe graphics" (nomodeset): there is no kernel graphics driver, so the seat
+# never counts as graphical and LightDM would wait for it forever (black screen)
+safe_graphics() {
+	local conf=/etc/lightdm/lightdm.conf.d/70-lineos-safe-graphics.conf
+	if grep -qw nomodeset /proc/cmdline; then
+		mkdir -p "${conf%/*}"
+		printf '[LightDM]\nlogind-check-graphical=false\n' > $conf
+	else
+		rm -f $conf
+	fi
+}
+
 start() {
+	safe_graphics
 	ebegin "Setting up compressed memory"
 	local mem z=/sys/block/zram0 a mb
 	mem=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)	# kB
