@@ -49,7 +49,7 @@ profile_lineoslite() {
 	kernel_cmdline="loglevel=3"
 
 	# BIOS: graphical LineOS Lite menu
-	syslinux_timeout=50
+	syslinux_timeout=150
 	syslinux_prompt=0
 	syslinux_extra_files="vesamenu.c32"
 	syslinux_menu="UI vesamenu.c32
@@ -73,7 +73,7 @@ MENU COLOR tabmsg       31;40   #30ffffff #00000000 std
 MENU CLEAR"
 
 	# UEFI: GRUB with the LineOS Lite background
-	grub_timeout=5
+	grub_timeout=15
 	grub_mod="$grub_mod png gfxterm gfxterm_background gfxmenu font all_video"
 	grub_theme='insmod all_video
 insmod gfxterm
