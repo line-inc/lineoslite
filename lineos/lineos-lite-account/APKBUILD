@@ -12,7 +12,7 @@ pkgdesc="Line Account for LineOS Lite: sign in, devices, support"
 url="https://lineinc.ro"
 arch="noarch"
 license="custom"
-depends="python3 py3-gobject3 py3-cairo gtk+3.0 librsvg xdg-utils hicolor-icon-theme"
+depends="python3 py3-gobject3 py3-cairo py3-pillow gtk+3.0 librsvg xdg-utils hicolor-icon-theme"
 options="!check"
 
 package() {

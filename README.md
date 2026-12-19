@@ -129,6 +129,7 @@ Microsoft (from Debian, see `lineos/lineos-lite-secureboot`):
 | `lineos-lite-keys` | public keys of the signed repository (main + backup), repository entry |
 | `lineos-lite-setup` | LineOS Setup: the installer full screen from the boot menu |
 | `lineos-lite-account` | Line Account app and the assistant of the first start |
+| `lineos-lite-settings` | Settings: Line account, Wi-Fi, appearance, sound and more in one window |
 | `lineos-lite-crash` | crash screen with LINE-XXXX codes ([list](LINEOS-ERROR-CODES.txt)) |
 | `lineos-lite-hardware` | old computers: zram, low-memory mode, old graphics drivers, firmware for old Wi-Fi cards |
 | `lineos-lite-desktop` | the whole Xfce desktop, apps and drivers (meta package) |

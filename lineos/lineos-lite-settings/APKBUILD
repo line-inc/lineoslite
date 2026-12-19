@@ -1,0 +1,25 @@
+# LineOS Lite - Settings - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# One Mac-like window: the Line account first, then Wi-Fi, Bluetooth,
+# appearance, wallpaper, sound, date and time, updates, help and About.
+# "More Settings…" opens the XFCE page. The same code as LineOS (files/ is a
+# copy of lineiso settings/files; sync-settings.sh updates it).
+pkgname=lineos-lite-settings
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite Settings: Line account and everyday settings in one window"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="python3 py3-gobject3 gtk+3.0 lineos-lite-account networkmanager-cli pulseaudio-utils xdg-utils"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/usr/bin/*
+}
