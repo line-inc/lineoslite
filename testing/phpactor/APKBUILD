@@ -1,0 +1,44 @@
+# Maintainer: Willow Barraco <contact@willowbarraco.fr>
+pkgname=phpactor
+pkgver=2026.11.22.0
+pkgrel=0
+pkgdesc="PHP Language Server with more features"
+url="https://github.com/phpactor/phpactor"
+arch="noarch"
+license="MIT"
+_phpv=83
+_php=php$_phpv
+_composer="$_php -d memory_limit=512M /usr/bin/composer.phar"
+makedepends="
+	$_php
+	$_php-phar
+	$_php-openssl
+	$_php-iconv
+	$_php-posix
+	composer
+"
+depends="
+	$_php
+	$_php-mbstring
+	$_php-tokenizer
+	$_php-phar
+	$_php-iconv
+"
+options="!check net" # no tests
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/phpactor/phpactor/archive/refs/tags/$pkgver.tar.gz
+	"
+
+build() {
+	$_composer install --no-interaction --no-dev --optimize-autoloader
+}
+
+package() {
+	mkdir -p "$pkgdir/usr/share/webapps/$pkgname" "$pkgdir"/usr/bin
+	cp -r ./ "$pkgdir/usr/share/webapps/$pkgname"
+	ln -s /usr/share/webapps/phpactor/bin/phpactor "$pkgdir"/usr/bin/phpactor
+}
+
+sha512sums="
+c9ae185705226dc36d503a00473bf7d4845d27153711e24f34a3a952bfade95f4312bfe7eb82943de9dd21e2dd5c812d6f2816c2c23df35c874097024b10bd9a  phpactor-2026.11.22.0.tar.gz
+"

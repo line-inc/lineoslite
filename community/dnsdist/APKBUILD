@@ -1,0 +1,203 @@
+# Maintainer: Peter van Dijk <peter.van.dijk@powerdns.com>
+pkgname=dnsdist
+pkgver=2.1.4
+pkgrel=0
+pkgdesc="dnsdist is a highly DNS-, DoS-, and abuse-aware loadbalancer."
+url="https://dnsdist.org/"
+arch="all"
+license="GPL-2.0-only WITH OpenSSL-Exception"
+depends="$pkgname-common"
+checkdepends="findutils"
+makedepends="
+	boost-dev
+	cargo
+	fstrm-dev
+	libedit-dev
+	libsodium-dev
+	lmdb-dev
+	lua5.4-dev
+	net-snmp-dev
+	nghttp2-dev
+	openssl-dev
+	py3-yaml
+	re2-dev
+	wslay-dev
+	"
+pkgusers="dnsdist"
+pkggroups="dnsdist"
+install="$pkgname-common.pre-install"
+subpackages="$pkgname-common::noarch $pkgname-doc $pkgname-common-openrc::noarch"
+source="
+	https://downloads.powerdns.com/releases/dnsdist-${pkgver//_/-}.tar.xz
+	$pkgname.initd
+	$pkgname.confd
+	"
+options="net" # cargo
+builddir="$srcdir/$pkgname-${pkgver//_/-}"
+
+[ "$CARCH" = "ppc64le" ] && options="!check" # failing tests
+
+case "$CARCH" in
+ppc64le|riscv64|loongarch64)
+	_luajit=OFF
+	;;
+*)
+	makedepends="$makedepends luajit-dev"
+	subpackages="$subpackages $pkgname-luajit"
+	_luajit=ON
+	;;
+esac
+
+# secfixes:
+#   2.1.4-r0:
+#     - CVE-2026-85561
+#     - CVE-2026-85562
+#     - CVE-2026-85563
+#     - CVE-2026-85564
+#     - CVE-2026-85565
+#     - CVE-2026-85566
+#     - CVE-2026-85567
+#     - CVE-2026-123755
+#     - CVE-2026-123756
+#   2.1.1-r0:
+#     - CVE-2026-52682
+#   2.0.7-r0:
+#     - CVE-2026-40011
+#     - CVE-2026-40208
+#     - CVE-2026-40209
+#     - CVE-2026-40210
+#     - CVE-2026-40211
+#     - CVE-2026-42004
+#     - CVE-2026-42005
+#   2.0.4-r0:
+#     - CVE-2026-0396
+#     - CVE-2026-0397
+#     - CVE-2026-24028
+#     - CVE-2026-24029
+#     - CVE-2026-24030
+#     - CVE-2026-27853
+#     - CVE-2026-27854
+#     - CVE-2026-33254
+#     - CVE-2026-33257
+#     - CVE-2026-33260
+#     - CVE-2026-33593
+#     - CVE-2026-33594
+#     - CVE-2026-33595
+#     - CVE-2026-33596
+#     - CVE-2026-33597
+#     - CVE-2026-33598
+#     - CVE-2026-33599
+#     - CVE-2026-33602
+#   2.0.1-r0:
+#     - CVE-2025-4820
+#     - CVE-2025-4821
+#     - CVE-2025-7054
+#     - CVE-2025-8671
+#     - CVE-2025-30187
+#   1.9.10-r0:
+#     - CVE-2025-30193
+#   1.9.9-r0:
+#     - CVE-2025-30194
+#   1.9.4-r0:
+#     - CVE-2024-25581
+
+prepare() {
+	default_prepare
+	if [ "$_luajit" = "ON" ]; then
+		cp -a "$builddir" "$builddir-jit"
+	fi
+}
+
+_configure() {
+	local arg="$1"
+	local lua
+
+	if [ "$arg" = '-jit' ]; then
+		lua="luajit"
+	else
+		lua="lua5.4"
+	fi
+
+	cd "$builddir$arg"
+
+	./configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--enable-dnscrypt \
+		--enable-dns-over-tls \
+		--enable-dns-over-https \
+		--enable-unit-tests \
+		--with-re2 \
+		--with-boost=/usr/include \
+		--with-net-snmp \
+		--with-lua=$lua \
+		--enable-yaml
+}
+
+build() {
+	_configure
+	make
+
+	[ -d "$builddir-jit" ] || return 0
+
+	_configure -jit
+	make
+}
+
+_cat_found_file() {
+	local _rc="$?"
+	find . -name "$1" -type f -ls -printf '%P {{{\n' -exec cat -v -n '{}' ';' -printf '}}} %P\n'
+	return "$_rc"
+}
+
+check() {
+	make check || _cat_found_file 'test-suite.log'
+	./dnsdist --version
+
+	if cd "$builddir-jit"; then
+		make check || _cat_found_file 'test-suite.log'
+		./dnsdist --version
+	fi
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+common() {
+	pkgdesc="$pkgname common files"
+	depends=""
+
+	mkdir -p "$subpkgdir"/etc
+	mv "$pkgdir"/etc/* "$subpkgdir"/etc
+}
+
+# the subpkg is dnsdist-common-openrc here
+openrc() {
+	install_if="$pkgname-common"
+
+	install -m755 -D "$srcdir/$pkgname.initd" \
+		"$subpkgdir/etc/init.d/$pkgname"
+
+	install -m755 -D "$srcdir/$pkgname.confd" \
+		"$subpkgdir/etc/conf.d/$pkgname"
+}
+
+luajit() {
+	pkgdesc="$pkgname with luajit bindings"
+	depends="$pkgname-common"
+	provides="$pkgname=$pkgver-r$pkgrel"
+
+	cd "$builddir-jit"
+	make DESTDIR="$subpkgdir" install-exec
+	rm "$subpkgdir"/etc/*
+}
+
+sha512sums="
+0977c00d261dacfa6e37fc5165c0bd8b4c49fc2ace26a2c58ce2745ca8e61820d6cf77e484eade8e3afc86fbe54688b5c29c4249e2e0793172ddc0738173d7ee  dnsdist-2.1.4.tar.xz
+9b72450a9887b4e6de9c964b3e5eb1d97ea2391209582d9bec9766739bbcc0ef309d91972144bb2c62d90099712d6a7b466729cd54389419a46e0fa962192c1a  dnsdist.initd
+48534692cfe519b0991118d4d1bf7c2e3754b2a1054cf4bed0c16fd80919164aab260f04ed82a324e4d8b0ac0091a61dd69aef12bf8250dd5c5915e32e89ea0c  dnsdist.confd
+"

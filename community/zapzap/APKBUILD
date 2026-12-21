@@ -1,0 +1,50 @@
+# Maintainer: Robert Mongold <rtmongold@gmail.com>
+pkgname=zapzap
+pkgver=7.5.1
+pkgrel=0
+pkgdesc="Custom WhatsApp desktop client using PyQt"
+url="https://github.com/rafatosta/zapzap"
+# armv7 ppc64le riscv64 s390x x86: blocked by py3-pyqt6-webengine
+# armhf: blocked by qt6-qtmultimedia
+arch="noarch !armv7 !ppc64le !riscv64 !s390x !x86 !armhf"
+license="GPL-3.0-only"
+options="!check" # no test suite
+depends="
+	py3-qt6
+	py3-pyqt6-webengine
+	py3-dbus
+	py3-gettext
+	qt6-qtwebengine
+	qt6-qtbase-x11
+	mesa-dri-gallium
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+subpackages="$pkgname-pyc"
+source="https://github.com/rafatosta/zapzap/archive/$pkgver/zapzap-$pkgver.tar.gz"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+
+	local _pkgname="com.rtosta.zapzap"
+	install -Dm644 share/icons/$_pkgname.svg \
+		-t "$pkgdir"/usr/share/icons/hicolor/scalable/apps/
+	install -Dm644 share/applications/$_pkgname.desktop \
+		-t "$pkgdir"/usr/share/applications/
+	install -Dm644 share/metainfo/$_pkgname.appdata.xml \
+		-t "$pkgdir"/usr/share/metainfo/
+}
+
+sha512sums="
+f89792045bfea2a4a04d3544cca3ccd9243761163d37a3c6cfa07ec247e3970f92d0495c91140102ecbc873bc9794acd2fa7c6d46b975791180eed7a8dc407b9  zapzap-7.5.1.tar.gz
+"

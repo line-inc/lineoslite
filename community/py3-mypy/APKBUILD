@@ -1,0 +1,56 @@
+# Contributor: Justin Berthault <justin.berthault@zaclys.net>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=py3-mypy
+pkgver=2.4.0
+pkgrel=0
+pkgdesc="Optional static typing for Python (PEP484)"
+url="https://mypy-lang.org/"
+arch="all"
+license="MIT"
+depends="
+	py3-ast-serialize
+	py3-librt
+	py3-mypy-extensions
+	py3-pathspec
+	py3-typing-extensions
+	"
+makedepends="
+	python3-dev
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	py3-types-psutil
+	py3-types-setuptools
+	"
+checkdepends="py3-attrs py3-pytest py3-pytest-xdist py3-lxml py3-psutil py3-virtualenv"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/python/mypy/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/mypy-$pkgver"
+
+build() {
+	# mypyc fails with OOM on 32bit architectures.
+	[ $(getconf LONG_BIT) = "64" ] && export MYPY_USE_MYPYC=1
+
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages test-env
+	test-env/bin/python3 -m installer .dist/mypy-*.whl
+	# daemon test: race condition after kill, reports "busy" instead of "died"
+	# mypyc run tests: compile C extensions per test, too slow on slow arches
+	# (3h on riscv64), Py_SIZE assertions on 32-bit, timeouts on riscv64
+	test-env/bin/python3 -m pytest \
+		--deselect mypy/test/testdaemon.py::DaemonSuite::daemon.test::testDaemonStatusKillRestartRecheck \
+		--deselect mypy/test/testcheck.py::TypeCheckSuite::check-errorcodes.test::testErrorCodeTypeIgnoreMisspelled2 \
+		--ignore=mypyc/test/test_run.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/mypy-*.whl
+}
+
+sha512sums="
+0ec5723da2461d263640317ae1dd924f68c3431d92e3837f2e8d8c453404c6bbd61e50e94245feeea84deb149dc673a57111ad3bbaa7f33d8c81e3235042e249  py3-mypy-2.4.0.tar.gz
+"

@@ -1,0 +1,28 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=dooit-extras
+pkgver=0.2.1
+pkgrel=0
+pkgdesc="Collection of utilities to customize dooit"
+url="https://dooit-org.github.io/dooit-extras"
+arch="noarch"
+license="MIT"
+depends="python3 dooit"
+makedepends="py3-gpep517 py3-poetry-core"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/dooit-org/dooit-extras/archive/refs/tags/v$pkgver.tar.gz"
+options="!check" # no testsuite
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+cb2dc80e7e5ef2796329fb004e95e20b6b234cb7adb67d8156c726b4e0328d5164b311db60081d2f842adc3e80e8efbc0af72043dc2153df9644dc8dd9da6f98  dooit-extras-0.2.1.tar.gz
+"

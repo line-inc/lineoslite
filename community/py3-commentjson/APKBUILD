@@ -1,0 +1,53 @@
+# Maintainer: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+pkgname=py3-commentjson
+pkgver=0.9.0
+pkgrel=3
+pkgdesc="helps creating JSON files with Python and JavaScript style inline comments"
+url="https://github.com/vaidik/commentjson"
+arch="noarch"
+license="MIT"
+depends="
+	python3
+	py3-lark-parser
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="
+	py3-six
+	python3-tests
+	"
+subpackages="$pkgname-pyc"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/vaidik/commentjson/archive/refs/tags/v$pkgver.tar.gz
+	py3.14.patch
+	update-test-skips.patch
+	"
+builddir="$srcdir/commentjson-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m unittest discover
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+
+	rm -r "$pkgdir"/usr/lib/python3*/site-packages/commentjson/tests
+}
+
+sha512sums="
+cd3d28adecbc445ed3faed7847c65a23829f408cf8aa3fa85544a0f0cf9fa5544b8aff560725cf51921f249123daf9ce9953069e99ca64a312bb4bff652512fe  py3-commentjson-0.9.0.tar.gz
+ad11c29339276741d53d4b0b8db8a6a932fcaaf0bf086ce8b346f5688deec4b9eaaf16929a0729d16387b395f2014d63ff85379a6dc6b2dedc3c84b449263cf4  py3.14.patch
+f64092ee6415d55375b8b264732efc8ce9fd422494d43151ff09e662ce1d7650c7336da1d87059d20ff1cde50ff60f9c0b4d0b3dc0bddfc5ff890238741c19f0  update-test-skips.patch
+"

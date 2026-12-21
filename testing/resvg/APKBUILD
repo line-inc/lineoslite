@@ -1,0 +1,65 @@
+# Contributor: andar1an <stephen@theandar1an.com>
+# Maintainer: andar1an <stephen@theandar1an.com>
+pkgname=resvg
+pkgver=0.50.0
+pkgrel=1
+pkgdesc="SVG rendering library"
+url="https://github.com/linebender/resvg"
+arch="all"
+license="Apache-2.0 OR MIT"
+makedepends="
+	cargo
+	cargo-c
+	cargo-auditable
+"
+subpackages="$pkgname-dev $pkgname-libs"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/linebender/resvg/archive/refs/tags/v$pkgver.tar.gz
+"
+options="net" # cargo fetch
+
+# opt-level 3 is 2.19x faster than the default opt-level s
+export CARGO_PROFILE_RELEASE_OPT_LEVEL=3
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen --workspace
+
+	cargo auditable cbuild -p resvg-capi \
+		--release \
+		--frozen \
+		--prefix /usr \
+		--libdir=/usr/lib \
+		--library-type cdylib \
+		--library-type staticlib
+}
+
+check() {
+	cargo test --frozen --workspace
+}
+
+package() {
+	install -Dm755 target/release/$pkgname -t "$pkgdir"/usr/bin/
+	install -Dm755 target/release/usvg -t "$pkgdir"/usr/bin/
+
+	cargo auditable cinstall -p resvg-capi \
+		--release \
+		--frozen \
+		--prefix /usr \
+		--libdir=/usr/lib \
+		--destdir "$pkgdir" \
+		--library-type cdylib \
+		--library-type staticlib
+
+	install -Dm644 LICENSE-APACHE LICENSE-MIT  -t "$pkgdir"/usr/share/licenses/$pkgname/
+
+}
+
+sha512sums="
+304bb99cf10a9e7fc1ecd5fe5643f7df2591ee88af8fe13553504ae32a02dd8a5cd9a996c6036094b76a3ddb2e5e9a4d0d0eee71aee8f765e910ea85368e3882  resvg-0.50.0.tar.gz
+"

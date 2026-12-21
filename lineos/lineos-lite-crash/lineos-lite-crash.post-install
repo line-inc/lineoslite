@@ -1,0 +1,4 @@
+#!/bin/sh
+rc-update add line-crash default >/dev/null 2>&1 || true
+echo "  LineOS Lite crash reports are on. Error codes: line-crash codes"
+exit 0

@@ -1,0 +1,69 @@
+# Maintainer: Eloy Degen <git@eloydegen.com>
+pkgname=lldap
+pkgver=0.6.3
+pkgrel=0
+pkgdesc="Light LDAP implementation for authentication"
+url="https://github.com/lldap/lldap"
+arch="all !loongarch64 !ppc64le !riscv64" # timed out in CI while building wasm frontend
+license="GPL-3.0-only"
+makedepends="cargo cargo-auditable wasm-pack wasm-bindgen rust-wasm"
+source="
+	$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz
+	config-template.patch
+	disable-wasm-opt.patch.noauto
+	"
+options="net" # fetch dependencies
+
+prepare() {
+	default_prepare
+
+	cargo install --locked --root "$srcdir"/cargo-bin wasm-bindgen-cli --version 0.2.120
+	case "$CARCH" in
+	armhf|armv7|s390x|x86)
+		# wasm-opt prebuilt binaries are unavailable on these architectures.
+		patch -p1 < "$srcdir"/disable-wasm-opt.patch.noauto
+	esac
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release -p lldap -p lldap_migration_tool -p lldap_set_password
+
+	# frontend
+	# RUSTFLAGS needs to be unset as a temporary workaround to make sure wasm-ld is able to link
+	(
+	cd app
+	unset RUSTFLAGS
+	export PATH="$srcdir"/cargo-bin/bin:$PATH
+	wasm-pack build --target web --release
+	gzip -9 -k -f pkg/lldap_app_bg.wasm
+	)
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -D -m755 target/release/lldap* -t "$pkgdir"/usr/bin/
+
+	# frontend, path needs to be specified as lldap command arg
+	install -D -m755 app/index.html -t "$pkgdir"/usr/lib/"$pkgname"/app/
+	install -D -m755 app/static/fonts.css -t "$pkgdir"/usr/lib/"$pkgname"/app/static/
+	install -D -m755 app/static/libraries.txt -t "$pkgdir"/usr/lib/"$pkgname"/app/static/
+	install -D -m755 app/static/main.js -t "$pkgdir"/usr/lib/"$pkgname"/app/static/
+	install -D -m755 app/static/spinner.gif -t "$pkgdir"/usr/lib/"$pkgname"/app/static/
+	install -D -m755 app/static/style.css -t "$pkgdir"/usr/lib/"$pkgname"/app/static/
+	install -D -m755 app/pkg/* -t "$pkgdir"/usr/lib/"$pkgname"/app/pkg/
+
+	# install default config file with correct filepath to SQLite db and other things
+	install -D -m755 lldap_config.docker_template.toml "$pkgdir"/etc/"$pkgname".toml
+
+	# TODO fonts, could be an Alpine package too, but app works fine without them
+}
+
+sha512sums="
+21c9ad77f8d7c2be7f2572909ad366085a23f8dad3e581e249e92e9d414f8fee4784ec5701481c5b97d1fa0069b3472545ed0c1cbed447db868057ae424fbc41  lldap-0.6.3.tar.gz
+cddaa73949cccc0ac238863ddaf3ab946b883fcb34f4129937a995c04410460c4a2ef331f2ecfa930c57cbd0a28349baf0a35f72733ce5d53c58211be813197f  config-template.patch
+7a5d956378fd35aac8013a4656bed1b8138710d6ce1ec02d06d57f3612678641998f6304283fa4d359b267f63a531bc2039140ac39d56a5985a51d4d05b4d675  disable-wasm-opt.patch.noauto
+"

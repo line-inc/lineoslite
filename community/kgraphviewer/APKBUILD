@@ -1,0 +1,46 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kgraphviewer
+pkgver=26.08.3
+pkgrel=0
+pkgdesc="GraphViz dot graph viewer"
+# armhf blocked by qt6-qtdeclarative -> ki18n
+arch="all !armhf"
+url="https://apps.kde.org/kgraphviewer/"
+license="GPL-2.0-only"
+makedepends="
+	boost-dev
+	extra-cmake-modules
+	graphviz-dev
+	kcoreaddons-dev
+	kdoctools-dev
+	ki18n-dev
+	kparts-dev
+	kwidgetsaddons-dev
+	qt6-qt5compat-dev
+	qt6-qtbase-dev
+	qt6-qtsvg-dev
+	samurai
+	"
+checkdepends="xwayland-run"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-lang"
+_repo_url="https://invent.kde.org/graphics/kgraphviewer.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/kgraphviewer-$pkgver.tar.xz"
+options="!check" # No tests
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+42bab7b21b94b530c5deb974db4daeb81e2528231fa47de0702b0f3030c8ec10be69e4b4a3e09586189adf082807ba81d6f9e970aff2ab319331d408751abf2f  kgraphviewer-26.08.3.tar.xz
+"

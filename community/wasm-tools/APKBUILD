@@ -1,0 +1,56 @@
+maintainer="Alexey Yerin <yyp@disroot.org>"
+pkgname=wasm-tools
+pkgver=1.261.0
+_testsuite_commit=b464a4cd100d98175ae6e3890db89a2e6c8302f7
+_component_model_commit=1a743de691c5966a217efcf58fef9cd68dacc754
+pkgrel=0
+pkgdesc="CLI for low-level manipulation of WebAssembly modules"
+url="https://github.com/bytecodealliance/wasm-tools"
+arch="all"
+license="Apache-2.0 OR Apache-2.0 WITH LLVM-exception OR MIT"
+makedepends="cargo"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/bytecodealliance/wasm-tools/archive/refs/tags/v$pkgver.tar.gz
+	testsuite-$_testsuite_commit.tar.gz::https://github.com/WebAssembly/testsuite/archive/$_testsuite_commit.tar.gz
+	component-model-$_component_model_commit.tar.gz::https://github.com/WebAssembly/component-model/archive/$_component_model_commit.tar.gz
+
+	rustix.patch
+	"
+options="net" # cargo
+
+prepare() {
+	default_prepare
+
+	rm -r tests/testsuite
+	cp -r "$srcdir/testsuite-$_testsuite_commit" tests/testsuite
+
+	rm -r tests/component-model
+	cp -r "$srcdir/component-model-$_component_model_commit" tests/component-model
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	# Using regular cargo since cargo-auditable crashes while resolving dependencies, likely due to
+	# https://github.com/rust-secure-code/cargo-auditable/issues/66
+	cargo build --frozen --release --bin wasm-tools
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/wasm-tools "$pkgdir"/usr/bin/wasm-tools
+
+	for license in LICENSE-APACHE LICENSE-Apache-2.0_WITH_LLVM-exception LICENSE-MIT; do
+		install -Dm644 $license "$pkgdir"/usr/share/licenses/wasm-tools/$license
+	done
+}
+
+sha512sums="
+0aa7e05887b1befd0e461b65db048f9044cac88923a6a3e1b201cf1c679bc917977332d82c8896fda43d45bc9b55d6982bbf8aad06518c67d21a9dda37f04bc9  wasm-tools-1.261.0.tar.gz
+4c7bc92d7d2efa8b4a84581887688c872466e4d2b3184c38ab78995977d0432264e580e16215061995ae0e4fe526183c36fddb217bcd35fe10339d8c31b53b37  testsuite-b464a4cd100d98175ae6e3890db89a2e6c8302f7.tar.gz
+59cbbf98eecfff228844df33174d75e834e762bcd6c4ea88739a549788e6b230f299dcdbfbc68855a29119572f3acad6bc907e4519fcbcba78c609c154f6114c  component-model-1a743de691c5966a217efcf58fef9cd68dacc754.tar.gz
+2147355178db054e73d5f5fc1cec762b6c4d76e3b6bf26d1029d1b9e7eede656aecb76f264b62942bc50b8ccfd5b57d190a37e4e4b7456bd7246f9aabd08573c  rustix.patch
+"

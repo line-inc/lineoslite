@@ -1,0 +1,47 @@
+# Contributor: Kevin Daudt <kdaudt@alpinelinux.org>
+# Maintainer: Kevin Daudt <kdaudt@alpinelinux.org>
+pkgname=git-machete
+pkgver=3.46.1
+pkgrel=0
+pkgdesc="git repository organizer & rebase/merge workflow automation tool"
+url="https://github.com/VirtusLab/git-machete"
+arch="noarch"
+license="MIT"
+depends="python3"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest py3-pytest-mock"
+subpackages="
+	$pkgname-pyc
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-fish-completion
+	"
+source="https://github.com/VirtusLab/git-machete/archive/refs/tags/v$pkgver/git-machete-$pkgver.tar.gz
+	"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	PATH="$PATH:$builddir/.testenv/bin" EDITOR=cat pytest -k 'not TestCompletionEndToEnd'
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+
+	install -Dm0644 "$builddir"/completion/git-machete.completion.bash \
+		"$pkgdir/usr/share/bash-completion/completions/git-machete"
+	install -Dm0644 "$builddir"/completion/git-machete.completion.zsh \
+		"$pkgdir/usr/share/zsh/site-functions/_git-machete"
+	install -Dm0644 "$builddir"/completion/git-machete.fish \
+		-t "$pkgdir/usr/share/fish/vendor_completions.d"
+}
+
+sha512sums="
+b954526512fe1d877b167a238cebb54a7aae87276784e87141f49c4bc8ce5b72170d560d0d2b4fcc344b8f59da4ed1f1b05c66e8badce141dba40042179047bd  git-machete-3.46.1.tar.gz
+"

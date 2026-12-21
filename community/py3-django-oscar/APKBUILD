@@ -1,0 +1,44 @@
+# Contributor: Kaarle Ritvanen <kunkku@alpinelinux.org>
+# Maintainer: Kaarle Ritvanen <kunkku@alpinelinux.org>
+pkgname=py3-django-oscar
+pkgver=4.2.1
+pkgrel=0
+pkgdesc="Domain-driven e-commerce for Django"
+url="http://oscarcommerce.com/"
+arch="noarch"
+license="BSD-3-Clause"
+depends="py3-babel py3-django py3-django-extra-views py3-django-haystack
+	py3-django-phonenumber-field py3-django-sorl-thumbnail
+	py3-django-tables2 py3-django-treebeard py3-django-widget-tweaks
+	py3-factory-boy py3-pillow py3-purl"
+makedepends="gettext py3-setuptools"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/d/django_oscar/django_oscar-$pkgver.tar.gz
+	0001-setup-make-npm-build-optional.patch
+"
+builddir="$srcdir/django_oscar-$pkgver"
+
+replaces="py-django-oscar" # Backwards compatibility
+provides="py-django-oscar=$pkgver-r$pkgrel" # Backwards compatibility
+
+prepare() {
+	default_prepare
+	django-admin compilemessages
+}
+
+build() {
+	python3 setup.py build
+}
+
+check() {
+	python3 setup.py check
+}
+
+package() {
+	python3 setup.py install --root "$pkgdir"
+}
+
+sha512sums="
+dbd6c02c2af0ca72dff6c878d13b29f0193a57921ad0a8e0a4b18d0ff64a9a0dabb94f7a2870cee22e5c8bbccb594d8abd12527d0f27bc22e85570c0211828d5  django_oscar-4.2.1.tar.gz
+d0f563b9c5b8e8372a59f06ba607e0a2c63fceb400e2279c00be7adf969a0813dc3173cf335b4540c25e95004f37df0d9b5929f92c42c3fbf5026829f5e24418  0001-setup-make-npm-build-optional.patch
+"

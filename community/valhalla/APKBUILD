@@ -1,0 +1,83 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=valhalla
+pkgver=3.9.1
+pkgrel=0
+pkgdesc="Open Source Routing Engine for OpenStreetMap"
+url="https://valhalla.readthedocs.io/"
+# riscv64 blocked by luajit
+arch="all !riscv64"
+license="MIT"
+depends_dev="
+	boost-dev
+	curl-dev
+	gtest-dev
+	libspatialite-dev
+	luajit-dev
+	lz4-dev
+	protobuf-dev
+	python3-dev
+	rapidjson-dev
+	sqlite-dev
+	zeromq-dev
+	zlib-dev
+	"
+makedepends="$depends_dev
+	cmake
+	samurai
+	"
+checkdepends="bash"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://dev.alpinelinux.org/archive/valhalla/valhalla-$pkgver.tar.gz"
+builddir="$srcdir/$pkgname"
+# check: localedef: command not found
+options="!check"
+
+_disturl="dev.alpinelinux.org:/archive/$pkgname/"
+
+snapshot() {
+	clean
+	deps
+	mkdir -p "$srcdir" && cd "$srcdir"
+	git clone https://github.com/valhalla/valhalla --recursive
+	cd valhalla && git checkout $pkgver && cd -
+	tar czvf $SRCDEST/$pkgname-$pkgver.tar.gz valhalla
+	rsync --progress -La $SRCDEST/$pkgname-$pkgver.tar.gz $_disturl
+}
+
+build() {
+	export CXXFLAGS="$CXXFLAGS -Wno-deprecated-declarations"
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=TRUE \
+		-DENABLE_WERROR=OFF \
+		-DENABLE_TOOLS=OFF \
+		-DENABLE_DATA_TOOLS=OFF \
+		-DENABLE_SERVICES=OFF \
+		-DENABLE_HTTP=ON \
+		-DENABLE_PYTHON_BINDINGS=OFF \
+		-DENABLE_CCACHE=OFF \
+		-DENABLE_COVERAGE=OFF \
+		-DENABLE_COMPILER_WARNINGS=ON \
+		-DENABLE_SANITIZERS=OFF \
+		-DENABLE_ADDRESS_SANITIZER=OFF \
+		-DENABLE_UNDEFINED_SANITIZER=OFF \
+		-DENABLE_TESTS="$(want_check && echo ON || echo OFF)" \
+		-DENABLE_SINGLE_FILES_WERROR=OFF \
+		-DENABLE_THREAD_SAFE_TILE_REF_COUNT=OFF \
+		-DProtobuf_PROTOC_EXECUTABLE=/usr/bin/protoc
+	cmake --build build
+}
+
+check() {
+	cmake --build build --target check
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+24c0951d4d892575751e1f6556f5c7c4b90f65f8985c08a6e1016471a4cbcdf5921993ce25220c1c0d9acfd926f7294be867e8db3f58b2750d24dbb23a9b08e9  valhalla-3.9.1.tar.gz
+"

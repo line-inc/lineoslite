@@ -1,0 +1,41 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+# Maintainer: Will Sinatra <wpsinatra@gmail.com>
+pkgname=py3-statys
+_pkgorig=statys
+pkgver=2.0.3
+pkgrel=0
+pkgdesc="Statistical analyzers to provide more robust comparisons between Machine Learning techniques"
+url="https://github.com/gugarosa/statys"
+arch="noarch !x86" #assertion errors
+license="Apache-2.0"
+depends="
+	python3
+	py3-matplotlib
+	py3-numpy
+	py3-scipy
+	"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest xvfb-run"
+subpackages="$pkgname-pyc"
+source="https://github.com/gugarosa/statys/archive/v$pkgver/$_pkgorig-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgorig-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	# test_signed_rank: assertion error with scipy >= 1.14.0
+	xvfb-run -a python3 -m pytest -k 'not test_signed_rank'
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+b42eb2a76954e9f9cb7f103f6c29ad2ec3380360c3d0f7e679be790aeb68b7a600edb75d8d2eb758e3c9da710d986563b6c796c6c4113b43b06ab60592101988  statys-2.0.3.tar.gz
+"

@@ -1,0 +1,22 @@
+musl provides the XSI-compliant strerror_r(), which returns int instead of
+char *, and PG_STRERROR_R_BUFLEN is not defined outside of PostgreSQL's own
+build. Use a fixed-size buffer and handle the int return value.
+
+diff --git a/src/parser/snprintf.c b/src/parser/snprintf.c
+index e82832f..08baf5a 100644
+--- a/src/parser/snprintf.c
++++ b/src/parser/snprintf.c
+@@ -779,10 +779,10 @@ nextch2:
+ 				break;
+ 			case 'm':
+ 				{
+-					char		errbuf[PG_STRERROR_R_BUFLEN];
+-					const char *errm = strerror_r(save_errno,
++					char		errbuf[256];
++					int ret = strerror_r(save_errno,
+ 												  errbuf, sizeof(errbuf));
+-
++					const char *errm = (ret == 0) ? errbuf : "Unknown error";
+ 					dostr(errm, strlen(errm), target);
+ 				}
+ 				break;

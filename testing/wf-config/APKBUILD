@@ -1,0 +1,33 @@
+# Contributor: Danct12 <danct12@disroot.org>
+# Maintainer: Maarten van Gompel <proycon@anaproy.nl>
+pkgname=wf-config
+pkgver=0.11.0
+pkgrel=0
+pkgdesc="Library for managing configuration files written for Wayfire"
+url="https://wayfire.org"
+arch="all"
+license="MIT"
+makedepends="
+	meson
+	libevdev-dev
+	libxml2-dev
+	glm-dev
+	linux-headers
+	"
+options="!check" # no testsuite
+subpackages="$pkgname-dev"
+source="https://github.com/WayfireWM/wf-config/releases/download/v$pkgver/wf-config-$pkgver.tar.xz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/"$pkgname"/LICENSE
+}
+
+sha512sums="
+0ce0f646bf313ea50eea2cf38859b372408d78023f733b99fad24b1dd5149bdb2b92702295865359938ba35384a55ad9e995f7a61f4fa5ad090dcee918dec6ff  wf-config-0.11.0.tar.xz
+"

@@ -1,0 +1,44 @@
+maintainer="Krassy Boykinov <kboykinov@teamcentrixx.com>"
+pkgname=libvpl
+pkgver=2.17.0
+pkgrel=0
+pkgdesc="Intel Video Processing Library (Intel VPL)"
+url="https://github.com/intel/libvpl"
+arch="x86_64" # only x86_64 supported
+license="MIT"
+makedepends="cmake samurai"
+provides="onevpl=2025.0.0-r0" # backward compatibility
+subpackages="$pkgname-doc $pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/intel/libvpl/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	CXXFLAGS="$CXXFLAGS -flto=auto" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DVPL_INSTALL_ENVDIR=/usr/share/libvpl/env \
+		-DVPL_INSTALL_LICENSEDIR=/usr/share/doc/libvpl \
+		-DVPL_INSTALL_MODFILEDIR=/usr/share/libvpl/modulefiles \
+		-DBUILD_EXAMPLES=OFF \
+		-DINSTALL_EXAMPLES=OFF \
+		-DBUILD_TESTS="$(want_check && echo ON || echo OFF)"
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+dev() {
+	default_dev
+
+	amove usr/share
+}
+
+sha512sums="
+4bf891a575541412b1f07d3ac85550e66026bc513996ad76685cb222eb312c496de8bd2a4715739f377dcd2650e91a998b66ef0383f74741a7d7422ffd7b56fa  libvpl-2.17.0.tar.gz
+"

@@ -1,0 +1,37 @@
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=date
+pkgver=3.0.6
+pkgrel=0
+pkgdesc="Date and time library based on the C++11/14/17 <chrono> header"
+arch="all"
+url="https://howardhinnant.github.io/date/date.html"
+license="MIT"
+makedepends="cmake samurai"
+checkdepends="bash"
+source="https://github.com/HowardHinnant/date/archive/v$pkgver/date-v$pkgver.tar.gz"
+subpackages="$pkgname-dev"
+options="!check" # Several tests fail - see also https://github.com/HowardHinnant/date/issues/334
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=true \
+		-DBUILD_TZ_LIB=true \
+		-DUSE_SYSTEM_TZ_DB=true \
+		-DENABLE_DATE_TESTING=true \
+		-Wno-dev
+	cmake --build build
+}
+
+check() {
+	cmake --build build --target testit
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --build build --target install
+}
+sha512sums="
+c57728e85ebb39247bad18a5311e5e750ec3a18133ea95627c2cb326d57657e03926fd34c810fe881892d7ceaf5676a314d8302cba4db3e88777af5a71600262  date-v3.0.6.tar.gz
+"

@@ -1,0 +1,114 @@
+# Maintainer: Paul Bredbury <brebs@sent.com>
+pkgname=swi-prolog
+pkgver=11.1.0
+pkgrel=0
+pkgdesc="Versatile implementation of the Prolog programming language"
+url="https://www.swi-prolog.org"
+arch="all"
+license="BSD-2-Clause AND LGPL-3.0-or-later"
+# Need to package JavaHamcrest in order to enable JPL
+subpackages="$pkgname-doc $pkgname-pyc"
+makedepends="
+	cmake
+	gmp-dev
+	libarchive-dev
+	libedit-dev
+	ncurses-dev
+	openssl-dev
+	ossp-uuid-dev
+	pcre2-dev
+	readline-dev
+	samurai
+	unixodbc-dev
+	utf8proc-dev
+	yaml-dev
+	zlib-dev
+	"
+# The Berkeley DB test works on all but x86, which segfaults
+# https://github.com/SWI-Prolog/issues/issues/103#issuecomment-968091401
+[ ! "$CARCH" = "x86" ] && makedepends="$makedepends db-dev"
+
+_cmake_opts=""
+case "$CARCH" in
+	x86|armhf|armv7)
+		# xpce does not compile on 32-bit
+		_cmake_opts="-DSWIPL_PACKAGES_GUI=OFF"
+		;;
+	*)
+		subpackages="$subpackages $pkgname-xpce $pkgname-xpce-doc:xpce_doc:noarch"
+		# Need dash-binsh for the "the_title_of_a_program_goes_with_it" test
+		# Need a sans font such as font-dejavu for "default_envelope_covers_emoji" test
+		# Need grep for the "grep_hit_list" test
+		makedepends="$makedepends cairo-dev dash-binsh font-dejavu grep pango-dev sdl3-dev sdl3_image-dev"
+		;;
+esac
+
+checkdepends="python3"
+source="https://www.swi-prolog.org/download/devel/src/swipl-$pkgver.tar.gz
+atom-gc.patch
+musl-stack.patch
+nlp-unaccent.patch
+sdl-altivec.patch
+test-hierarchy-chart.patch
+"
+builddir="$srcdir/swipl-$pkgver"
+
+build() {
+	# pgo broken with gcc12 profiles
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		$_cmake_opts
+	ninja -C build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" ninja -C build install
+}
+
+doc() {
+	default_doc
+	mkdir -p "$subpkgdir"/usr/share/swi-prolog
+	mv "$pkgdir"/usr/lib/swipl/doc "$subpkgdir"/usr/share/swi-prolog
+}
+
+xpce() {
+	depends="$pkgname"
+	pkgdesc="X support for $pkgname"
+	mkdir -p "$subpkgdir"/usr/bin "$subpkgdir/usr/lib/swipl/lib/$(uname -m)-linux"
+	mv "$pkgdir"/usr/bin/swipl-win "$subpkgdir"/usr/bin
+	mv "$pkgdir"/usr/lib/swipl/xpce "$subpkgdir"/usr/lib/swipl
+	# pl2xpce.so pulls in graphics and Xorg libraries
+	mv "$pkgdir/usr/lib/swipl/lib/$(uname -m)-linux"/pl2xpce.so "$subpkgdir/usr/lib/swipl/lib/$(uname -m)-linux"
+
+	# Move doc files
+	mkdir -p "$subpkgdir"-doc/usr/lib/swipl/xpce
+	mv "$subpkgdir"/usr/lib/swipl/xpce/appl-help "$subpkgdir"-doc/usr/lib/swipl/xpce
+	mv "$subpkgdir"/usr/lib/swipl/xpce/man "$subpkgdir"-doc/usr/lib/swipl/xpce
+}
+
+xpce_doc() {
+	pkgdesc="X support for $pkgname (doc files)"
+}
+
+pyc() {
+	pkgdesc="Precompiled Python bytecode for ${subpkgname%-pyc}"
+	install_if="${subpkgname%-pyc}=$pkgver-r$pkgrel pyc"
+
+	cd "$pkgdir" || return 0
+	local IFS=$'\n'
+	amove $(find usr/lib -type d -name __pycache__)
+}
+
+sha512sums="
+66d2b5edc2da430453745d0f35e6605d2d5d74f1b8151f1aba78c21072453e9da3c5726ff4e47e383701bb44c4f24ce3513d6a6a52ebc4554151c22c682434f8  swipl-11.1.0.tar.gz
+4d9c53aa3274de2fc842e3f66d775d95152623f666dba7b51b21fda98ca4d71a99f77657ed7c2848378bc948167159f575f8c9e087ed0c41fa12c35719948a5e  atom-gc.patch
+b0c39460866ae9f6389631d633661c66a449514a29ee4e182bcbed814f98cd2189fc23638404513e585a40a2fa90071da56c185649c5eaa5f76c24840699d794  musl-stack.patch
+cebdb927b7d8d2dbef26cc7b89ac30620acf4da753a0102a70e2ee8f7cfa8540800b43918e090c9180d7c92e2076caebdad24602ee96e71772accdd2b2a0a7dd  nlp-unaccent.patch
+e9206d7a15bf1951962e525400d35060540cf6a4f76152c9ea7f663034d42390926e514e22d122217ccd0743d523406f42204dd8918667a822b92b3dd50e2fb3  sdl-altivec.patch
+82628eab9f3fd970a5694e46a634442110ef8e579b339c383fe21c2488a14a4e84c10c06e9983d707670b18475d2fd43220fd2ff74271c749af63d7de44c2503  test-hierarchy-chart.patch
+"

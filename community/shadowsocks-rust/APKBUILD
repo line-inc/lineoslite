@@ -1,0 +1,131 @@
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=shadowsocks-rust
+pkgver=1.25.0
+pkgrel=0
+pkgdesc="Rust port of shadowsocks"
+url="https://github.com/shadowsocks/shadowsocks-rust"
+arch="all"
+license="MIT"
+makedepends="
+	cargo
+	cargo-auditable
+	mimalloc2-dev
+	openssl-dev
+	"
+subpackages="
+	$pkgname-sslocal
+	$pkgname-ssmanager
+	$pkgname-ssserver
+	$pkgname-ssservice
+	$pkgname-ssurl
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/shadowsocks/shadowsocks-rust/archive/refs/tags/v$pkgver.tar.gz"
+options="net" # fetch rust crates
+
+prepare() {
+	default_prepare
+
+	# Build against system-provided libs
+	mkdir -p .cargo
+	cat >> .cargo/config.toml <<-EOF
+		[target.$CHOST]
+		mimalloc = { rustc-link-lib = ["mimalloc"] }
+	EOF
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	local features="
+		aead-cipher
+		aead-cipher-2022
+		local-dns
+		local-http-native-tls
+		local-redir
+		local-socks4
+		local-tunnel
+		logging
+		manager
+		mimalloc
+		multi-threaded
+		server
+		service
+		utility
+		"
+	case "$CARCH" in
+	ppc64le|s390x|riscv64|loongarch64)
+		;;
+	*)
+		# ioctl-sys
+		features="$features local-tun"
+		;;
+	esac
+	features="$(echo $features | tr -s " " ",")"
+
+	msg2 "Building with features: $features"
+	cargo auditable build --release \
+		--frozen \
+		--bins \
+		--no-default-features \
+		--features="$features"
+}
+
+check() {
+	# TODO: look into running proper tests
+	# cargo test --frozen
+
+	msg2 "Available ciphers for ssserver in this build:"
+	./target/release/ssserver -m 2>&1 | grep "possible values"
+}
+
+package() {
+	depends="
+		$pkgname-sslocal=$pkgver-r$pkgrel
+		$pkgname-ssmanager=$pkgver-r$pkgrel
+		$pkgname-ssserver=$pkgver-r$pkgrel
+		$pkgname-ssservice=$pkgver-r$pkgrel
+		$pkgname-ssurl=$pkgver-r$pkgrel
+		"
+	cd target/release
+	install -Dm755 -t "$pkgdir"/usr/bin/ \
+		sslocal \
+		ssmanager \
+		ssserver \
+		ssservice \
+		ssurl
+}
+
+sslocal() {
+	pkgdesc="$pkgdesc (sslocal binary)"
+
+	amove usr/bin/sslocal
+}
+
+ssmanager() {
+	pkgdesc="$pkgdesc (ssmanager binary)"
+
+	amove usr/bin/ssmanager
+}
+
+ssserver() {
+	pkgdesc="$pkgdesc (ssserver binary)"
+
+	amove usr/bin/ssserver
+}
+
+ssservice() {
+	pkgdesc="$pkgdesc (ssservice binary)"
+
+	amove usr/bin/ssservice
+}
+
+ssurl() {
+	pkgdesc="$pkgdesc (ssurl binary)"
+
+	amove usr/bin/ssurl
+}
+
+sha512sums="
+40676bd771c876efdfb90df559c160a6b5fa7f2b6d2ca69ac8bbdee3111733172cc41f79c48d13d0ebcce9416e30a6986d70cb00da633261371cfb154fa0f78a  shadowsocks-rust-1.25.0.tar.gz
+"

@@ -1,0 +1,72 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=czkawka
+pkgver=12.0.2
+pkgrel=0
+pkgdesc="Multi functional app to find duplicates, empty folders, similar images etc. (CLI)"
+url="https://github.com/qarmin/czkawka"
+arch="all"
+license="MIT"
+makedepends="
+	alsa-lib-dev
+	bzip2-dev
+	cargo
+	cargo-auditable
+	gtk4.0-dev
+	"
+checkdepends="xvfb-run"
+subpackages="$pkgname-gui $pkgname-doc"
+source="https://github.com/qarmin/czkawka/archive/$pkgver/czkawka-$pkgver.tar.gz
+	rustix-1.1.6.patch"
+options="net" # fetch dependencies
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	# only build the packaged crates, skip the slint based krokiet and cedinia
+	cargo auditable build --frozen --release \
+		--package czkawka_cli \
+		--package czkawka_gui
+}
+
+check() {
+	# Tests must be run inside an X11 or Wayland session.
+	xvfb-run cargo test --frozen \
+		--package czkawka_core \
+		--package czkawka_cli \
+		--package czkawka_gui
+}
+
+package() {
+	install -D -m 755 target/release/czkawka_cli "$pkgdir"/usr/bin/czkawka
+	ln -s czkawka "$pkgdir"/usr/bin/czkawka_cli
+
+	install -D -m 644 czkawka_core/LICENSE_MIT -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+gui() {
+	pkgdesc="${pkgdesc/CLI/GUI}"
+	license="$license AND CC-BY-4.0"
+
+	cd "$builddir"
+
+	install -D -m 755 ./target/release/czkawka_gui -t "$subpkgdir"/usr/bin/
+
+	install -D -m 644 ./data/icons/com.github.qarmin.czkawka.svg \
+		-t "$subpkgdir"/usr/share/icons/hicolor/scalable/apps/
+
+	install -D -m 644 ./data/com.github.qarmin.czkawka.desktop \
+		-t "$subpkgdir"/usr/share/applications/
+
+	install -D -m 644 ./data/com.github.qarmin.czkawka.metainfo.xml \
+		-t "$subpkgdir"/usr/share/metainfo/
+}
+
+sha512sums="
+9612a5813bef49894689067bcf9da84b0c682ba0c6bf8160c3594d0d61fbac8f3b4e5480bcbcabcd54185b87d798400625966f6440b403f5bcbcaf8db51af838  czkawka-12.0.2.tar.gz
+68176d319235bd521cb11f62fd593a7147603c52361f92149b5705e644f8c8e703f6f60dfd032b855bfd96448764333553fe2db00680ecadca947e99f1cd97ec  rustix-1.1.6.patch
+"

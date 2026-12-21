@@ -1,0 +1,63 @@
+# Contributor: WrenIX <dev.alpine@wrenix.eu>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=planify
+pkgver=4.21.2
+pkgrel=0
+pkgdesc="Task manager with Todoist, Nextcloud & CalDAV support designed for GNOME"
+url="https://useplanify.com/"
+# riscv64: too slow to build
+arch="all !riscv64"
+license="GPL-3.0-or-later"
+makedepends="
+	desktop-file-utils
+	evolution-data-server-dev
+	gnome-online-accounts-dev
+	gtk4.0-dev
+	gtksourceview5-dev
+	gxml-dev
+	json-glib-dev
+	libadwaita-dev
+	libgee-dev
+	libical-dev
+	libportal-dev
+	libsecret-dev
+	libsoup3-dev
+	libspelling-dev
+	meson
+	sqlite-dev
+	vala
+	webkit2gtk-6.0-dev
+	"
+subpackages="$pkgname-dev $pkgname-lang"
+_chrono_ver="1.0.0"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/alainm23/planify/archive/refs/tags/v$pkgver.tar.gz
+	chrono.tar.gz::https://github.com/alainm23/chrono/archive/refs/tags/$_chrono_ver.tar.gz
+	"
+options="!check" # fail
+
+prepare() {
+	default_prepare
+
+	rm -fR "$builddir"/subprojects/chrono
+	mv "$srcdir"/chrono-$_chrono_ver "$builddir"/subprojects/chrono
+}
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+bb1064ee795fed446ca0637c03d871cff02399e4bd28d03f30fa38d253b4c0e49c5d1b9cd3ddc47cc7894bce8dc324a846e81354a61682a5de89d93fd87e6313  planify-4.21.2.tar.gz
+a1f41d47bee2c1f24a6709aa2f26a0ee5a71e4845033ac232aef7d0b33932ee2905c1ff83cd6f9fb1afae995053edfd7adbbd4d11ed26c54ae85c2e7b6ba6892  chrono.tar.gz
+"

@@ -1,0 +1,44 @@
+# Contributor: Sergei Lukin <sergej.lukin@gmail.com>
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=chicken-bootstrap
+pkgver=6.1.0
+pkgrel=0
+pkgdesc="Chicken version bootstrapped from pre-compiled C sources"
+url="https://call-cc.org/"
+arch="all"
+license="BSD-3-Clause"
+depends="gcc libc-dev"
+source="https://code.call-cc.org/releases/$pkgver/chicken-$pkgver.tar.gz"
+options="!check" # we run those on community/chicken
+builddir="$srcdir/chicken-$pkgver"
+
+# CHICKEN itself is written in CHICKEN. In order to bootstrap the compiler
+# upstream provides release tarballs which include pre-compiled C files.
+# However, occasionally we need to backport patches from upstream that
+# modify the original Scheme (case in point CVE-2022-45145). In this
+# case, we need to be able to compile CHICKEN from scratch without
+# relying on the pre-compiled C files. For this reason, we package
+# chicken-bootstrap (compiled from the pre-compiled C files) and chicken
+# (which is potentially patched and is compiled from the Scheme sources).
+
+build() {
+	./configure \
+		--platform linux \
+		--prefix /usr \
+		--program-suffix -bootstrap
+	make
+}
+
+package() {
+	# chicken does not support parallel installs.
+	make -j1 DESTDIR="$pkgdir" install
+
+	# Remove files that we don't need in a bootstrap package.
+	rm -r "$pkgdir"/usr/share/$pkgname \
+		"$pkgdir"/usr/share/man
+}
+
+sha512sums="
+0ae57c9480213b5be1110a02f8e32b642b30e8c8b9dc055182cba4bb239e17218aad615448d25fb2b5462883b005b015f4b6cb21dc6d91aef256c6b1fb270a71  chicken-6.1.0.tar.gz
+"

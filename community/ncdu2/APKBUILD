@@ -1,0 +1,40 @@
+# Contributor: Michał Polański <michal@polanski.me>
+maintainer="lauren n. liberda <lauren@selfisekai.rocks>"
+pkgname=ncdu2
+pkgver=2.9.6
+pkgrel=0
+pkgdesc="Disk usage analyzer with an ncurses interface"
+url="https://dev.yorhel.nl/ncdu"
+license="MIT"
+arch="x86_64 aarch64" # Limited by zig aport
+makedepends="chrpath zig ncurses-dev zstd-dev"
+subpackages="$pkgname-doc"
+source="ncsu-$pkgver.tar.gz::https://codeberg.org/selfisekai/ncsu/archive/v$pkgver.tar.gz"
+builddir="$srcdir/ncsu"
+replaces=ncdu
+
+# We may want other than "baseline" for other targets, when enabled by zig
+case "$CARCH" in
+	aarch64|x86_64) _cputarget=baseline ;;
+esac
+
+build() {
+	zig build -Doptimize=ReleaseSafe -Dpie=true ${_cputarget:+-Dcpu="$_cputarget"}
+}
+
+check() {
+	zig build test
+}
+
+package() {
+	install -Dm755 zig-out/bin/ncdu "$pkgdir"/usr/bin/ncdu
+	chrpath -d "$pkgdir"/usr/bin/ncdu
+
+	make install-doc PREFIX="$pkgdir/usr"
+
+	install -Dm644 LICENSES/MIT.txt "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+3640d45e44622ebe54e77d50a75600037e12f5ba0d1efe320bb311ecf0d9631ed89b0b55dae08581243035fd326ef28d996d383df53248a970a919950991884f  ncsu-2.9.6.tar.gz
+"

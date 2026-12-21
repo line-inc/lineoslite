@@ -1,0 +1,65 @@
+# Contributor: Dennis Krupenik <dennis@krupenik.com>
+# Maintainer: Simon Zeni <simon@bl4ckb0ne.ca>
+pkgname=spirv-llvm-translator
+_pkgname=SPIRV-LLVM-Translator
+pkgver=23.1.1
+pkgrel=0
+pkgdesc="Library for bi-directional translation between SPIR-V and LLVM IR"
+url="https://github.com/KhronosGroup/SPIRV-LLVM-Translator"
+arch="all"
+license="NCSA"
+_llvmver=${pkgver%%.*}
+depends_dev="
+	$pkgname=$pkgver-r$pkgrel
+	llvm$_llvmver-dev
+	spirv-tools-dev
+	"
+makedepends="
+	$depends_dev
+	clang$_llvmver
+	cmake
+	libxml2-dev
+	llvm$_llvmver-static
+	llvm$_llvmver-gtest
+	samurai
+	"
+checkdepends="llvm$_llvmver-test-utils"
+subpackages="$pkgname-dev $pkgname-libs"
+source="https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/v$pkgver/$_pkgname-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+options="!check" # invalid files passed to lit?
+
+case "$CARCH" in
+x86_64) ;;
+# Failing tests
+*) options="!check";;
+esac
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		cmake_crossopts="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	CC=clang \
+	CXX=clang++ \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DBUILD_SHARED_LIBS=True \
+		-DLLVM_SPIRV_INCLUDE_TESTS=1 \
+		-DLLVM_EXTERNAL_LIT=/usr/lib/llvm$_llvmver/bin/lit \
+		-DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=/usr/include/spirv \
+		$cmake_crossopts
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+fe2de5bfaffa95d20b81a15a11e6fdf6f7f190eebb4d6991cc36cd4670235d427e764437adbb5e572e5522cdfe8f0281a38e2fa088d9cadfc01f92cc844bba69  SPIRV-LLVM-Translator-23.1.1.tar.gz
+"

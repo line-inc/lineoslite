@@ -1,0 +1,29 @@
+# Contributor: TBK <alpine@jjtc.eu>
+# Maintainer: TBK <alpine@jjtc.eu>
+pkgname=ijq
+pkgver=1.4.2
+pkgrel=0
+pkgdesc="Interactive jq tool"
+url="https://codeberg.org/gpanders/ijq"
+license="GPL-3.0-or-later"
+arch="all"
+options="!check" # no test suite
+depends="jq"
+makedepends="go scdoc"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://codeberg.org/gpanders/ijq/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname"
+
+export GOFLAGS="$GOFLAGS -buildvcs=false"
+
+build() {
+	make
+}
+
+package() {
+	make PREFIX=/usr DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+1ce16f8ab51651f4f165c50bed1edc72dced7733d8d4d4b7356fb94f776535df96bef109a6a4d5e19e419dc947a2b1dd21336bdc5d267267ff020c5ed4a54702  ijq-1.4.2.tar.gz
+"

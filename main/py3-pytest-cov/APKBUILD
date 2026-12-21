@@ -1,0 +1,38 @@
+# Contributor: TBK <alpine@jjtc.eu>
+# Maintainer: TBK <alpine@jjtc.eu>
+pkgname=py3-pytest-cov
+pkgver=7.1.0
+pkgrel=0
+pkgdesc="Pytest plugin for measuring coverage"
+options="!check" # Requires unpackaged 'fields' module
+url="https://github.com/pytest-dev/pytest-cov"
+arch="noarch"
+license="MIT"
+replaces="pytest-cov" # for backwards compatibility
+provides="pytest-cov=$pkgver-r$pkgrel" # for backwards compatibility
+depends="py3-pytest py3-coverage"
+makedepends="py3-gpep517 py3-hatchling py3-hatch-fancy-pypi-readme"
+#py3-pytest-xdist introduces a circular dependency
+#checkdepends="py3-virtualenv py3-pytest-xdist"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/pytest-dev/pytest-cov/archive/v$pkgver.tar.gz"
+builddir="$srcdir/pytest-cov-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+fa9f4ed94f9578de9266efe63a0e2594408491829e6bda386f4406ceed0de23d15faec3f9bd958664b976a7cd411c3458a2a912f676a274acc61850c604e0e9c  py3-pytest-cov-7.1.0.tar.gz
+"

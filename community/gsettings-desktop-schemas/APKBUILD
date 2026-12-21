@@ -1,0 +1,30 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=gsettings-desktop-schemas
+pkgver=51.0
+pkgrel=0
+pkgdesc="A collection of GSettings schemas"
+url="https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas"
+arch="noarch"
+license="LGPL-2.0-or-later"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends="glib-dev gobject-introspection-dev meson"
+subpackages="$pkgname-dev $pkgname-lang"
+source="https://download.gnome.org/sources/gsettings-desktop-schemas/${pkgver%.*}/gsettings-desktop-schemas-$pkgver.tar.xz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+2932a8fac7a1be05e94f2327e28e489a8336d909cd3e915ddd2681c5fa813eb51d0cb9ce77b4ec6ff33a5ed32b50432b3b9306c561fdb64f822ff07b1dbb8afd  gsettings-desktop-schemas-51.0.tar.xz
+"

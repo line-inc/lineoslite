@@ -1,0 +1,50 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=zmap
+pkgver=4.4.0
+pkgrel=0
+pkgdesc="High performance internet scanner"
+url="https://www.zmap.io/"
+arch="all"
+license="Apache-2.0"
+makedepends="
+	byacc
+	cmake
+	flex
+	gengetopt
+	gmp-dev
+	json-c-dev
+	judy-dev
+	libpcap-dev
+	libunistring-dev
+	linux-headers
+	samurai
+	"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/zmap/zmap/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	CFLAGS="$CFLAGS -flto=auto" \
+	cmake -B . -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=MinSizeRel
+	cmake --build .
+}
+
+check() {
+	cd test
+	./test_big_group.sh
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install .
+
+	install -Dm644 AUTHORS CHANGELOG.md INSTALL.md README.md \
+		-t "$pkgdir"/usr/share/doc/$pkgname/
+	cp -a examples "$pkgdir"/usr/share/doc/$pkgname/
+}
+
+sha512sums="
+daff8819cd64ee591d8301c8945083a072f4f781ac4f692c44c870860b60cacd2b47360ad536ca80afb5ac5053a72f19f84084aaa8e3fbee9d6d1110a45236b3  zmap-4.4.0.tar.gz
+"

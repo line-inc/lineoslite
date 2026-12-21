@@ -1,0 +1,100 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+maintainer="Leon White <badfunkstripe@gmail.com>"
+pkgname=lemmy
+pkgver=0.19.20
+# this needs to be synced with lemmy-ui
+_translations_commit=95f0bd4339c761164743f9e269dbaff6cdb7e009
+pkgrel=0
+pkgdesc="Link aggregator and forum for the Fediverse - Backend server"
+url="https://join-lemmy.org/"
+# armhf, armv7: OOM during build
+arch="all !armhf !armv7"
+license="AGPL-3.0-only"
+_llvmver=23 # keep in sync with main/rust
+makedepends="
+	cargo
+	cargo-auditable
+	clang$_llvmver-libclang
+	cmake
+	libpq-dev
+	openssl-dev
+	rust-bindgen
+	samurai
+	"
+install="$pkgname.pre-install $pkgname-localdb.post-install"
+pkgusers="lemmy"
+pkggroups="lemmy"
+subpackages="$pkgname-openrc $pkgname-localdb::noarch"
+source="https://github.com/LemmyNet/lemmy/archive/$pkgver/lemmy-$pkgver.tar.gz
+	https://github.com/LemmyNet/lemmy-translations/archive/$_translations_commit/lemmy-translations-$pkgver.tar.gz
+	diesel-dsl-max.patch
+	fix-db-init-script.patch
+	lemmy.initd
+	"
+# html2md required by lemmy_apub fails to build with panic=abort
+export CARGO_PROFILE_RELEASE_PANIC="unwind"
+
+prepare() {
+	default_prepare
+
+	rmdir -v crates/utils/translations
+	ln -sv "$srcdir/lemmy-translations-$_translations_commit" \
+		crates/utils/translations
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	# tests run from each crate's directory, so use an absolute config path
+	export LEMMY_CONFIG_LOCATION="$builddir/config/config.hjson"
+	export LEMMY_TEST_FAST_FEDERATION=1
+
+	# test_nodeinfo_mastodon_social which requires network access
+	# skipped tests require a PostgreSQL database,
+	cargo test --frozen --workspace --no-fail-fast \
+		--exclude lemmy_db_views \
+		--exclude lemmy_db_views_actor -- \
+		--skip aggregates:: \
+		--skip claims::tests::test_should_not_validate_user_token_after_password_change \
+		--skip collections:: \
+		--skip http::community:: \
+		--skip impls:: \
+		--skip objects:: \
+		--skip registration_applications::tests::test_application_approval \
+		--skip request::tests::test_link_metadata \
+		--skip session_middleware::tests::test_session_auth \
+		--skip test_nodeinfo_mastodon_social \
+		--skip test::test_send_manager \
+		--skip user_settings_backup:: \
+		--skip utils::tests::test_proxy_image_link \
+		--skip worker::test::
+}
+
+package() {
+	install -Dm755 target/release/lemmy_server -t "$pkgdir"/usr/bin
+	install -Dm640 -g lemmy config/defaults.hjson \
+		"$pkgdir"/etc/lemmy/lemmy.hjson
+
+	install -Dm755 scripts/db-init.sh -t "$pkgdir"/usr/lib/$pkgname
+	install -Dm755 "$srcdir"/lemmy.initd "$pkgdir"/etc/init.d/lemmy
+}
+
+localdb() {
+	pkgdesc="Use $pkgname with a local PostgreSQL server"
+	install_if="$pkgname=$pkgver-r$pkgrel postgresql"
+	depends="$pkgname=$pkgver-r$pkgrel postgresql-contrib"
+
+	amove usr/lib/$pkgname/db-init.sh
+}
+
+sha512sums="
+722d743692a1c8aaf2e19810404e1e29424915fa58a8f6dacb4cc1fb1a0ab40f9fe734e9b97909d07566ddd98c1660b254fbf494491612519aea9b3bf31f5670  lemmy-0.19.20.tar.gz
+4ab5194339e6ae833b29960c391414babdd10ab279c0b8b5af1bcf7de1a4f0673bd9be91990abd90668989194b8d0efb04e414430fd4b3e79cbeb7b242928c8a  lemmy-translations-0.19.20.tar.gz
+3e5838d3bb26bdc246bdc8e79349eebd0fbf715a14b31108442a1ceba79e62dd94d1fcdc3122de656b40e2058071e992555eb3d115e12b0ca4a12a1bff7efcc9  diesel-dsl-max.patch
+fcfb3881abf8ee671bb55e47c71fef8ef1328a04b3278fd9602478260b0de0bdb55b27c1f6127e9729a65e3fc05cbcd245bd1f98b93ea307755ff748a68d770d  fix-db-init-script.patch
+7b4cf4242950f48914fbbb49de932a10f793ae3bb14ac3d2b2430edef1cd76cfc6d0228c3041fb09313b00547068fddbd36ed9e74edc330924a6f55732698bf2  lemmy.initd
+"

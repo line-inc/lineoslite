@@ -1,0 +1,57 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=terminator
+pkgver=2.1.6
+pkgrel=0
+pkgdesc="Terminal emulator that supports tabs and grids"
+url="https://github.com/gnome-terminator/terminator"
+arch="noarch"
+license="GPL-2.0-only"
+depends="
+	dbus-glib
+	gettext
+	gsettings-desktop-schemas
+	intltool
+	keybinder3
+	py3-cairo
+	py3-configobj
+	py3-dbus
+	py3-gobject3
+	py3-psutil
+	python3
+	vte3
+	xdg-utils
+	"
+makedepends="
+	py3-gpep517
+	py3-pytest-runner
+	py3-setuptools
+	python3-dev
+	"
+checkdepends="py3-pytest libnotify xvfb-run"
+subpackages="$pkgname-doc $pkgname-lang $pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/gnome-terminator/terminator/archive/v$pkgver.tar.gz
+	fix-test-prefseditor-keybindings.patch
+	"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	xvfb-run -a python3 -m pytest \
+		--deselect 'tests/test_prefseditor_keybindings.py::test_duplicate_accels_not_possible_to_set'
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+	rm -f "$pkgdir/usr/share/icons/hicolor/icon-theme.cache"
+}
+
+sha512sums="
+1f781b0a9198acfcd18f58d2d28ad60f0916c6c635cd8c4586db426e23664d26535e9c6fd44c31920a406153ad9cd7d546b8a3985ebcdfefbe529168d21003a3  terminator-2.1.6.tar.gz
+833d4a6181fcdc8d3e5632f6260a18570cad05aaa4d61cdc7cfd6a243602c6f93019bca8ce99a055c7657d34b8d2bbbe340e7eab996db90f418eb2eda7c9bfeb  fix-test-prefseditor-keybindings.patch
+"

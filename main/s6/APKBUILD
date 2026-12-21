@@ -1,0 +1,49 @@
+# Maintainer: Laurent Bercot <ska-devel@skarnet.org>
+pkgname=s6
+pkgver=2.15.1.1
+pkgrel=0
+pkgdesc="skarnet.org's small & secure supervision software suite."
+url="https://skarnet.org/software/s6/"
+arch="all"
+license="ISC"
+makedepends="skalibs-dev
+	execline-dev"
+depends="s6-ipcserver
+	execline"
+options="!check"  # No test suite.
+subpackages="$pkgname-ipcserver $pkgname-static $pkgname-libs $pkgname-dev $pkgname-doc $pkgname-openrc"
+source="https://skarnet.org/software/s6/s6-$pkgver.tar.gz s6.initd"
+install="s6.pre-install s6.pre-upgrade"
+triggers="s6.trigger=/run/service"
+
+_ipcserver_binaries="usr/bin/s6-ipcserver usr/bin/s6-ipcserver-socketbinder usr/bin/s6-ipcserverd usr/bin/s6-applyuidgid"
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--libexecdir="/usr/libexec/$pkgname" \
+		--enable-shared \
+		--disable-allstatic \
+		--with-pkgconfig \
+		--enable-pkgconfig
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -D -m 0755 "$srcdir/s6.initd" "$pkgdir/etc/init.d/s6"
+	install -D -m 0644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+	mkdir -p "$pkgdir/usr/share/doc"
+	cp -a doc "$pkgdir/usr/share/doc/$pkgname"
+}
+
+ipcserver() {
+	depends=""
+	amove $_ipcserver_binaries
+}
+
+sha512sums="
+5649321599b7ed74cf95d747951eeb1178cc5101bb4c43668a7009c0bad4c2a3da877753c2d044ae60d529f09deec4bcfd18dbf56cce6512d0aaf7c0e2bd15b9  s6-2.15.1.1.tar.gz
+a92d17c22dcba87e7a2e0d317d5f038e253af95d1324f4b61d68f4d35f82567a77d8415db126c063c98826dc9a9d23e0ce916ca46491317819f65e0be25bbcc6  s6.initd
+"

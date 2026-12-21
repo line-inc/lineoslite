@@ -1,0 +1,50 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=rapidcheck
+# Ref: https://github.com/NixOS/nixpkgs/blob/nixos-unstable/pkgs/by-name/ra/rapidcheck/package.nix
+_commit=2c3c4365aca21ef4e612768fdc95b1ce8b39a651
+pkgver=0_git20261005
+pkgrel=0
+pkgdesc="QuickCheck-like property-based testing for C++"
+url="https://github.com/emil-e/rapidcheck"
+arch="all"
+license="BSD-2-Clause"
+makedepends="cmake samurai catch2-3"
+subpackages="$pkgname-dev"
+options="!check"
+# Explicit depends_dev since we have no librapidcheck.so symlink in -dev().
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+source="
+	$pkgname-$pkgver-$_commit.tar.gz::https://github.com/emil-e/rapidcheck/archive/$_commit.tar.gz
+	no-ext-catch.patch
+	"
+builddir="$srcdir/$pkgname-$_commit"
+
+# TODO: Upstream doesn't tag releases and doesn't provide an SONAME
+# or a stable ABI for their shared library. Presently, we just ship
+# an unversioned shared library in -dev. Rapidcheck is just a testing
+# library so it's probably not too bad but it's also not ideal either.
+#
+# Could do static linking, but Nix seems to link its test dynamically :(
+#
+# Related: https://github.com/emil-e/rapidcheck/issues/255
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None \
+		-DRC_ENABLE_CATCH=ON \
+		-DRC_ENABLE_GTEST=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+ab109f4ab4d64db9e6b423acb6c5466bcf279ac3a26e0439fb13227776cf38e60048148050a4a820c435865f9ee41872fec8a4a7112c6cee173aaa5b462a43f6  rapidcheck-0_git20261005-2c3c4365aca21ef4e612768fdc95b1ce8b39a651.tar.gz
+c0007c33766d0412f0e98f4e5444c9138d97d028cb2e96e6c338b8a6ec868f25e1e5069fe965eec60f8c5851033c57e3a98a9caf33b66ca44881074cb706d930  no-ext-catch.patch
+"

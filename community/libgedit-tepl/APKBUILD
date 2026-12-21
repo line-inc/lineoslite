@@ -1,0 +1,47 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+# Maintainer: mio <miyopan@e.email>
+maintainer="mio <miyopan@e.email>"
+pkgname=libgedit-tepl
+pkgver=6.15.0
+pkgrel=0
+pkgdesc="Gedit Technology — text editor product line"
+url="https://gitlab.gnome.org/World/gedit/libgedit-tepl"
+arch="all"
+license="LGPL-3.0-or-later"
+depends_dev="
+	glib-dev
+	gtk+3.0-dev
+	libgedit-gtksourceview-dev
+	"
+makedepends="
+	$depends_dev
+	docbook-xsl-nons
+	gobject-introspection-dev
+	gsettings-desktop-schemas-dev
+	gtk-doc
+	libgedit-amtk-dev
+	libgedit-gfls-dev
+	libhandy1-dev
+	meson
+	"
+checkdepends="xvfb-run"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-lang"
+source="https://gitlab.gnome.org/World/gedit/libgedit-tepl/-/archive/$pkgver/libgedit-tepl-$pkgver.tar.gz"
+replaces="tepl"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	xvfb-run -a meson test -v -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+3f8c6cca60b5d4caf8d5367f3e0e1a0352d5d8e063169f733d298f5cd981dafa1dbc549a9f984870f593dc7655ff85f05372df14c7733fa345fbbfc9c8db00f4  libgedit-tepl-6.15.0.tar.gz
+"

@@ -1,0 +1,30 @@
+# Maintainer: Wesley van Tilburg <justwesley@protonmail.com>
+pkgname=minify
+pkgver=2.24.19
+pkgrel=1
+pkgdesc="Minifier CLI for HTML, CSS, JS, JSON, SVG and XML"
+url="https://github.com/tdewolff/minify"
+arch="all"
+options="net"
+license="MIT"
+makedepends="go bash"
+subpackages="$pkgname-bash-completion"
+source="$pkgname-$pkgver.tar.gz::https://github.com/tdewolff/minify/archive/v$pkgver.tar.gz"
+
+build() {
+	mkdir build
+	go build -o build ./cmd/minify
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 ./build/minify -t "$pkgdir"/usr/bin
+	install -Dm644 ./cmd/minify/bash_completion "$pkgdir"/usr/share/bash-completion/completions/minify
+}
+
+sha512sums="
+52548b45d95f53e276af38223ab3271c4d5f23b149e3e61ed70c9ddd7859110f815ee489d25baa74891d39fcdd67a6be06195644cb5ffa3885da4f7a364e5617  minify-2.24.19.tar.gz
+"

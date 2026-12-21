@@ -1,0 +1,12 @@
+#!/sbin/openrc-run
+# Veyon service (classroom) for LineOS Lite - Line Inc. (https://lineinc.ro)
+description="Veyon service: lets the teacher's computer see this computer"
+command=/usr/bin/veyon-service
+command_background=true
+pidfile=/run/veyon.pid
+
+depend() {
+	need net dbus
+	use elogind
+	after elogind xdm lightdm
+}

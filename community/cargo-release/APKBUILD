@@ -1,0 +1,38 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=cargo-release
+pkgver=1.1.7
+pkgrel=0
+pkgdesc="Everything about releasing a rust crate"
+url="https://github.com/crate-ci/cargo-release"
+license="MIT OR Apache-2.0"
+arch="all !armhf !armv7 !x86" # fails to build
+makedepends="
+	cargo
+	cargo-auditable
+	libgit2-dev
+	openssl-dev
+	"
+source="https://github.com/crate-ci/cargo-release/archive/v$pkgver/cargo-release-$pkgver.tar.gz"
+options="net" # fetch dependencies
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release --no-default-features
+}
+
+check() {
+	cargo test --frozen --no-default-features
+}
+
+package() {
+	install -Dm755 target/release/$pkgname -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+68646f790d51ee117f890321e3cb4aaeeb62babfb9b3b9575b34d9a73a35d67d49a5de7e3cf54654f968a12b1d1caa02d2cb84798b472fe2a20a95c1f3cd5127  cargo-release-1.1.7.tar.gz
+"

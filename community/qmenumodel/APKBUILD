@@ -1,0 +1,40 @@
+# Contributor: Luca Weiss <luca@lucaweiss.eu>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=qmenumodel
+pkgver=0.10.1
+pkgrel=0
+pkgdesc="Qt5 renderer for Ayatana Indicators"
+url="https://github.com/AyatanaIndicators/qmenumodel"
+arch="all"
+license="LGPL-3.0-only"
+depends_dev="qt5-qtdeclarative-dev"
+makedepends="$depends_dev cmake cmake-extras samurai"
+checkdepends="dbus-test-runner py3-dbus py3-gobject3"
+subpackages="$pkgname-dev"
+source="https://github.com/AyatanaIndicators/qmenumodel/archive/$pkgver/qmenumodel-$pkgver.tar.gz"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=None \
+		$CMAKE_CROSSOPTS .
+	cmake --build build
+}
+
+check() {
+	cd build
+	ctest
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+d66188b4e310e631aaad71db16ab7fc8d45a31e33990ce8de2057e314069dbae61c1e11eb16ae7682bbbb5d1e0386bc231c49945799add76327b5e2276dd87c5  qmenumodel-0.10.1.tar.gz
+"

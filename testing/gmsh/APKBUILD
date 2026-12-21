@@ -1,0 +1,58 @@
+# Contributor: Aiden Grossman <agrossman154@yahoo.com>
+# Maintainer:
+pkgname=gmsh
+pkgver=4.15.2
+pkgrel=0
+pkgdesc="Automatic 3D finite element mesh generator"
+url="https://gmsh.info/"
+# s390x: opencascade
+# armv7, armhf: segfaults
+# x86: fails tests
+arch="all !x86 !armv7 !armhf !s390x"
+license="GPL-2.0-or-later" # license lists several exceptions
+makedepends="
+	chrpath
+	cmake
+	fltk-dev
+	glu-dev
+	gmp-dev
+	hdf5-dev
+	jpeg-dev
+	mesa-dev
+	opencascade-dev
+	samurai
+	"
+subpackages="$pkgname-dbg $pkgname-doc gmsh-py:py:noarch"
+source="
+	https://gmsh.info/src/gmsh-$pkgver-source.tgz
+	"
+builddir="$srcdir/$pkgname-$pkgver-source"
+
+build() {
+	CFLAGS="$CFLAGS -O2" \
+	CXXFLAGS="$CXXFLAGS -O2" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	# Drop redundant /usr/lib from rpath
+	chrpath -d "$pkgdir"/usr/bin/gmsh
+}
+
+py() {
+	depends="$pkgname=$pkgver-r$pkgrel python3"
+	amove usr/bin/onelab.py
+}
+
+sha512sums="
+9e05267e3d2bae54eeab21b384ab5cc85383e8040ed622ff859485fabd3dc9fc4b5a87d9d58acf3fc5573471d9c3c8e0831df4f44ae196d1a26ecbe9c613753c  gmsh-4.15.2-source.tgz
+"

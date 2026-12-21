@@ -1,0 +1,2 @@
+kernel/drivers/gpu/drm/sysfb/simpledrm.ko*
+kernel/drivers/gpu/drm/tiny/simpledrm.ko*

@@ -1,0 +1,35 @@
+maintainer="Lauri Tirkkonen <lauri@hacktheplanet.fi>"
+pkgname=kubectl-cnpg
+pkgver=1.30.2
+pkgrel=0
+pkgdesc="kubectl plugin for cloudnative-pg"
+url="https://github.com/cloudnative-pg/cloudnative-pg"
+arch="all"
+license="Apache-2.0"
+depends="kubectl"
+makedepends="go"
+source="https://github.com/cloudnative-pg/cloudnative-pg/archive/refs/tags/v$pkgver/cloudnative-pg-$pkgver.tar.gz"
+builddir="$srcdir/cloudnative-pg-$pkgver"
+options="net"
+
+build() {
+	go build -v ./cmd/kubectl-cnpg
+}
+
+check() {
+	# TestPlugin requires a working kube apiserver to test against, either
+	# one that exists or one that is bootstrapped via the test code using
+	# kubebuilder. we don't have a kubebuilder package, so skip TestPlugin
+	# for now.
+	KUBECONFIG=/dev/null go test -v \
+		-skip TestPlugin \
+		./cmd/kubectl-cnpg/... ./internal/cmd/plugin/...
+}
+
+package() {
+	install -Dm755 kubectl-cnpg "$pkgdir"/usr/bin/kubectl-cnpg
+}
+
+sha512sums="
+91f8aaa28e47f3bb428e2a2a6bed62db5f53715df6f9fcecfae3c30aca7a506c7d054b7eecad2af035673eee15b0a434419ee01004250d84baba2abe24dda1ba  cloudnative-pg-1.30.2.tar.gz
+"

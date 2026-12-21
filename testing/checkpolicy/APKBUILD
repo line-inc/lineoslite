@@ -1,0 +1,33 @@
+# Contributor: Tycho Andersen <tycho@docker.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=checkpolicy
+pkgver=3.11
+pkgrel=0
+pkgdesc="SELinux policy checker"
+url="https://selinuxproject.org/"
+arch="all"
+license="GPL-2.0"
+makedepends="
+	bison
+	flex-dev
+	libsepol-dev
+	"
+subpackages="$pkgname-doc"
+source="https://github.com/SELinuxProject/selinux/archive/checkpolicy-$pkgver.tar.gz"
+builddir="$srcdir/selinux-checkpolicy-$pkgver/checkpolicy"
+
+build() {
+	make CFLAGS="$CFLAGS -fcommon"
+}
+
+check() {
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+e425e22cd0e0cc3feb697c18d78ee90f66780810ac81a496fb8682308e7abdc803572862df62cc7c6b3f0b806f16a58445d298b8e9fc4dc95915ea326cb6473b  checkpolicy-3.11.tar.gz
+"

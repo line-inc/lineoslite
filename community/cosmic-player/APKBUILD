@@ -1,0 +1,53 @@
+# Contributor: Clayton Craft <clayton@craftyguy.net>
+# Maintainer: team/cosmic <clayton@craftyguy.net>
+pkgname=cosmic-player
+pkgver=1.12.0
+_upstreamver="${pkgver/_beta/-beta.}"
+_upstreamver="${_upstreamver/_p/.}"
+pkgrel=0
+pkgdesc="Media player for the COSMIC Desktop Environment"
+url="https://github.com/pop-os/cosmic-player"
+# armv7, armhf, x86: DO NOT RE-ENABLE! 32-bit is problematic, often requires carrying patches to fix
+# riscv64: too slow to build
+# ppc64le, s390x: DO NOT RE-ENABLE: rustix fails often on this arch
+arch="aarch64 loongarch64 x86_64"
+license="GPL-3.0-only"
+depends="
+	gst-plugins-good
+"
+makedepends="
+	cargo-auditable
+	clang-libclang
+	glib-dev
+	gst-plugins-base-dev
+	gstreamer-dev
+	just
+	libxkbcommon-dev
+	wayland-dev
+"
+options="net !check"  # fetch dependencies, no tests
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/pop-os/cosmic-player/archive/refs/tags/epoch-$_upstreamver.tar.gz
+"
+builddir="$srcdir/$pkgname-epoch-$_upstreamver"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	just rootdir="$pkgdir" install
+}
+
+sha512sums="
+914458bb6742bd0d8f9540b0eb97ce1c4cc2506696215084b594ba3ab1feb171121462189cca8603a53f78b8557ab5e4976b8ac271d96db8308fab8aada77966  cosmic-player-1.12.0.tar.gz
+"

@@ -1,0 +1,53 @@
+# Contributor: vinymeuh <vinymeuh@gmail.com>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=libgpiod
+pkgver=2.3.2
+pkgrel=0
+pkgdesc="C library and tools for interacting with the linux GPIO character device"
+url="https://git.kernel.org/pub/scm/libs/libgpiod/libgpiod.git/"
+arch="all"
+license="LGPL-2.1-or-later"
+options="!check" # Running test suite needs special setup
+makedepends="
+	catch2-3
+	doxygen
+	glib-dev
+	gobject-introspection-dev
+	help2man
+	kmod-dev
+	libgudev-dev
+	linux-headers
+	meson
+	py3-build
+	py3-pip
+	python3-dev
+	util-linux-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc py3-$pkgname:_py3"
+source="https://git.kernel.org/pub/scm/libs/libgpiod/libgpiod.git/snapshot/libgpiod-$pkgver.tar.gz"
+
+build() {
+	abuild-meson \
+		output . \
+		-Dbindings-python=enabled
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+_py3() {
+	pkgdesc="Python bindings for libgpiod"
+	depends="python3"
+	mkdir -p "$subpkgdir"/usr/lib
+	mv "$pkgdir"/usr/lib/python* "$subpkgdir"/usr/lib/
+}
+
+sha512sums="
+192ac754d0cf108cd2b3266b1bc03b56a2551e6646231c1b443e6eff4bfc8d98a363743cc994b640c215d147a2b1950a87256d656456e3ffef70e4ca851d1993  libgpiod-2.3.2.tar.gz
+"

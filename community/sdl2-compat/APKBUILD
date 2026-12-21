@@ -1,0 +1,42 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=sdl2-compat
+pkgver=2.32.74
+pkgrel=0
+pkgdesc="SDL2 compatibility layer that uses SDL3 behind the scenes"
+url="https://github.com/libsdl-org/sdl2-compat"
+arch="all"
+license="Zlib"
+depends="so:libSDL3.so.0"
+makedepends="
+	cmake
+	samurai
+	sdl3-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+source="https://github.com/libsdl-org/sdl2-compat/releases/download/release-$pkgver/sdl2-compat-$pkgver.tar.gz"
+options="!check" # flaky
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		local crossopts="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None \
+		$crossopts
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+9130719dc57137c22fe9d553fdae0400e6d9ad4fa55592dc942b4d79e3654478c494b932eebcfbe2f89da2f43bf37ea7705dcaea94c9bb5b01c655802cbd3b12  sdl2-compat-2.32.74.tar.gz
+"

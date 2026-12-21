@@ -1,0 +1,56 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+maintainer="Krassy Boykinov <kboykinov@teamcentrixx.com>"
+pkgname=usbmuxd
+pkgver=1.1.1_git20251206
+_commit=3ded00c9985a5108cfc7591a309f9a23d57a8cba
+pkgrel=0
+pkgdesc="Socket Daemon to multiplex connections from iOS"
+url="https://libimobiledevice.org"
+arch="all"
+makedepends="
+	autoconf
+	automake
+	libimobiledevice-dev
+	libimobiledevice-glue-dev
+	libplist-dev
+	libtool
+	libusb-dev
+	"
+license="GPL-2.0-or-later"
+install="$pkgname.post-install"
+subpackages="$pkgname-doc $pkgname-udev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/libimobiledevice/usbmuxd/archive/$_commit.tar.gz
+	001-confiure-no-udev.patch
+	"
+builddir="$srcdir/usbmuxd-$_commit"
+
+prepare() {
+	default_prepare
+	echo "$pkgver" > .tarball-version
+	autoreconf -fi
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--without-systemd
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+2c5bd94ee1cf484507c3582a101d04a32a94b33296632992f99cf4a08bc87c56e71570cd5855fb20d285344cb6e382afa8c2b1aa0be50b693b229fd25069814b  usbmuxd-1.1.1_git20251206.tar.gz
+a8a4ed6877c691a44b53b2c554149c90034cbed8d48e0daf682aa7afbfb8f12cb05e4d99bd05dccc2e814f6001ccf19d61e9bff8c2da5e44ede386ea3565661f  001-confiure-no-udev.patch
+"

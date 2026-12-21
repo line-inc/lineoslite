@@ -1,0 +1,75 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=evolution
+pkgver=3.62.2
+pkgrel=0
+# NOTE: Upgrade together with the whole Evolution suite &
+# only to even-numbered versions (e.g. 1.18.x, 1.20.x)!
+pkgdesc="Evolution mail client"
+url="https://gitlab.gnome.org/GNOME/evolution/-/wikis/home"
+arch="all"
+license="GPL-2.0-or-later"
+depends="highlight gsettings-desktop-schemas"
+depends_dev="evolution=$pkgver-r$pkgrel
+	enchant2-dev
+	gcr-dev
+	itstool
+	libcanberra-dev
+	libgweather4-dev
+	libnotify-dev
+	libxml2-dev
+	openldap-dev
+	"
+makedepends="$depends_dev
+	bison
+	cmake
+	cmark-dev
+	evolution-data-server-dev
+	flex
+	geocode-glib-dev
+	glib-dev
+	gnome-autoar-dev
+	gnome-desktop-dev
+	gperf
+	gsettings-desktop-schemas-dev
+	gspell-dev
+	gtk+3.0-dev
+	gtkspell3-dev
+	intltool
+	libxml2-utils
+	nss-dev
+	samurai
+	webkit2gtk-4.1-dev
+	"
+options="!check" # need to be installed
+subpackages="$pkgname-dev $pkgname-doc $pkgname-lang"
+source="https://download.gnome.org/sources/evolution/${pkgver%.*}/evolution-$pkgver.tar.xz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DSYSCONF_INSTALL_DIR=/etc \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DENABLE_GNOME_DESKTOP=ON \
+		-DSYSCONF_INSTALL_DIR=/etc \
+		-DENABLE_AUTOAR=ON \
+		-DENABLE_YTNEF=OFF \
+		-DENABLE_PST_IMPORT=OFF \
+		-DENABLE_SMIME=ON \
+		-DENABLE_SCHEMAS_COMPILE=OFF
+	cmake --build build
+}
+
+check() {
+	cd build
+	ctest
+
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+03a312430328bf9ae0b888eb5b9697102d09f6a5ee9710da95f479b24746c2c0054d10af78c6fbcd73f8f806c22c83c2ead36dd8b81153db679c9eb3d7ba26ea  evolution-3.62.2.tar.xz
+"

@@ -1,0 +1,38 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=py3-itemloaders
+pkgver=1.5.0
+pkgrel=0
+pkgdesc="Library to populate items using XPath and CSS with a convenient API"
+url="https://github.com/scrapy/itemloaders"
+arch="noarch"
+license="BSD-3-Clause"
+depends="
+	py3-itemadapter
+	py3-jmespath
+	py3-parsel
+	py3-w3lib
+	python3
+	"
+makedepends="py3-gpep517 py3-setuptools py3-wheel py3-hatchling"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/scrapy/itemloaders/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/itemloaders-$pkgver"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+f8b3cec7ac010c93516d66c7dc70faa6c32c7cbf4e528f55be0f8467c519f59677b5a87591a07ebf9dbd0e043b7c8f8a99fac84e781f9c1aae07a49abb87ba8b  py3-itemloaders-1.5.0.tar.gz
+"

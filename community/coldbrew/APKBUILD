@@ -1,0 +1,28 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=coldbrew
+pkgver=1.4.2
+pkgrel=1
+pkgdesc="Brew-style package manager with Alpine Linux aports"
+url="https://gitlab.nura.eco/nura/coldbrew"
+arch="noarch"
+license="GPL-3.0-only"
+depends="bubblewrap"
+makedepends="just"
+source="https://gitlab.nura.eco/nura/coldbrew/-/archive/$pkgver/coldbrew-$pkgver.tar.gz"
+options="!check" # no tests
+subpackages="$pkgname-systemd"
+
+package() {
+	just destdir="$pkgdir" install
+}
+
+systemd() {
+	default_systemd
+	# these components only work with systemd
+	amove usr/bin/cbp
+	amove etc/profile.d/cbp-wrapper-path.sh
+}
+
+sha512sums="
+8aa833ec7c7049efe680dd532bc09d50fa700519deb9489d12ee45bad0e44f79fe89574718877645ffa5d291d2c93aef10aefc9ff573fbde79a988d4f48c3c76  coldbrew-1.4.2.tar.gz
+"

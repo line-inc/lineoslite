@@ -1,0 +1,46 @@
+# Contributor: Maya <hello@unw.re>
+maintainer="Leon White <badfunkstripe@gmail.com>"
+pkgname=cm256cc
+pkgver=1.1.2
+pkgrel=0
+pkgdesc="Fast GF(256) Cauchy MDS Block Erasure Codec library in C++"
+url="https://github.com/f4exb/cm256cc"
+license="GPL-3.0-only AND MIT AND BSD-3-Clause"
+# requires ssse3/neon and does not build anything otherwise
+arch="aarch64 x86_64"
+makedepends="
+	cmake
+	samurai
+	"
+subpackages="$pkgname-dev"
+checkdepends="xvfb-run"
+source="$pkgname-$pkgver.tar.gz::https://github.com/f4exb/cm256cc/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	CFLAGS="$CFLAGS -flto=auto" \
+	CXXFLAGS="$CXXFLAGS -flto=auto" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DENABLE_DISTRIBUTION=ON \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TOOLS="$(want_check && echo ON || echo OFF)"
+	cmake --build build
+}
+
+check() {
+	./build/cm256_test
+	./build/cm256_rx
+	./build/cm256_tx
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	# these are just unit tests
+	# shellcheck disable=2115
+	rm -rfv "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+a19ce1cded2a88135173f8bbe18fd2ae41a950987747a16cee3d136bfc0a22f2c40fc354b3c60fc0daf1bace0c452d5a8750708740e8da57dbadc5f476265c0b  cm256cc-1.1.2.tar.gz
+"

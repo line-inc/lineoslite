@@ -1,0 +1,15 @@
+/* LineOS Lite - Copyright (c) Line Inc. https://lineinc.ro
+ *
+ * Blueman turns Bluetooth on or off at every login (it restores the last
+ * state). Its own rule allows that only for the wheel group, so every other
+ * account (students of the Education Edition, standard users) got an
+ * administrator password prompt right after logging in.
+ * Let the person sitting at the computer switch Bluetooth on or off; the
+ * other Blueman actions (network setup, DHCP, dial-up) stay for admins.
+ */
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.blueman.rfkill.setstate" &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

@@ -1,0 +1,45 @@
+# Contributor: Hoang Nguyen <folliekazetani@protonmail.com>
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=ticker
+pkgver=5.3.0
+pkgrel=1
+pkgdesc="Terminal stock watcher and stock position tracker"
+url="https://github.com/achannarasappa/ticker"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="go"
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/achannarasappa/ticker/archive/refs/tags/v$pkgver.tar.gz"
+options="net" # download Go modules
+
+build() {
+	go build -v -ldflags "-X github.com/achannarasappa/ticker/v${pkgver%%.*}/cmd.Version=v$pkgver"
+
+	for shell in bash zsh fish; do
+		./ticker completion $shell > ticker.$shell
+	done
+}
+
+check() {
+	# yahoo quote tests fail because failing connection to guce.yahoo.com
+	go test -skip TestQuote ./...
+}
+
+package() {
+	install -Dm755 ticker -t "$pkgdir"/usr/bin/
+
+	install -Dm644 ticker.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/ticker
+	install -Dm644 ticker.fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/ticker.fish
+	install -Dm644 ticker.zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_ticker
+}
+
+sha512sums="
+833166cdb681152a2b1fd3244814ecd51fc1da74633b3822b7c938d8eea952c9a02d6574b70879aa50a310108915a78006010749cc8d86c67f6d0852695f05c9  ticker-5.3.0.tar.gz
+"

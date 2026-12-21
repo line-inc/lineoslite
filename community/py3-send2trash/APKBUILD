@@ -1,0 +1,33 @@
+# Contributor: Justin Berthault <justin.berthault@zaclys.net>
+# Maintainer: Will Sinatra <wpsinatra@gmail.com>
+pkgname=py3-send2trash
+pkgver=2.2.0
+pkgrel=0
+pkgdesc="Send file to trash natively"
+url="https://github.com/arsenetar/send2trash"
+arch="noarch"
+license="BSD-3-Clause"
+makedepends="py3-setuptools py3-gpep517 py3-installer py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/arsenetar/send2trash/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/"send2trash-$pkgver
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	pytest tests
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/send2trash*.whl
+}
+
+sha512sums="
+a605cd8c532e9d7ddf3222270969172644824597c122b67db62e21cba386a923ef828b7fa30b4865f0632d1c6e4cce01bc473cd9441f83c5ff436be0dc7859e7  py3-send2trash-2.2.0.tar.gz
+"

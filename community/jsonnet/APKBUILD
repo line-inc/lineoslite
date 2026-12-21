@@ -1,0 +1,52 @@
+# Contributor: TBK <alpine@jjtc.eu>
+# Maintainer: TBK <alpine@jjtc.eu>
+pkgname=jsonnet
+pkgver=0.22.0
+pkgrel=0
+pkgdesc="The data templating language"
+url="https://jsonnet.org/"
+arch="all"
+license="Apache-2.0"
+makedepends="cmake gtest-dev nlohmann-json samurai"
+checkdepends="bash python3"
+subpackages="$pkgname-libs $pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/google/jsonnet/archive/v$pkgver.tar.gz"
+
+# regression_test is known to fail on non-x86_64 platform.
+# Ref: https://github.com/google/jsonnet/pull/1314
+case "$CARCH" in
+	x86_64) ;;
+	*) options="$options !check" ;;
+esac
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+
+	# TODO: don't set USE_SYSTEM_RAPIDYAML for now, since we package an outdated version of rapidyaml library
+	# while upstream doesn't support rapidyaml 0.11.0+ yet.
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_STATIC_LIBS=OFF \
+		-DBUILD_SHARED_BINARIES=ON \
+		-DUSE_SYSTEM_GTEST=ON \
+		-DUSE_SYSTEM_JSON=ON \
+		$CMAKE_CROSSOPTS
+	cmake --build build
+}
+
+check() {
+	cd build
+	ctest
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+5f076f741b131bc920d316d2857e58fa9797e8d010104660a07db066cbb1c459c7fcc29f2c5f3e5165ff41c2cc1b57a253dfc4d94bd0127500f00d34ea4d5577  jsonnet-0.22.0.tar.gz
+"

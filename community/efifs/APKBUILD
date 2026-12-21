@@ -1,0 +1,69 @@
+maintainer="Ariadne Conill <ariadne@ariadne.space>"
+pkgname=efifs
+pkgver=1.13
+pkgrel=0
+pkgdesc="free UEFI filesystem drivers"
+url="https://efi.akeo.ie"
+arch="x86_64 aarch64 loongarch64"
+license="GPL-3.0-or-later"
+makedepends="bash nasm util-linux-dev python3 tar"
+
+# Git commit mentioned at https://github.com/pbatard/efifs
+_grub2_version="2.16"
+_grub2_commit="f10ad08fa2a02dce95774c1b5caee38254b30531"
+
+# EDK2
+_edk2_stable_date="20260821"
+_edk2_stable_str="edk2-stable${_edk2_stable_date:0:6}"
+
+source="https://github.com/pbatard/efifs/archive/v$pkgver/efifs-$pkgver.tar.gz
+	grub-$_grub2_commit.tar.gz::https://gitlab.freedesktop.org/gnu-grub/grub/-/archive/$_grub2_commit/grub-$_grub2_commit.tar.gz
+	https://github.com/tianocore/edk2/archive/$_edk2_stable_str.tar.gz"
+builddir="$srcdir/edk2-$_edk2_stable_str"
+options="!check" # no tests
+
+case "$CARCH" in
+x86_64)
+	_efi_arch_upper="X64" ;;
+aarch64)
+	_efi_arch_upper="AARCH64" ;;
+loongarch64)
+	_efi_arch_upper="LOONGARCH64" ;;
+esac
+
+_target_path="/boot/efi/EFI/efifs"
+
+prepare() {
+	default_prepare
+
+	mv ../EfiFs-$pkgver EfiFsPkg
+	rmdir EfiFsPkg/grub
+	mv ../grub-$_grub2_commit EfiFsPkg/grub
+	(cd EfiFsPkg/grub; patch -Np1 < ../0001-GRUB-fixes.patch)
+
+	# Do not build BrotliCompress (because it's unused)	
+	sed -e '/BrotliCompress/d' -i BaseTools/Source/C/GNUmakefile
+
+	# Remove include path pointing to unused sub-module	
+	sed -e '/mipisyst/d' -i MdePkg/MdePkg.dec
+}
+
+build() {
+	export PYTHON_COMMAND=python3
+	make -C BaseTools EXTRA_OPT_FLAGS="$CFLAGS" EXTRA_LDFLAGS="$LDFLAGS"
+
+	. ./edksetup.sh --reconfig
+
+	bash ./EfiFsPkg/set_grub_cpu.sh $_efi_arch_upper
+	command build -a $_efi_arch_upper -b RELEASE -t GCC -p EfiFsPkg/EfiFsPkg.dsc
+}
+
+package() {
+	install -Dm755 ./Build/EfiFs/RELEASE_GCC/$_efi_arch_upper/*.efi -t "$pkgdir"/"$_target_path"
+}
+
+sha512sums="
+008e648ead77477fa791090228203b098fe9d4ac1fff758b53010c1a878b5fcc8510f14187a80506c4e6c81384f090cf0228d77db190c50ccebf5e3cf9de14b1  efifs-1.13.tar.gz
+d97a41d930de4e869074325353a18363f7fb3170e6d7a94a789d8c7361f6a100bb52e0b294fb7d744825cbdeaa1edce59ee3a0dc3939c88ed4cf8c3ea7d5eeb7  grub-f10ad08fa2a02dce95774c1b5caee38254b30531.tar.gz
+1f59215623dc9686102c18738c5cbb20d859708d49c2ea3be74cb692f414b74285671742cd9cf79706b6dccc72258e01645a2ec3ac84a9bb53f036284f165dd2  edk2-stable202608.tar.gz
+"

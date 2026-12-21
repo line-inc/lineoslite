@@ -1,0 +1,44 @@
+# Contributor: omni <omni+alpine@hack.org>
+# Maintainer: omni <omni+alpine@hack.org>
+pkgname=got
+_pkgname=got-portable
+pkgver=0.131
+pkgrel=0
+pkgdesc="A VCS which prioritizes ease of use and simplicity over flexibility"
+url="https://gameoftrees.org/"
+arch="all"
+license="ISC"
+makedepends="
+	libbsd-dev
+	libevent-dev
+	libretls-dev
+	ncurses-dev
+	util-linux-dev
+	zlib-dev
+	"
+subpackages="$pkgname-doc"
+source="https://gameoftrees.org/releases/portable/got-portable-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	./configure --prefix=/usr --exec_prefix=/usr --mandir=/usr/share/man \
+		--sysconfdir=/etc --localstatedir=/var
+	make
+}
+
+check() {
+	# Test targets from Makefile.am
+	# require-{tog,cmdline} tests require /usr/libexec/got-read-gitconfig to be
+	# installed when invoking got executable
+	make tests \
+		TEST_TARGETS="compat regress-delta regress-deltify regress-fetch \
+		regress-idset regress-path"
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+2993b2ea0b9b483baa426a1489a4166d085ca6e960adc207a8b66417448b1cf63d8e64e7e8fac87cc231aa502295a5722c888ccf7182e27c80a6f417df24c6c5  got-portable-0.131.tar.gz
+"

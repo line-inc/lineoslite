@@ -1,0 +1,29 @@
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: Michał Polański <michal@polanski.me>
+pkgname=jose
+pkgver=15
+pkgrel=0
+pkgdesc="C-language implementation of Javascript Object Signing and Encryption"
+url="https://github.com/latchset/jose"
+license="Apache-2.0"
+arch="all"
+makedepends="meson zlib-dev jansson-dev openssl-dev>3 docbook-xsl-nons asciidoc"
+subpackages="$pkgname-doc lib$pkgname:libs $pkgname-dev"
+source="https://github.com/latchset/jose/releases/download/v$pkgver/jose-$pkgver.tar.xz"
+
+build() {
+	abuild-meson . build
+	meson compile -C build
+}
+
+check() {
+	meson test --print-errorlogs -C build
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C build
+}
+
+sha512sums="
+23383ab912ee7528c61facade1791f6c12f81b78634130f0ce4ffda266c97ff7e1aff1722d5aae154e65c1eeab4a75d174a3563d2cf446d26383301594f492ca  jose-15.tar.xz
+"

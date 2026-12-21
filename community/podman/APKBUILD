@@ -1,0 +1,245 @@
+# Contributor: Michał Polański <michal@polanski.me>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=podman
+pkgver=6.2.1
+pkgrel=0
+pkgdesc="Simple management tool for pods, containers and images"
+url="https://podman.io/"
+license="Apache-2.0"
+arch="all"
+depends="
+	conmon
+	oci-runtime
+	passt
+	cmd:newgidmap
+	cmd:newuidmap
+	container-libs
+	netavark
+	aardvark-dns
+	catatonit
+	"
+makedepends="
+	bash
+	btrfs-progs-dev
+	coreutils
+	gettext-envsubst
+	go
+	go-md2man
+	gpgme-dev
+	grep
+	libassuan-dev
+	libseccomp-dev
+	mandoc
+	python3
+	sqlite-dev
+	"
+
+case "$CARCH" in
+x86_64) checkdepends="qemu-system-x86_64 qemu-img openssh-keygen" ;;
+aarch64) checkdepends="qemu-system-aarch64 qemu-img openssh-keygen" ;;
+esac
+
+install="$pkgname.post-install $pkgname.post-upgrade"
+subpackages="
+	$pkgname-doc
+	$pkgname-openrc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	$pkgname-remote:remote
+	$pkgname-systemd::all
+	$pkgname-docker:docker:noarch
+	$pkgname-docker-doc:docker_doc:noarch
+	$pkgname-docker-systemd:docker_systemd:noarch
+	"
+source="https://github.com/podman-container-tools/podman/archive/v$pkgver/podman-$pkgver.tar.gz
+	kill-all-only-rootful.patch
+	systemd-units-always.patch
+	disable-TestMakeXRegistryConfigHeader-tests.patch
+
+	podman.initd
+	podman.confd
+	"
+
+# secfixes:
+#   6.2.1-r0:
+#     - CVE-2026-111361
+#     - CVE-2026-123876
+#   6.1.4-r0:
+#     - CVE-2026-107935
+#   6.1.3-r0:
+#     - CVE-2026-94603
+#   6.1.2-r0:
+#     - CVE-2025-11395
+#     - CVE-2026-79699
+#     - CVE-2026-79705
+#   6.1.1-r0:
+#     - CVE-2026-17106
+#   5.8.6-r0:
+#     - CVE-2026-19730
+#     - CVE-2026-57231
+#   5.8.3-r0:
+#     - CVE-2026-44517
+#   5.7.0-r0:
+#     - CVE-2025-52881
+#   5.6.1-r0:
+#     - CVE-2025-9566
+#   5.3.2-r0:
+#     - CVE-2024-11218
+#   5.2.5-r0:
+#     - CVE-2024-9675
+#     - CVE-2024-9676
+#   5.2.4-r0:
+#     - CVE-2024-9341
+#     - CVE-2024-9407
+#   5.0.3-r0:
+#     - CVE-2024-3727
+#   4.9.4-r0:
+#     - CVE-2024-1753
+#   4.9.2-r0:
+#     - CVE-2024-23651
+#     - CVE-2024-23652
+#     - CVE-2024-23653
+#   4.8.2-r1:
+#     - CVE-2023-48795
+#   4.4.3-r0:
+#     - CVE-2022-41723
+#   4.4.2-r0:
+#     - CVE-2023-0778
+#   4.3.0-r0:
+#     - CVE-2022-2989
+#   4.0.3-r0:
+#     - CVE-2022-27649
+#   3.4.4-r0:
+#     - CVE-2021-4024
+#     - CVE-2021-41190
+#   3.2.3-r0:
+#     - CVE-2021-3602
+#   3.0.0-r0:
+#     - CVE-2021-20199
+#   2.0.5-r0:
+#     - CVE-2020-14370
+#   1.8.1-r0:
+#     - CVE-2020-1726
+#   0:
+#     - CVE-2026-33414
+#     - CVE-2026-121885
+
+# https://github.com/mattn/go-sqlite3/issues/1164
+export CGO_CFLAGS="$CFLAGS -D_LARGEFILE64_SOURCE"
+
+export BUILDTAGS="exclude_graphdriver_devicemapper seccomp apparmor libsqlite3"
+
+build() {
+	make -j1 podman podman-remote quadlet rootlessport docs \
+		PREFIX=/usr \
+		GOMD2MAN="$(which go-md2man)"
+}
+
+check() {
+	make -j1 .install.ginkgo test/goecho/goecho test/version/version
+
+	local skip_packages="test/e2e,pkg/bindings/test,hack/podman-registry-go"
+
+	case "$CARCH" in
+	aarch64)
+		# this and pkg/machine/e2e require gvisor
+		rm pkg/machine/gvproxy_notify_test.go
+		;;
+	x86)
+		# skipped on other architectures
+		rm libpod/container_path_resolution_linux_test.go
+		;;
+	x86_64)
+		rm pkg/machine/gvproxy_notify_test.go
+		rm libpod/container_path_resolution_linux_test.go
+		;;
+	esac
+
+	# podman machine and its tests only build on aarch64 & x86_64
+	case "$CARCH" in
+	aarch64|x86_64)
+		skip_packages="$skip_packages,pkg/machine/e2e,pkg/machine/wsl,pkg/machine/hyperv"
+		;;
+	*)
+		skip_packages="$skip_packages,internal/localapi,pkg/machine,pkg/systemd/quadlet"
+		;;
+	esac
+
+	UNIT=1 ./bin/ginkgo -r \
+		--skip-package "$skip_packages" \
+		--tags "$BUILDTAGS" \
+		--succinct
+}
+
+package() {
+	make install.bin install.remote install.man install.completions install.systemd \
+		PREFIX=/usr DESTDIR="$pkgdir"
+
+	install -Dm755 "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+	install -Dm644 "$srcdir"/$pkgname.confd "$pkgdir"/etc/conf.d/$pkgname
+}
+
+remote() {
+	pkgdesc="Remote CLI for Podman"
+	amove usr/bin/podman-remote
+}
+
+docker() {
+	pkgdesc="Emulate Docker CLI using Podman"
+	depends="podman"
+	provides="docker docker-cli"
+
+	cd "$builddir"
+
+	install -d "$subpkgdir"/usr/bin
+	make PREFIX=/usr DESTDIR="$subpkgdir" install.docker
+
+	# Remove man pages
+	rm -rf "${subpkgdir:?}"/usr/share
+
+	# Remove systemd-related stuff (will be handled in docker_systemd func later)
+	rm -rf "$subpkgdir"/usr/lib
+	rm -rf "$subpkgdir"/usr/share/user-tmpfiles.d
+}
+
+docker_doc() {
+	pkgdesc="Emulate Docker CLI using Podman (documentation)"
+	depends="$pkgname-doc"
+	install_if="docs $pkgname-docker=$pkgver-r$pkgrel"
+
+	# make target install.docker nor docker-docs are of any use,
+	# so lets create the symlinks manually:
+	cd "$builddir"/docs/build/man
+
+	install -dm755 "$subpkgdir"/usr/share/man/man1
+	for i in podman*.1; do
+		ln -s $i.gz "$subpkgdir"/usr/share/man/man1/${i/podman/docker}.gz
+	done
+}
+
+systemd() {
+	default_systemd
+
+	amove usr/libexec/podman/quadlet
+	amove usr/lib/tmpfiles.d/podman.conf
+}
+
+docker_systemd() {
+	pkgdesc="Emulate Docker CLI using Podman (systemd files)"
+	install_if="$pkgname-docker=$pkgver-r$pkgrel systemd"
+
+	install -Dm644 "$builddir"/contrib/systemd/system/podman-docker.conf \
+		"$subpkgdir"/usr/lib/tmpfiles.d/podman-docker.conf
+	install -Dm644 "$builddir"/contrib/systemd/system/podman-docker.conf \
+		"$subpkgdir"/usr/share/user-tmpfiles.d/podman-docker.conf
+}
+
+sha512sums="
+008f75ae573cd83046cd31ee804a0c9176bc48062993927456f53cd63171bb86c03b9316847d3163ed01a0f3f791bc4b0cf6ba4bc07d64d3c33aaa1893c0bf5e  podman-6.2.1.tar.gz
+60b605c39523ed7d285b1522be006d7ba9e5a108055f2ece8de88924f84e4cd2669ebd68a06e7620a8d8635035a73bfd2a84e3172e6b2a3e6d2117780efd09af  kill-all-only-rootful.patch
+f063cef4695af873d8e800ec19b2c23195309acddb7380a63c5ad78564a9abbbe99be5fb6b9d96a90a1e633aa8ca2cdcff498ecc093e2f2e970f76a5b58dab16  systemd-units-always.patch
+05700ef13cefccd052c6e7c9352774feef09f9dbc903f75a70d0509e4595e71d2dffc591ef5768017a3bd48493078dba3bf6ac25c98c553d3a79db2aeb566864  disable-TestMakeXRegistryConfigHeader-tests.patch
+2fbded8bf4680441dd04f12909e1af828525f4aa08678bf465c66958339fc6cd52cdfdac8e7fdfaf9fe5b6464545e8b071f47c6147d58d4c644c2c5447b3098b  podman.initd
+ec6e6d3f72d0ab6c90a30b2cca5152c0d0f1e402ae671289263d7bf3b5141de9d67c3593f20b6075cedd214b7fb1506e69ff7b4f9691b43b391389343ab9b9b1  podman.confd
+"

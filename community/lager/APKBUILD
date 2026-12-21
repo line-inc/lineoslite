@@ -1,0 +1,41 @@
+# Contributor: Bart Ribbers <bribbers@disroot.org>
+# Maintainer: Bart Ribbers <bribbers@disroot.org>
+pkgname=lager
+pkgver=0.1.3
+pkgrel=0
+pkgdesc="C++ library for value-oriented design using the unidirectional data-flow architecture"
+url="https://sinusoid.es/lager"
+arch="noarch"
+license="BSL-1.0"
+makedepends="
+	boost-dev
+	catch2
+	cmake
+	immer
+	samurai
+	zug
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/arximboldi/lager/archive/refs/tags/v$pkgver.tar.gz"
+options="!check" # Calls test executables unconditionally if they have been built or not
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-Dlager_BUILD_EXAMPLES=OFF \
+		-Dlager_BUILD_DEBUGGER_EXAMPLES=OFF
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+ac942a55c2cdc5cb8846534f772e13d9395d8762298978a0edfa84c6282fa83fa5105160ad65fff5170e6861568228ce9d20d1b44617b006ca3c4e57e1964d54  lager-0.1.3.tar.gz
+"

@@ -1,0 +1,90 @@
+# Contributor: Valery Kartel <valery.kartel@gmail.com>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=xfsprogs
+pkgver=7.3.0
+pkgrel=0
+pkgdesc="XFS filesystem utilities"
+url="https://xfs.org/index.php/Main_Page"
+arch="all"
+license="LGPL-2.1-or-later"
+makedepends="
+	bash
+	inih-dev
+	libedit-dev
+	linux-headers
+	lvm2-dev
+	python3
+	userspace-rcu-dev
+	util-linux-dev
+	"
+options="!check"  # no test suite
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-libs
+	$pkgname-extra-bash:extra_bash:noarch
+	$pkgname-extra-python:extra_python:noarch
+	$pkgname-extra
+	"
+source="https://mirrors.edge.kernel.org/pub/linux/utils/fs/xfs/xfsprogs/xfsprogs-$pkgver.tar.xz"
+
+# secfixes:
+#   7.3.0-r0:
+#     - CVE-2026-108472
+
+build() {
+	export DEBUG=-DNDEBUG
+	export OPTIMIZER="-flto=auto"
+	export CFLAGS="$CFLAGS -DOVERRIDE_SYSTEM_STATX -DSTATX__RESERVED=0x80000000U"
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sbindir=/sbin \
+		--libexecdir=/usr/lib \
+		--localstatedir=/var \
+		--enable-gettext=no \
+		--enable-editline=yes
+	# work around parallel build problem
+	make V=1 headers libhandle
+	make V=1
+}
+
+package() {
+	make -j1 DIST_ROOT="$pkgdir" install install-dev
+	rm -v "$pkgdir"/usr/lib/libhandle.la
+	mv "$pkgdir"/sbin "$pkgdir"/usr
+	mkdir -p "$pkgdir"/sbin
+	for i in mkfs.xfs fsck.xfs xfs_repair; do
+		mv "$pkgdir"/usr/sbin/$i "$pkgdir"/sbin/
+	done
+	chown -R root:root "$pkgdir"/*
+}
+
+extra_bash() {
+	depends="$pkgname=$pkgver-r$pkgrel bash"
+	pkgdesc="XFS filesystem extra utilities (Bash scripts)"
+
+	amove usr/sbin/xfs_property
+}
+
+extra_python() {
+	depends="$pkgname=$pkgver-r$pkgrel python3"
+	pkgdesc="XFS filesystem extra utilities (Python scripts)"
+
+	amove usr/sbin/xfs_protofile
+	amove usr/sbin/xfs_scrub_all
+}
+
+extra() {
+	depends="$pkgname=$pkgver-r$pkgrel"
+	pkgdesc="XFS filesystem extra utilities"
+
+	# shellcheck disable=2115
+	rm -rf "$pkgdir"/lib "$pkgdir"/usr/lib
+	amove usr/
+}
+
+sha512sums="
+870bd21240d4b8d28dca57293061e6544c4261c0253b7cda66e56f55e052f08442574e0805abc49f3dc6b9a149d29e526bab0d7e1473e56ba5d47ed714a868f2  xfsprogs-7.3.0.tar.xz
+"

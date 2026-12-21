@@ -1,0 +1,90 @@
+# Contributor: lauren n. liberda <lauren@selfisekai.rocks>
+# Maintainer: lauren n. liberda <lauren@selfisekai.rocks>
+pkgname=yt-dlp-ejs
+pkgver=0.9.0
+pkgrel=0
+pkgdesc="External JavaScript for yt-dlp"
+url="https://github.com/yt-dlp/ejs"
+# s390x: rollup "Unknown node type: 1207959552"
+arch="noarch !s390x"
+license="Unlicense"
+makedepends="
+	esbuild
+	nodejs
+	pnpm
+	py3-gpep517
+	py3-hatchling
+	py3-hatch-vcs
+	"
+# !check: one test total that checks if the file exists, breaks
+#   due to checking in the src directory rather than the built wheel
+# net: npm dependencies (build-time)
+options="!check net"
+subpackages="
+	$pkgname-pyc
+	$pkgname-rt-nodejs:_nodejs
+	$pkgname-rt-quickjs:_quickjs
+	"
+case "$CARCH" in
+	x86_64|aarch64) subpackages="$subpackages $pkgname-rt-deno:_deno" ;;
+	*) ;;
+esac
+install="yt-dlp-ejs-rt-quickjs.post-install"
+source="
+	https://github.com/yt-dlp/ejs/archive/$pkgver/ejs-$pkgver.tar.gz
+	ignore-scripts.patch
+	esbuild.patch
+	lock.patch
+	"
+builddir="$srcdir/ejs-$pkgver"
+
+build() {
+	export SETUPTOOLS_SCM_PRETEND_VERSION=$pkgver
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	depends="yt-dlp-ejs-rt=$pkgver-r$pkgrel"
+
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+_nodejs() {
+	provides="yt-dlp-ejs-rt=$pkgver-r$pkgrel"
+	provider_priority=10
+	depends="nodejs"
+
+	mkdir -p "$subpkgdir"
+}
+
+_quickjs() {
+	provides="yt-dlp-ejs-rt=$pkgver-r$pkgrel"
+	provider_priority=20
+	depends="quickjs"
+
+	mkdir -p "$subpkgdir"
+}
+
+_deno() {
+	provides="yt-dlp-ejs-rt=$pkgver-r$pkgrel"
+	provider_priority=100
+	depends="deno"
+
+	mkdir -p "$subpkgdir"
+}
+
+sha512sums="
+fd979d4c37d47341957113a28cf591b5f524d83257812c15e69dc6808647f57018cea016566e3d11fcc8f55bd08ae382f4ae2504eb43b355f8e30ee178981b68  ejs-0.9.0.tar.gz
+e70bb1324e5a79a90aef317d842290779b8f7396a8ec1d3f8252609c49cdfd9a11ba0da4cd180cc691560e9dfdb0cad7f6ec0779db7583daf3cc7eebebd0ddb3  ignore-scripts.patch
+ded365d12c33b5d2b9bfbb9da23076409236e676d8e6fcd3de1c50f72fd8d885c74023b4af6cde056333e343f875c3c2b495bd1237ab9a02540ba7a1ac0e0f46  esbuild.patch
+3f81b263d2df86fb50d50b4f49760ecf43220bd489bbdfcdee1af4debd6258b0c952a39c2eba434249aa1df3717228e83f8282a07feba729290041530d724b9c  lock.patch
+"

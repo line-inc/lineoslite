@@ -1,0 +1,28 @@
+# Maintainer: Dekedro <dekedro@protonmail.com>
+pkgname=dwl
+pkgver=0.9
+pkgrel=0
+pkgdesc="dwm for wayland"
+url="https://codeberg.org/dwl/dwl"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="wlroots0.20-dev wayland-protocols"
+options="!check" # no tests
+subpackages="$pkgname-doc"
+source="https://codeberg.org/dwl/dwl/releases/download/v$pkgver/dwl-v$pkgver.tar.gz
+	xwayland.patch
+	"
+builddir="$srcdir/$pkgname-v$pkgver"
+
+build() {
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr install
+}
+
+sha512sums="
+c2b4d89a56052066640b90e45b65c7fce736788ac0aad9658333ca46da6c43fdaa1af26d1bf5035d2c6ccf7cfa4336bbe25b1a7c825cee5c18cb2f4c8271acb5  dwl-v0.9.tar.gz
+8f3dbdbb7dfbfd9ec787f6efff3e1e7370942302a42288e0605e6143df47fcfc2b9e6209182dc5aa421d3719396fbd5d8e60eb68eead99d14a6df5132357a285  xwayland.patch
+"

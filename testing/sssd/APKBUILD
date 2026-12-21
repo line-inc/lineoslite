@@ -1,0 +1,120 @@
+# Contributor: Vince Mele <vmele@inoc.com>
+# Contributor: Henrik Riomar <henrik.riomar@gmail.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=sssd
+pkgver=2.13.1
+pkgrel=0
+pkgdesc="System Security Services Daemon"
+url="https://github.com/SSSD/sssd"
+arch="all"
+license="GPL-3.0-or-later"
+
+# TODO: the full test suite depends on these
+#	but does not pass.
+#checkdepends="
+#	check-dev
+#	cmocka-dev
+#	"
+
+depends="
+	bind
+	curl
+	cyrus-sasl-gssapiv2
+	"
+makedepends="
+	autoconf
+	automake
+	bash
+	bind-tools
+	c-ares-dev
+	cifs-utils-dev
+	curl-dev
+	dbus-dev
+	ding-libs-dev
+	docbook-xsl
+	gettext-dev
+	glib-dev
+	jansson-dev
+	jose-dev
+	keyutils-dev
+	krb5-dev
+	samba-dev
+	libcap-dev
+	libtool
+	libunistring-dev
+	libxml2-utils
+	libxslt
+	linux-pam-dev
+	musl-nscd-dev
+	nss-dev
+	openldap-dev
+	p11-kit-dev
+	pcre2-dev
+	popt-dev
+	py3-setuptools
+	python3-dev
+	talloc-dev
+	tdb-dev
+	tevent-dev
+	"
+subpackages="$pkgname-dev py3-$pkgname-pyc py3-$pkgname:py3 $pkgname-openrc"
+source="https://github.com/SSSD/sssd/releases/download/$pkgver/sssd-$pkgver.tar.gz
+	sssd.initd
+	"
+options="!check" # fails
+
+prepare() {
+	default_prepare
+
+	autoreconf -fvi
+}
+
+build() {
+	export LDFLAGS="$LDFLAGS -lintl"
+	export CFLAGS="$CFLAGS -D_GNU_SOURCE"
+	./configure \
+		--prefix=/usr \
+		--sbindir=/usr/sbin \
+		--sysconfdir=/etc \
+		--localstatedir=/var \
+		--libexecdir=/usr/lib/sssd \
+		--datadir=/usr/share \
+		--with-pid-path=/run \
+		--with-initscript=sysv \
+		--with-init-dir=/etc/init.d \
+		--disable-cifs-idmap-plugin \
+		--disable-rpath \
+		--disable-static \
+		--without-autofs \
+		--without-manpages \
+		--without-nfsv4-idmapd-plugin \
+		--without-python2-bindings \
+		--without-selinux \
+		--without-semanage \
+		--with-samba \
+		--with-ssh
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make -j1 DESTDIR="$pkgdir" install
+
+	install -Dm755 "$srcdir"/sssd.initd "$pkgdir"/etc/init.d/sssd
+
+	# shellcheck disable=SC2115
+	rm -r "$pkgdir"/usr/share
+	rm -r "$pkgdir"/run
+}
+
+py3() {
+	amove usr/lib/python*
+}
+
+sha512sums="
+c1c00ada7e95bee7dceb55210643cc50c60ad6a930ef1662bf27cb641df0bace8e9f99d2ea9d2cae1681e3221d3bb1ad1635850593e0a87d8b2eb9826b67d574  sssd-2.13.1.tar.gz
+7198c66c96ba48c43def004e302be2e3348d43a4b5a1b35eb25f99081f1f6dce89d3994377a3064f72462509648bfbca1062493d244e413f0c47122cc0436bc9  sssd.initd
+"

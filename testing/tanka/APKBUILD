@@ -1,0 +1,31 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=tanka
+pkgver=0.39.1
+pkgrel=1
+pkgdesc="Flexible, reusable and concise configuration for Kubernetes"
+url="https://tanka.dev"
+arch="all"
+license="Apache-2.0"
+depends="kubectl"
+makedepends="go"
+checkdepends="go-jsonnet helm"
+source="$pkgname-$pkgver.tar.gz::https://github.com/grafana/tanka/archive/refs/tags/v$pkgver.tar.gz"
+options="net" # download Go modules
+
+build() {
+	go build -v \
+		-ldflags "-X github.com/grafana/tanka/pkg/tanka.CurrentVersion=v$pkgver" \
+		./cmd/tk
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 tk -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+3fa4605a31fb525581c09119eea244febbc7b321c16e2129214b62f0e3c404c8d546807e529995825579048a900791735fb4ae4c92067f53c39e8ff0c3a27e8e  tanka-0.39.1.tar.gz
+"

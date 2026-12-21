@@ -1,0 +1,32 @@
+# Contributor: Guy Godfroy <guy.godfroy@gugod.fr>
+# Maintainer: Guy Godfroy <guy.godfroy@gugod.fr>
+pkgname=sshm
+pkgver=1.12.0
+pkgrel=1
+pkgdesc="TUI tool for managing SSH hosts"
+url="https://github.com/Gu1llaum-3/sshm"
+arch="all"
+license="MIT"
+makedepends="go"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/Gu1llaum-3/sshm/archive/refs/tags/v$pkgver.tar.gz"
+options="net"
+
+build() {
+	local ldflags="-s -w -X github.com/Gu1llaum-3/sshm/cmd.AppVersion=$pkgver"
+	go build -v -ldflags="$ldflags"
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 sshm "$pkgdir"/usr/bin/sshm
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+
+}
+
+sha512sums="
+e25f02492a82dc58334671b0bee770e99b241624236e83667446d9b3eabbd92e6961610ddbc62149d4e17d8e7bb6e9fb19e73404d301b791f33ecc096ed10aea  sshm-1.12.0.tar.gz
+"

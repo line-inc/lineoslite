@@ -1,0 +1,50 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=francis
+pkgver=26.08.3
+pkgrel=0
+pkgdesc="Track your time"
+url="https://invent.kde.org/utilities/francis"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+license="GPL-3.0-or-later AND LGPL-2.0-or-later AND BSD-2-Clause AND BSD-3-Clause"
+makedepends="
+	extra-cmake-modules
+	kconfig-dev
+	kcoreaddons-dev
+	kdbusaddons-dev
+	ki18n-dev
+	kirigami-addons-dev
+	kirigami-dev
+	knotifications-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtdeclarative-private-dev
+	qt6-qtsvg-dev
+	samurai
+	"
+checkdepends="xvfb-run"
+subpackages="$pkgname-lang"
+_repo_url="https://invent.kde.org/utilities/francis.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/francis-$pkgver.tar.xz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	xvfb-run -a ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+c5a0e6e5a7544b88f84755cf120fba0b44b34fb227c6d7911e7c5830656fe2055ccb28a22b67f1c0efc39264d8230cee173a8c0659aa39a16ea3dbf4e640d3e5  francis-26.08.3.tar.xz
+"

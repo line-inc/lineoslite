@@ -1,0 +1,28 @@
+# Contributor: Anjandev Momi <anjan@momi.ca>
+# Maintainer: Anjandev Momi <anjan@momi.ca>
+pkgname=jftui
+pkgver=0.7.7
+pkgrel=0
+pkgdesc="Jellyfin terminal user interface"
+url="https://github.com/Aanok/jftui"
+arch="all"
+license="Unlicense"
+makedepends="curl-dev mpv-dev yajl-dev"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/Aanok/jftui/archive/refs/tags/v$pkgver.tar.gz
+	march-native.patch
+"
+options="!check" # no tests
+
+build() {
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+c90b62a68da7cac8a86701de653f1594f3e10123410fce159f5bd272168b66782353dce4721c2ced661a5eaf3d320d0da3a17f1c0930758ead6a65977f1cdcc4  jftui-0.7.7.tar.gz
+8d72a527c435bfc6a652f37a5826796c680b165337a0079bccc0c7d07e728a019877985b1465c73652c40d291a89544f1bf2820306b5744018d6e55535a08985  march-native.patch
+"

@@ -1,0 +1,47 @@
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: Michał Polański <michal@polanski.me>
+pkgname=helvum
+pkgver=0.6.2
+pkgrel=0
+pkgdesc="GTK patchbay for pipewire"
+url="https://gitlab.freedesktop.org/pipewire/helvum"
+license="GPL-3.0-only"
+arch="all"
+makedepends="
+	bash
+	cargo
+	cargo-auditable
+	clang-dev
+	desktop-file-utils
+	glib-dev
+	gtk4.0-dev
+	libadwaita-dev
+	meson
+	pipewire-dev
+	"
+source="https://gitlab.freedesktop.org/pipewire/helvum/-/archive/$pkgver/helvum-$pkgver.tar.gz
+	meson-cargo.patch
+	pipewire-rs-0.10.0.patch
+	"
+options="!check net" # no test suite
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+0c1fd8d1c8081f8e6a3ef3db4f7e74e211a41b7d3c6bf3ef7fa9da714bd0b31f9778376c56147c8ee623fd7c62c073e21d07b3f832c40f9f3dd47d9e65ed0a20  helvum-0.6.2.tar.gz
+fc53684a2ac4050e535a5630e8f4b9bec50085d6e5f509b0b6fbdd632a7092f6745e4e5a7fb53e926668f487e1aa87ed9c5d27df52335fb17d92270af74e3562  meson-cargo.patch
+bcedb27d784439ff28cef27b7b02b6897603316545d4545d190360835c2f6d65d4ab352168020329cdf857475153a75eae223807fab793985bf4e3c621c2a8c3  pipewire-rs-0.10.0.patch
+"

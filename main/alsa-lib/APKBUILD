@@ -1,0 +1,43 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=alsa-lib
+pkgver=1.2.16.1
+pkgrel=0
+pkgdesc="Advanced Linux Sound Architecture (ALSA) library"
+url="https://alsa-project.org/"
+arch="all"
+license="LGPL-2.1-or-later"
+subpackages="$pkgname-dbg $pkgname-dev"
+makedepends="linux-headers"
+source="https://alsa-project.org/files/pub/lib/alsa-lib-$pkgver.tar.bz2
+	remove-test.patch
+	"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--disable-python \
+		--disable-static \
+		--disable-resmgr \
+		--enable-rawmidi \
+		--enable-seq \
+		--enable-aload \
+		--disable-dependency-tracking \
+		--without-versioned
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make -j1 DESTDIR="$pkgdir" install
+	install -d -m755 "$pkgdir"/etc/alsa/conf.d
+}
+
+sha512sums="
+2ddc5eef7fafe73ba6d8e4f79640a5aaa6e27aac2c77075fda9ee8ae61727bddfcda661e257057d8cf2f1647897d33153703f9ba913574ae7f1fbec53db3fa22  alsa-lib-1.2.16.1.tar.bz2
+8d0f34d9a0431a8113e0b0e5dfe69b7166c619fcfe085b5d4823f215d481682473f5cc41fb0dd819371af5909fdc66e6e833b4efaddec05a12afc7168fd09aad  remove-test.patch
+"

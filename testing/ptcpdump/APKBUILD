@@ -1,0 +1,27 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=ptcpdump
+pkgver=0.38.0
+pkgrel=0
+pkgdesc="Process-aware, eBPF-based tcpdump"
+url="https://github.com/mozillazg/ptcpdump"
+arch="x86_64"
+license="MIT"
+options="!check net"
+makedepends="libpcap-dev go clang"
+source="$pkgname-$pkgver.tar.gz::https://github.com/mozillazg/ptcpdump/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	export LDFLAGS="-linkmode external -extldflags -static"
+	export LDFLAGS="$LDFLAGS -X github.com/mozillazg/ptcpdump/internal.Version=$pkgver"
+	TARGET=amd64 go generate ./...
+	CGO_ENABLED=1 go build -ldflags "$LDFLAGS"
+}
+
+package() {
+	install -Dm755 ptcpdump -t "$pkgdir"/usr/sbin/
+}
+
+sha512sums="
+d81e4947b0f90675a4470f4cd6bb14ecc2838ed3125b67c77b477e41a87152e18a042b4a08eb8356ddf7b40896af49f9c9b795acffe613860aca4f478aa7f2c7  ptcpdump-0.38.0.tar.gz
+"

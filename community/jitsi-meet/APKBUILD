@@ -1,0 +1,94 @@
+# Contributor: Noel Kuntze <noel.kuntze@thermi.consulting>
+# Maintainer: Miguel da Silva <midas@contauro.com>
+pkgname=jitsi-meet
+pkgver=1.0.9442
+_tag="jitsi-meet_11248"
+pkgrel=0
+pkgdesc="WebRTC JavaScript video conferences"
+url="https://github.com/jitsi/jitsi-meet"
+# 32-bits OOM, riscv64 segmentation fault
+arch="all !riscv64 !x86 !armhf !armv7"
+license="Apache-2.0"
+depends="nginx"
+_depends_prosody="$pkgname prosody lua-basexx lua-inspect lua-ossl"
+makedepends="npm"
+subpackages="$pkgname-doc $pkgname-prosody"
+source="$pkgname-$pkgver.tar.gz::https://github.com/jitsi/jitsi-meet/archive/stable/$_tag.tar.gz"
+
+builddir="$srcdir/$pkgname-stable-$_tag"
+options="!check net" # No test suite
+
+prepare() {
+	default_prepare
+	# npm restricts git+ssh:// and remote URL fetching.
+	# Replace git+ssh:// with https:// in lockfile; the 'from' fields
+	# already use https:// so this makes resolved/version consistent.
+	sed -i \
+		's|git+ssh://git@github.com/|https://github.com/|g' \
+		package-lock.json
+}
+
+build() {
+	npm ci --ignore-scripts --allow-remote=all --allow-git=all
+	make
+	make source-package
+}
+
+package() {
+	local _destdir="$pkgdir"/usr/share/webapps/$pkgname
+	local _confdir="$pkgdir"/etc/jitsi/meet
+
+	install -d "$_destdir"
+	install -d "$_confdir"
+
+	tar -xjf "$pkgname.tar.bz2" -C "$_destdir" --strip 1
+	install -Dm644 -t "$_destdir" manifest.json
+
+	# Hack https://github.com/jitsi/jitsi-meet/pull/6925
+	for l in $(node -p "Object.keys(require('./lang/languages.json')).join(' ')"); do
+		c=${l:0:2}
+		if [ -f "node_modules/i18n-iso-countries/langs/$c.json" ]; then
+			install -m644 "node_modules/i18n-iso-countries/langs/$c.json" "$_destdir/lang/countries-$l.json"
+		fi
+	done
+
+	# get rid of all local references
+	find "$_destdir" -type f -name "*.js" -exec sed -i "s#$builddir##g" "{}" \+
+
+	# Non-deterministic race in npm gives 777 permissions to random directories.
+	# See https://github.com/npm/npm/issues/9359 for details.
+	chmod -R 755 "$_destdir"
+
+	# configuration files
+	for i in interface_config.js config.js; do
+		install -Dm644 "$_destdir/$i" "$_confdir/$i"
+		ln -sf "/etc/jitsi/meet/$i" "$_destdir/$i"
+	done
+
+	# general documentation
+	install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" doc/debian/jitsi-meet/jitsi-meet.example doc/debian/jitsi-meet/jitsi-meet.example-apache config.js
+	sed -i "s@/usr/share/$pkgname@/usr/share/webapps/$pkgname@" "$pkgdir/usr/share/doc/$pkgname/"*
+
+	# npm gives ownership of ALL FILES to build user
+	# https://bugs.archlinux.org/task/63396
+	chown -R root:root "$pkgdir"
+}
+
+prosody() {
+	pkgdesc="Jitsi Meet Prosody Plugins"
+	depends="$_depends_prosody"
+
+	cd "$builddir"
+	local _destdir="$subpkgdir/usr/share/$pkgname"
+	install -d "$_destdir"
+	cp -r resources/prosody-plugins "$_destdir"
+
+	# prosody documentation
+	install -Dm644 -t "$pkgdir-doc/usr/share/doc/$pkgname" doc/debian/jitsi-meet-prosody/prosody.cfg.lua-jvb.example doc/debian/jitsi-meet-prosody/jaas.cfg.lua
+	sed -i 's@/usr/share/jitsi-meet/prosody-plugins/@/usr/lib/'$pkgname'@' "$pkgdir-doc/usr/share/doc/$pkgname/prosody.cfg.lua-jvb.example"
+
+}
+
+sha512sums="
+b00232e8b4e76acb8764a11af886fdb351265b95a1cccd951a1895f0e13788cc5f0bb193bc57cc4414ea5561ad14ab294993d5608a4233fbe8936d7c0a73080c  jitsi-meet-1.0.9442.tar.gz
+"

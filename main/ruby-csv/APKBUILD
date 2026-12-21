@@ -1,0 +1,55 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-csv
+_gemname=csv
+# Keep version in sync with "Bundled gems" (https://stdgems.org) for the
+# packaged Ruby version.
+pkgver=3.3.7
+pkgrel=0
+pkgdesc="CSV Reading and Writing"
+url="https://github.com/ruby/csv"
+arch="noarch"
+license="BSD-2-Clause AND Ruby"
+depends="ruby"
+makedepends="ruby-rdoc"
+checkdepends="ruby-test-unit"
+subpackages="$pkgname-doc"
+source="https://github.com/ruby/csv/archive/v$pkgver/$_gemname-$pkgver.tar.gz"
+builddir="$srcdir/$_gemname-$pkgver"
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	ruby ./run-test.rb
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--document ri \
+		--verbose \
+		$_gemname
+
+	# Remove unnessecary files.
+	cd "$gemdir"
+	rm -r build_info cache extensions
+	rmdir plugins || true
+
+	cd "$gemdir"/gems/$_gemname-$pkgver
+	rm -r doc/ NEWS* README*
+}
+
+doc() {
+	pkgdesc="$pkgdesc (ri docs)"
+
+	amove "$(ruby -e 'puts Gem.default_dir')"/doc
+}
+
+sha512sums="
+e6bb2005a6d90ad98c50f04b6335ac1e257098abd39a5d206dccd5469347a3fe6ede9ec594e40db4e107baa74d8e7bb2c1dcb7578a12a2a4aa4e89696ae341aa  csv-3.3.7.tar.gz
+"

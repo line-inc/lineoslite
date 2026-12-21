@@ -1,0 +1,35 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=py3-croniter
+pkgver=7.0.0
+pkgrel=0
+pkgdesc="Iteration for datetime object with cron like format"
+url="https://pypi.org/project/croniter/"
+arch="noarch"
+license="MIT"
+depends="py3-dateutil py3-tz"
+makedepends="py3-gpep517 py3-setuptools py3-wheel py3-hatchling"
+checkdepends="py3-pytest tzdata"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/c/croniter/croniter-$pkgver.tar.gz"
+builddir="$srcdir/croniter-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+3a5efeda155342a7d6cdfd974a15e5b212457178a42994766d137637578980d61ab5a2f91ad51245ef8b784185782a88e8d3f2103fad91fc5a3118062a7551aa  croniter-7.0.0.tar.gz
+"

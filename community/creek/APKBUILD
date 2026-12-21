@@ -1,0 +1,35 @@
+# Contributor: Anjandev Momi <anjan@momi.ca>
+# Maintainer: Anjandev Momi <anjan@momi.ca>
+pkgname=creek
+pkgver=0.4.4_git20261007
+_commit=e19671ff9ccc479174774a840a62ccf4fdd5e0da
+pkgrel=0
+pkgdesc="A malleable and minimalist status bar for the River compositor"
+url="https://github.com/nmeum/creek"
+arch="x86_64 aarch64" # limited by zig aport
+license="MIT"
+makedepends="zig wayland-dev wayland-protocols pixman-dev fcft-dev"
+subpackages="$pkgname-doc"
+source="$pkgname-$_commit.tar.gz::https://github.com/nmeum/creek/archive/$_commit.tar.gz
+	"
+options="!check net" # no tests, net needed for zig dependancies (see build.zig.zon)
+builddir="$srcdir/creek-$_commit"
+
+# We may want other than "baseline" for other targets, when enabled by zig
+case "$CARCH" in
+	aarch64|x86_64) _cputarget=baseline ;;
+esac
+
+build() {
+	zig build -Doptimize=ReleaseSafe ${_cputarget:+-Dcpu="$_cputarget"}
+}
+
+package() {
+	install -Dm755 zig-out/bin/creek -t "$pkgdir/usr/bin/"
+	install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+	install -Dm644 README.md -t "$pkgdir/usr/share/doc/$pkgname"
+}
+
+sha512sums="
+80623988d2c0f6743febf7bd36f2d4fe48eddd6d36346855cae7168ecc8ef8e23edd871143fb13ba8a32f4a2f160e2e4b956c92fe28460e9a1b8f0489766cb7a  creek-e19671ff9ccc479174774a840a62ccf4fdd5e0da.tar.gz
+"

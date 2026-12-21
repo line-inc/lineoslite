@@ -1,0 +1,76 @@
+# Contributor: Sean McAvoy <seanmcavoy@gmail.com>
+# Maintainer: Sean McAvoy <seanmcavoy@gmail.com>
+pkgname=partclone
+pkgver=0.3.56
+pkgrel=0
+pkgdesc="utilities to save and restore used blocks on a partition"
+url="https://partclone.org"
+arch="all"
+license="GPL-2.0-only"
+makedepends="
+	autoconf
+	automake
+	bash
+	btrfs-progs-dev
+	diffutils
+	docbook-xml
+	docbook-xsl
+	e2fsprogs-dev
+	f2fs-tools-dev
+	gettext-dev
+	hfsprogs
+	intltool
+	libtool
+	libxslt
+	libxslt-dev
+	ncurses-dev
+	ntfs-3g-dev
+	openssl-dev
+	userspace-rcu-dev
+	xxhash-dev
+	xmlto
+	zstd-dev
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-lang
+	$pkgname-bash-completion
+	"
+source="https://github.com/Thomas-Tsai/partclone/archive/$pkgver/partclone-$pkgver.tar.gz
+	"
+
+prepare() {
+	default_prepare
+	autoreconf -fvi
+}
+
+build() {
+	# xfs seems broken right now :(
+	LIBS="-lintl" ./configure \
+		--prefix=/usr \
+		--disable-rpath \
+		--enable-ncursesw \
+		--enable-fat \
+		--enable-extfs \
+		--enable-exfat \
+		--enable-ntfs \
+		--enable-btrfs \
+		--enable-minix \
+		--enable-f2fs \
+		--enable-hfsp \
+		--enable-xfs \
+		bashcompletiondir=/usr/share/bash-completion/completions
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+544a4a67aae854c0ef1441ea574eeb74db707cde58a0135878f33cd41d1e34ce47d940b333a96a00ccee6a35b2c104724295002632fe4cd1db6f4b0df6e5a6ef  partclone-0.3.56.tar.gz
+"

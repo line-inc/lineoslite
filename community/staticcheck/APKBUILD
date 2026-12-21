@@ -1,0 +1,53 @@
+# Contributor: Clayton Craft <clayton@craftyguy.net>
+# Maintainer: Clayton Craft <clayton@craftyguy.net>
+pkgname=staticcheck
+pkgver=2026.2.2
+pkgrel=0
+pkgdesc="advanced Go linter"
+url="https://github.com/dominikh/go-tools"
+arch="all"
+license="MIT"
+makedepends="go"
+options="net"
+source="$pkgname-$pkgver.tar.gz::https://github.com/dominikh/go-tools/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/go-tools-$pkgver"
+
+case "$CARCH" in
+	# tests run out of memory in CI on these platforms:
+	s390x|x86|armhf|armv7) options="!check" ;;
+esac
+
+# Without this, linking fails on ppc64le. If this persists after
+# Go 1.18.1 is released then report this upstream.
+#
+# See https://github.com/golang/go/issues/51787
+case "$CARCH" in
+	ppc64le) export GOFLAGS="$GOFLAGS -ldflags=-linkmode=external" ;;
+esac
+
+build() {
+	export CGO_CPPFLAGS="$CPPFLAGS"
+	export CGO_CFLAGS="$CFLAGS"
+	export CGO_CXXFLAGS="$CXXFLAGS"
+	export CGO_LDFLAGS="$LDFLAGS"
+
+	mkdir -p bin
+	go build -o ./bin ./...
+}
+
+check() {
+	GOROOT="/usr/lib/go" \
+	go test -timeout 20m ./...
+}
+
+package() {
+	install -p -Dm755 -t "$pkgdir/usr/bin/" bin/*
+
+	install -Dm644 "LICENSE"  "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+	install -Dm644 "LICENSE-THIRD-PARTY" \
+		"$pkgdir/usr/share/licenses/$pkgname/LICENSE-THIRD-PARTY"
+}
+
+sha512sums="
+5d1433b1bbfacba100d79bd769757ea856de524e2ae9baccaea377d621655db109b02de4b024c5483c06a58d60e1f4aec8af57383e40d80282c9f513e152e4a9  staticcheck-2026.2.2.tar.gz
+"

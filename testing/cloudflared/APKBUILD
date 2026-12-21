@@ -1,0 +1,61 @@
+# Contributor: Piper McCorkle <piper@cloudflare.com>
+# Maintainer: agrevster <alpine@mail.gethacked.lol>
+pkgname=cloudflared
+pkgver=2026.10.0
+pkgrel=1
+pkgdesc="Cloudflare Tunnel client"
+url="https://github.com/cloudflare/cloudflared"
+# ppc64le/riscv64: Not supported by upstream
+arch="all !ppc64le !riscv64"
+license="Apache-2.0"
+makedepends="go gettext"
+subpackages="$pkgname-doc $pkgname-openrc"
+pkgusers="$pkgname"
+pkggroups="$pkgname"
+install="$pkgname.pre-install"
+source="$pkgname-$pkgver.tar.gz::https://github.com/cloudflare/cloudflared/archive/refs/tags/$pkgver.tar.gz
+	goflags.patch
+	loongarch64-support.patch
+	config.yml
+	$pkgname.initd
+	$pkgname.confd
+	"
+options="!check net" # require privileged icmp sockets
+
+prepare() {
+	default_prepare
+	go mod vendor
+}
+
+build() {
+	export VERSION="$pkgver" DATE="$(date -u '+%Y-%m-%d-%H%M UTC' -d @"$SOURCE_DATE_EPOCH")"
+	make VERSION="$VERSION" DATE="$DATE" cloudflared
+	envsubst < cloudflared_man_template > cloudflared.1
+}
+
+check() {
+	_goarch=$(go tool dist env | grep GOARCH | sed 's/^GOARCH="//; s/"$//')
+	# Go race detector is only supported on amd64, ppc64le, and arm64
+	if [ $_goarch = "amd64" ] || [ $_goarch = "ppc64le" ] || [ $_goarch = "arm64" ]; then
+		_race=-race
+	fi
+	go test -mod=vendor -buildmode=default $_race ./...
+}
+
+package() {
+	install -D -m755 ./cloudflared "$pkgdir"/usr/bin/cloudflared
+	install -D -m644 ./cloudflared.1 "$pkgdir"/usr/share/man/man1/cloudflared.1
+
+	install -D -m755 "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+	install -D -m755 "$srcdir"/$pkgname.confd "$pkgdir"/etc/conf.d/$pkgname
+	install -D -m644 "$srcdir"/config.yml "$pkgdir"/etc/$pkgname/config.yml
+}
+
+sha512sums="
+9057ec2ee55b32638e4f0b95bbc3c424a0737c8b8b2e30cd4cb0606d7346492f885df2f1fa641a7cfad8ea5ac829c66d597e09d0ef87394d03e59148f5ccad85  cloudflared-2026.10.0.tar.gz
+b1a5c6745849b6f5ec6102a2e65b07e91611bd56152072c9a2b2a4c03a62f4637b308a9a05da96bbf65027ce3051308fc113de9a38e7aab35a20d49a720dba78  goflags.patch
+6921094d97037a84ae5ddad717a5fe97b13ae78a9042ee16ae38c7c03e29dac5d53ac28f22f194e679401656cbe89b17b4a84c8dd4518236866c2d28e0709d37  loongarch64-support.patch
+01f43af92c2c804f6b31189b78f81a76f078179065bebf12118a8bb3ba22e1c8042ef760f24acdf1356bbe5235df7d2a00d55a158e5fec5063c5d2d6abcd7dee  config.yml
+76b684ef4d0267e8546a21cc60239ef94cbb5fd6b3c0f4fbf4e843eb6e8b56943d3200a160e1749b228306e5649e6a1fa90a58f14fb68c5794f2c760a6c14506  cloudflared.initd
+47c71a328d49f3d35dd6e0268e1d734cd21ecc84b24459f77a46df7632f9a8fdb7817cf49187f965c13c94017e4454897caa99ca12b41037dfe0455bb156ef09  cloudflared.confd
+"

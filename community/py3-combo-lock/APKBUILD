@@ -1,0 +1,40 @@
+# Maintainer:
+pkgname=py3-combo-lock
+pkgver=0.3.1
+pkgrel=0
+pkgdesc="Python combination of a process lock and a thread lock"
+url="https://github.com/forslund/combo-lock"
+arch="noarch"
+license="Apache-2.0"
+depends="
+	py3-filelock
+	py3-memory-tempfile
+	python3
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/forslund/combo-lock/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/combo-lock-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	PYTHONPATH="$PWD" \
+	python3 -m unittest tests/test_*.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+8dfaf8ca6cc754948e767af6ec95948754c82b826506d78fe6fc8aabe8df2cdf6c894f834b29778f2f7de1ef265b83ac2381fd26595c883683ee1d78c176b93d  py3-combo-lock-0.3.1.tar.gz
+"

@@ -1,0 +1,40 @@
+# Contributor: Newbyte <newbie13xd@gmail.com>
+maintainer="team/gnome <newbie13xd@gmail.com>"
+pkgname=blueprint-compiler
+pkgver=0.22.2
+pkgrel=0
+pkgdesc="Markup language for GTK user interfaces"
+url="https://gnome.pages.gitlab.gnome.org/blueprint-compiler/"
+arch="noarch"
+license="LGPL-3.0-or-later"
+depends="
+	gobject-introspection-dev
+	gtk4.0
+	libadwaita
+	python3
+	py3-gobject3
+	"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends="meson"
+checkdepends="cage-run xwayland"
+subpackages="$pkgname-dev $pkgname-pyc"
+source="https://download.gnome.org/sources/blueprint-compiler/${pkgver%.*}/blueprint-compiler-$pkgver.tar.xz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	# riscv64 is slow
+	cage-run meson test -t 10 --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	python3 -m compileall -fq "$pkgdir"/usr/lib/python*
+}
+
+sha512sums="
+bdc380a3d77b33a71139ee4f0da97effa5c95876251563a904e25762f93b592393fdb9a6c99b294aea8a9a93ba411d17491da95427020860dfd8a696402c0b80  blueprint-compiler-0.22.2.tar.xz
+"

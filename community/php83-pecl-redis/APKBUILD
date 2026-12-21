@@ -1,0 +1,49 @@
+# Contributor: Fabio Ribeiro <fabiorphp@gmail.com>
+# Maintainer: Andy Postnikov <apostnikov@gmail.com>
+pkgname=php83-pecl-redis
+_extname=redis
+pkgver=6.4.0_rc2
+_pkgver=${pkgver/_rc/RC}
+pkgrel=0
+pkgdesc="PHP 8.3 extension for interfacing with Redis - PECL"
+url="https://pecl.php.net/package/redis"
+arch="all"
+license="PHP-3.01"
+_phpv=83
+_php=php$_phpv
+depends="$_php-pecl-igbinary $_php-pecl-msgpack $_php-session"
+makedepends="$_php-dev lz4-dev zstd-dev"
+source="php-pecl-$_extname-$_pkgver.tgz::https://pecl.php.net/get/$_extname-$_pkgver.tgz"
+builddir="$srcdir/$_extname-$_pkgver"
+provides="$_php-redis=$pkgver-r$pkgrel" # for backward compatibility
+replaces="$_php-redis" # for backward compatibility
+
+install_if="php-$_extname php$_phpv"
+
+build() {
+	phpize$_phpv
+	./configure --prefix=/usr --with-php-config=php-config$_phpv \
+		--enable-redis-igbinary \
+		--enable-redis-lz4 --with-liblz4 \
+		--enable-redis-lzf \
+		--enable-redis-msgpack \
+		--enable-redis-zstd
+	make
+}
+
+check() {
+	# Need running redis server
+	$_php -d extension=modules/$_extname.so --ri $_extname
+}
+
+package() {
+	make INSTALL_ROOT="$pkgdir" install
+
+	local _confdir="$pkgdir"/etc/$_php/conf.d
+	mkdir -p $_confdir
+	echo "extension=$_extname" > $_confdir/20_$_extname.ini
+}
+
+sha512sums="
+7391f6e8f4518f894128b02bd283b2e0b1859a50d8eb3ab0f5e4e1ed264b3432750261de8bbc00efcd960913763d7360132393cc61b35f42c3295a902836118a  php-pecl-redis-6.4.0RC2.tgz
+"

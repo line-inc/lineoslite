@@ -1,0 +1,79 @@
+# Contributor: Oleg Titov <oleg.titov@gmail.com>
+# Maintainer: Oleg Titov <oleg.titov@gmail.com>
+pkgname=aom
+pkgver=3.15.3
+pkgrel=1
+pkgdesc="Alliance for Open Media (AOM) AV1 codec SDK"
+url="https://aomedia.org/"
+arch="all"
+license="BSD-2-Clause AND LicenseRef-AOM-Patent-1.0"
+options="!check" # tests run for 5+ hours
+# AOMConfig.cmake requires aom tools to be installed.
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends="
+	cmake
+	linux-headers
+	nasm
+	perl
+	python3
+	samurai
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc $pkgname-libs"
+source="https://storage.googleapis.com/aom-releases/libaom-$pkgver.tar.gz
+	posix-implicit.patch
+	split-static.patch
+	"
+builddir="$srcdir/libaom-$pkgver"
+
+# secfixes:
+#   3.9.1-r0:
+#     - CVE-2024-5171
+#   3.1.1-r0:
+#     - CVE-2021-30473
+#     - CVE-2021-30474
+#     - CVE-2021-30475
+
+build() {
+	local _neon_opt=
+	case "$CARCH" in
+		armhf) _neon_opt="-DENABLE_NEON=OFF" ;;
+		armv7) _neon_opt="-DAOM_NEON_INTRIN_FLAG=-mfpu=neon" ;;
+	esac
+
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DENABLE_EXAMPLES=OFF \
+		-DENABLE_TESTS="$(want_check && echo ON || echo OFF)" \
+		$_neon_opt
+	cmake --build build
+}
+
+check() {
+	local _testdata="$builddir"/test_data
+	mkdir -p $_testdata
+	export LIBAOM_TEST_DATA_PATH=$_testdata
+	ninja -C build testdata
+	ninja -C build runtests
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dm 644 -t "$pkgdir"/usr/share/doc/"$pkgname"/ \
+		README.md LICENSE PATENTS
+}
+
+static() {
+	default_static
+
+	amove usr/lib/cmake/AOM/AOMStaticTargets.cmake
+}
+
+sha512sums="
+c2b32bf25c009e9d360d48cca4891c5894ccf5f37c05889755ee9301dce9d40693ba72d2681a369902706d7106b7fc91269a66b761f7cb85061f2b51963a6113  libaom-3.15.3.tar.gz
+e057b1e8a885e662d28b7b29abcc7e59385ebe28abf0a26f748f0abdb0786cc8e289dac5a493824ed35f4ccc6f83a3580a72a1b3e3d16b24a03ceabf24e31172  posix-implicit.patch
+4829bac5b7e0016e923e2d4a26e6a10c61193c468ce7d557cd39566000b9887a8314cfed2b44377b8c44eaca89696efd1d45c9d9f6a09e7a346d78d4b79ff30d  split-static.patch
+"

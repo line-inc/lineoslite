@@ -1,0 +1,51 @@
+# Contributor: Anders Björklund <anders.f.bjorklund@gmail.com>
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=squashfuse
+pkgver=0.6.3
+pkgrel=0
+pkgdesc="FUSE filesystem to mount squashfs archives"
+url="https://github.com/vasi/squashfuse"
+arch="all"
+license="BSD-2-Clause"
+makedepends="
+	autoconf
+	automake
+	libtool
+	fuse3-dev
+	lz4-dev
+	lzo-dev
+	xz-dev
+	zlib-dev
+	zstd-dev
+	"
+checkdepends="squashfs-tools"
+subpackages="$pkgname-dev $pkgname-libs $pkgname-doc"
+source="https://github.com/vasi/squashfuse/releases/download/$pkgver/squashfuse-$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	./autogen.sh
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+6360f87fab843ced47c1fdcaefcd225aa2f5a14d23e4696850a7e17bcc4b6eba4ac34c07fae7c208749ff2f730345eed07a2df18035fb529afb263c9cd34d314  squashfuse-0.6.3.tar.gz
+"

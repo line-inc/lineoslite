@@ -1,0 +1,52 @@
+# Maintainer: Sertonix <sertonix@posteo.net>
+pkgname=chimerautils
+pkgver=15.1.2
+pkgrel=1
+pkgdesc="Chimera's core userland, based on FreeBSD"
+arch="all"
+url="https://github.com/chimera-linux/chimerautils"
+license="BSD-2-Clause"
+subpackages="
+	$pkgname-dbg
+	"
+makedepends="
+	acl-dev
+	bison
+	bsd-compat-headers
+	bzip2-dev
+	flex
+	libedit-dev
+	libxo-dev
+	linux-headers
+	muon
+	ncurses-dev
+	openssl-dev
+	xz-dev
+	zlib-dev
+	zstd-dev
+	"
+source="chimerautils-$pkgver.tar.gz::https://github.com/chimera-linux/chimerautils/archive/refs/tags/v$pkgver.tar.gz"
+# no tests
+options="!check"
+
+build() {
+	abuild-muon \
+		--auto-features=disabled \
+		--bindir=/usr/lib/$pkgname/bin \
+		--sbindir=/usr/lib/$pkgname/sbin \
+		--libexecdir=/usr/lib/$pkgname \
+		-Dinstall-lib=false \
+		output
+#		-Dchimera_realpath=enabled \
+	ninja -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" muon -C output install
+	# Conflicts with other packages
+	rm -r "$pkgdir"/usr/share/man
+}
+
+sha512sums="
+15683fdeb289621075f34378d6e9539037f905d55ca5ad4dcba728795d4cd534c6f19ff6f561ef4886977ebccc4d015f78ce4e9c8bfd8644a4bdfc9a3e558d4c  chimerautils-15.1.2.tar.gz
+"

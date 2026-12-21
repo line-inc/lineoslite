@@ -1,0 +1,106 @@
+# Contributor: Bartłomiej Piotrowski <bpiotrowski@alpinelinux.org>
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="Patrycja Rosa <alpine@ptrcnull.me>"
+pkgname=lldb
+pkgver=23.1.7
+_pkgver=${pkgver/_/-}
+pkgrel=0
+# NOTE: Upgrade together with the whole LLVM suite.
+_llvmver=${pkgver%%.*}
+pkgdesc="Next generation, high-performance debugger"
+arch="all"
+url="https://llvm.org/"
+license="Apache-2.0"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends="
+	clang$_llvmver
+	clang$_llvmver-dev
+	clang$_llvmver-extra-tools
+	clang$_llvmver-static
+	cmake
+	curl-dev
+	doxygen
+	gtest-dev
+	libedit-dev
+	libffi-dev
+	libxml2-dev
+	linux-headers
+	lld$_llvmver
+	llvm$_llvmver-dev
+	llvm$_llvmver-gtest
+	llvm$_llvmver-static
+	ncurses-dev
+	py3-myst-parser
+	py3-sphinx
+	python3-dev
+	samurai
+	swig
+	xz
+	"
+subpackages="$pkgname-dev $pkgname-doc py3-$pkgname-pyc py3-$pkgname:py3"
+source="https://github.com/llvm/llvm-project/releases/download/llvmorg-$_pkgver/llvm-project-$_pkgver.src.tar.xz"
+_basedir="$srcdir/llvm-project-$_pkgver.src"
+builddir="$_basedir/lldb"
+options="!check"  # FIXME: enable tests
+
+build() {
+	export CC=clang-$_llvmver
+	export CXX=clang++-$_llvmver
+	export LDFLAGS="$LDFLAGS -fuse-ld=lld"
+
+	# LTO sometimes hits OOM on 32-bit hosts
+	case "$CARCH" in
+	armhf|armv7|x86)
+		;;
+	*)
+		export CFLAGS="$CFLAGS -flto"
+		export CXXFLAGS="$CXXFLAGS -flto"
+		;;
+	esac
+
+	cmake -B build -G Ninja -Wno-dev \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_SKIP_RPATH=ON \
+		-DLLDB_BUILT_STANDALONE=ON \
+		-DLLDB_INCLUDE_TESTS="$(want_check && echo ON || echo OFF)" \
+		-DLLVM_ENABLE_SPHINX=ON \
+		-DLLVM_LINK_LLVM_DYLIB=ON \
+		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+		-DLLVM_MAIN_SRC_DIR="$_basedir/llvm"
+
+	cmake --build build --target all docs-lldb-man
+}
+
+check() {
+	ninja -C build check-lldb
+}
+
+package() {
+	# backtracing/debugging pretty much anything is going to need libc debug symbols
+	# not everything, but the common case needs this, and it's a small dep in comparison
+	depends="musl-dbg"
+
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 build/docs/man/*.1 -t "$pkgdir"/usr/share/man/man1/
+	python3 -m compileall -fq "$pkgdir"/usr/lib/python3*
+}
+
+dev() {
+	default_dev
+
+	# move back main symlink, because py3-lldb links to it
+	mv "$subpkgdir"/usr/lib/liblldb.so "$pkgdir"/usr/lib/
+}
+
+py3() {
+	pkgdesc="Python3 module for LLDB"
+	depends="$pkgname=$pkgver-r$pkgrel python3"
+	replaces="py-lldb"
+
+	amove usr/lib/python3.*
+}
+
+sha512sums="
+5a77bcf1e976c572b9642fe9bbdf723dcef914bdc567947e9ee8e8f2d589bc3e207554e32ee5a5a5b11f20e1dd506428126c2fd6b0832457aea4b7d1ba61687a  llvm-project-23.1.7.src.tar.xz
+"

@@ -1,0 +1,44 @@
+# Contributor: Dmitry Zakharchenko <dmitz@disroot.org>
+# Maintainer: Robert Mongold <rtmongold@gmail.com>
+pkgname=exercism
+pkgver=3.5.9
+pkgrel=0
+pkgdesc="Command-line client for exercism.io"
+url="https://github.com/exercism/cli"
+arch="all"
+license="MIT"
+makedepends="go"
+options="net" # go
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/exercism/cli/archive/v$pkgver.tar.gz"
+builddir="$srcdir"/cli-$pkgver
+
+export GOFLAGS="$GOFLAGS -modcacherw"
+
+build() {
+	go build -o bin/exercism exercism/main.go
+}
+
+check() {
+	# tests use runtime Caller to find fixtures
+	GOFLAGS="${GOFLAGS/-trimpath/}" go test ./...
+}
+
+package() {
+	install -Dm755 bin/exercism "$pkgdir"/usr/bin/exercism
+
+	install -Dm644 shell/exercism_completion.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/$pkgname
+	install -Dm644 shell/exercism.fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/$pkgname.fish
+	install -Dm644 shell/exercism_completion.zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_$pkgname
+}
+
+sha512sums="
+95ec1feacb43e15901bcf4632bcbbc5db0923d4d5bbef6d738ba0ae46936cfac84e89f473aeff51ae1366d081c0f653a39a07b9e60f2ccbfbdc1ec33da515b5c  exercism-3.5.9.tar.gz
+"

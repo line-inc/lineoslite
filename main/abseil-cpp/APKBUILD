@@ -1,0 +1,177 @@
+# Contributor: Bart Ribbers <bribbers@disroot.org>
+# Maintainer: Leon White <badfunkstripe@gmail.com>
+pkgname=abseil-cpp
+pkgver=20260817.0
+pkgrel=0
+pkgdesc="Abseil Common Libraries (C++)"
+url="https://abseil.io/"
+arch="all"
+license="Apache-2.0"
+depends_dev="linux-headers"
+makedepends="
+	$depends_dev
+	cmake
+	gtest-dev
+	samurai
+	"
+checkdepends="tzdata"
+subpackages="$pkgname-dev"
+source="https://github.com/abseil/abseil-cpp/archive/$pkgver/abseil-cpp-$pkgver.tar.gz
+	0001-test.patch
+	0002-abseil.patch
+	0003-swisstable-collisions.patch
+	"
+
+# Run this to get the current list of libs in abseil-cpp after build
+# find src/abseil-cpp-*/build/ -name "libabsl_*.so.*" -type f | sed 's|.*/libabsl_||; s|\.so\..*||' | sort -u
+_libs="
+	base
+	base_cpu_detect
+	city
+	civil_time
+	clock_interface
+	cord
+	cord_internal
+	cordz_functions
+	cordz_handle
+	cordz_info
+	cordz_sample_token
+	crc32c
+	crc_cord_state
+	crc_internal
+	debugging_internal
+	decode_rust_punycode
+	demangle_internal
+	demangle_rust
+	die_if_null
+	examine_stack
+	exception_safety_testing
+	exponential_biased
+	failure_signal_handler
+	flags_commandlineflag
+	flags_commandlineflag_internal
+	flags_config
+	flags_internal
+	flags_marshalling
+	flags_parse
+	flags_private_handle_accessor
+	flags_program_name
+	flags_reflection
+	flags_usage
+	flags_usage_internal
+	generic_printer_internal
+	graphcycles_internal
+	hardening
+	hash
+	hash_generator_testing
+	hashtable_profiler
+	hashtablez_sampler
+	int128
+	kernel_timeout_internal
+	leak_check
+	log_entry
+	log_flags
+	log_globals
+	log_initialize
+	log_internal_check_op
+	log_internal_conditions
+	log_internal_fnmatch
+	log_internal_format
+	log_internal_globals
+	log_internal_log_sink_set
+	log_internal_message
+	log_internal_nullguard
+	log_internal_proto
+	log_internal_structured_proto
+	log_internal_test_actions
+	log_internal_test_helpers
+	log_internal_test_matchers
+	log_severity
+	log_sink
+	malloc_internal
+	per_thread_sem_test_common
+	periodic_sampler
+	poison
+	pow10_helper
+	profile_builder
+	random_distributions
+	random_internal_distribution_test_util
+	random_internal_entropy_pool
+	random_internal_platform
+	random_internal_randen
+	random_internal_randen_hwaes
+	random_internal_randen_hwaes_impl
+	random_internal_randen_slow
+	random_internal_seed_material
+	random_seed_gen_exception
+	random_seed_sequences
+	raw_hash_set
+	raw_logging_internal
+	scoped_mock_log
+	scoped_set_env
+	simulated_clock
+	source_location
+	spinlock_test_common
+	spinlock_wait
+	stack_consumption
+	stacktrace
+	status
+	status_builder
+	status_matchers
+	statusor
+	str_format_internal
+	strerror
+	strings
+	strings_internal
+	symbolize
+	synchronization
+	test_instance_tracker
+	throw_delegate
+	time
+	time_internal_test_util
+	time_zone
+	tracing_internal
+	utf8_for_code_point
+	vlog_config_internal
+	"
+
+for _lib in $_libs; do
+	subpackages="$subpackages $pkgname-${_lib//_/-}:abseillib"
+done
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_SHARED_LIBS=ON \
+		-DABSL_BUILD_TESTING=ON \
+		-DABSL_BUILD_TEST_HELPERS=ON \
+		-DABSL_USE_EXTERNAL_GOOGLETEST=ON \
+		-DABSL_PROPAGATE_CXX_STD=ON \
+		-DABSL_FIND_GOOGLETEST=ON
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+abseillib() {
+	pkgdesc="Abseil Common C++ library: $subpkgname"
+
+	local libname="${subpkgname#"$pkgname"-}"
+	amove usr/lib/libabsl_${libname//-/_}.so.*
+}
+
+sha512sums="
+27e2db9269aff1c114c3fd26e501fcc186678102326f580a81c4c04392175523eb13967ffa36a43acfdf92498377d80d849558cf0c341fae1f83e677ab87a08e  abseil-cpp-20260817.0.tar.gz
+073ef60049df3a9803ed292c0c73754158b607f4ef353c643c006d0ec08482281ebdc76280e83748940e367f8661488dacdfa78a30a8b4d201999fc6db853f0b  0001-test.patch
+85b361fd0b035950542688b7983532a825b1797faeb3cd66d704d5997881a815c963ef0a8bc1010cc57f1f48a9c49e33bc9dba244e360543c71ec78df1a6f202  0002-abseil.patch
+4977aa97ea4d862fcb3e5d96ef47fffb5ee0184ee21819622a4fc772ef6b87803e0062b069f9cf4819b86e13e1a94060ffef6347df11a4535f7c7704556557fc  0003-swisstable-collisions.patch
+"

@@ -1,0 +1,39 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-django-js-reverse
+#_pkgreal is used by apkbuild-pypi to find modules at PyPI
+_pkgreal=django-js-reverse
+pkgver=1.0.0
+pkgrel=0
+pkgdesc="Javascript url handling for Django that doesn't hurt."
+url="https://pypi.python.org/project/django-js-reverse"
+arch="noarch"
+license="MIT"
+depends="py3-django"
+checkdepends="py3-coverage"
+makedepends="py3-setuptools py3-gpep517 py3-wheel"
+source="$pkgname-$pkgver.tar.gz::https://github.com/vintasoftware/django-js-reverse/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+subpackages="$pkgname-pyc"
+options="!check" # Requires py3-js2py
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	DJANGO_SETTINGS_MODULE=tests.settings "$builddir"/.testenv/bin/python3 -m coverage run -p django_js_reverse/tests/unit_tests.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+f2541636eecadbf4e18123acfa4dc0be160cd87779fc5dd2d3c58df05cc023ac927100c97403e8d8834869a82b1f6993d2b3f7218928042bffbd81d76c12dba9  py3-django-js-reverse-1.0.0.tar.gz
+"

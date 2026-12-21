@@ -1,0 +1,35 @@
+# Contributor: Adam Saponara <as@php.net>
+# Maintainer: Adam Saponara <as@php.net>
+pkgname=termbox
+pkgver=1.1.4
+pkgrel=0
+pkgdesc="Legacy-free alternative to ncurses"
+url="https://github.com/termbox/termbox"
+arch="all"
+license="MIT"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check" # test suite not included in tagged releases
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/termbox/termbox/archive/v$pkgver.tar.gz
+	termbox.pc
+	"
+
+prepare() {
+	default_prepare
+	sed -i "s/@VERSION@/$pkgver/g" "$srcdir"/termbox.pc
+}
+
+build() {
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" prefix=/usr install
+	install -Dm644 -t "$pkgdir"/usr/lib/pkgconfig "$srcdir"/termbox.pc
+	install -Dm644 -t "$pkgdir"/usr/share/licenses/"$pkgname" COPYING
+}
+
+sha512sums="
+7bf81958ef27784b51dc2642fe013b345c58631ab0a37a795e1127f970c056557e07d84c5a9a595b96cecd4a1284e11cd21edc29ef1829317ab26deb795f516f  termbox-1.1.4.tar.gz
+fb21d11c4c19d454375bc06bcc09702db0c008203f3c154cb7cc0f3f4445b0cc9f6b3207e54cafb7ddc67ef2877990305be40511d9ff1c62dd61dd8db15d6b68  termbox.pc
+"

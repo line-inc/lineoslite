@@ -1,0 +1,226 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-plasma
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=plasma-workspace
+pkgver=6.8.4
+pkgrel=0
+pkgdesc="KDE Plasma Workspace"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+url="https://kde.org/plasma-desktop/"
+license="(GPL-2.0-only OR GPL-3.0-only) AND LGPL-2.1-or-later AND GPL-2.0-or-later AND MIT AND LGPL-2.1-only AND LGPL-2.0-or-later AND (LGPL-2.1-only OR LGPL-3.0-only) AND LGPL-2.0-only"
+depends="
+	accountsservice
+	fprintd
+	kactivitymanagerd
+	kde-cli-tools
+	kded
+	kio-extras
+	kirigami
+	kirigami-addons
+	kwin
+	milou
+	pipewire-session-manager
+	plasma-integration
+	qt6-qttools
+	tzdata
+	xdg-desktop-portal-gtk
+	"
+depends_dev="
+	baloo-dev
+	breeze-dev
+	eudev-dev
+	gpsd-dev
+	icu-dev
+	iso-codes-dev
+	karchive-dev
+	kauth-dev
+	kcmutils-dev
+	kcoreaddons-dev
+	kcrash-dev
+	kdbusaddons-dev
+	kdeclarative-dev
+	kded-dev
+	kglobalaccel-dev
+	kglobalacceld-dev
+	kguiaddons-dev
+	kholidays-dev
+	ki18n-dev
+	kiconthemes-dev
+	kidletime-dev
+	kio-dev
+	kitemmodels-dev
+	knewstuff-dev
+	knotifications-dev
+	knotifyconfig-dev
+	kpackage-dev
+	kparts-dev
+	kpipewire-dev
+	kquickcharts-dev
+	krunner-dev
+	kscreenlocker-dev
+	kstatusnotifieritem-dev
+	ksvg-dev
+	ktexteditor-dev
+	ktextwidgets-dev
+	kunitconversion-dev
+	kuserfeedback-dev
+	kwayland-dev
+	kwin-dev
+	layer-shell-qt-dev
+	libcanberra-dev
+	libkexiv2-dev
+	libkscreen-dev
+	libksysguard-dev
+	libplasma-dev>=$pkgver
+	libqalculate-dev
+	networkmanager-qt-dev
+	phonon-dev
+	plasma-activities-stats-dev
+	plasma-wayland-protocols
+	plasma5support-dev
+	prison-dev
+	qcoro-dev
+	qt6-qtlocation-dev
+	qt6-qtpositioning-dev
+	qt6-qtwayland-dev
+	union-dev
+	wayland-dev
+	wayland-protocols
+	zlib-dev
+	"
+makedepends="$depends_dev
+	extra-cmake-modules
+	kded
+	kdoctools-dev
+	libxtst-dev
+	qt6-qtdeclarative-private-dev
+	qt6-qttools-dev
+	samurai
+	xdotool
+	"
+checkdepends="
+	dbus
+	dbus-x11
+	py3-gobject3
+	xwayland-run
+	"
+subpackages="
+	$pkgname-dbg
+	$pkgname-dev
+	$pkgname-libs
+	$pkgname-doc
+	$pkgname-lang
+	$pkgname-systemd
+	$pkgname-zsh-completion
+	"
+
+case "$pkgver" in
+	*.*.9*) _rel=unstable;;
+	*) _rel=stable;;
+esac
+
+# strip fourth version component for source URL
+case "$pkgver" in
+	*.*.*.*) _pkgver="${pkgver%.*}" ;;
+	*) _pkgver="$pkgver" ;;
+esac
+
+_repo_url="https://invent.kde.org/plasma/plasma-workspace.git"
+source="https://download.kde.org/$_rel/plasma/$_pkgver/plasma-workspace-$pkgver.tar.xz
+	org.kde.timezone.rules
+	"
+
+replaces="xdg-desktop-portal-kde<=6.1.5-r0 plasma-desktop<=6.3.5-r0"
+
+# secfixes:
+#   6.0.5.1-r0:
+#     - CVE-2024-36041
+
+build() {
+	# reduce size of debug syms
+	CFLAGS="$CFLAGS -O2 -g1" CXXFLAGS="$CXXFLAGS -O2 -g1" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DINSTALL_SDDM_WAYLAND_SESSION=ON
+
+	# workaround for:
+	# https://invent.kde.org/plasma/plasma-workspace/-/issues/132
+	ninja -C build shell/qwayland-plasma-shell.h
+	ninja -C build shell/wayland-plasma-shell-client-protocol.h
+
+	cmake --build build
+}
+
+check() {
+	local skipped_tests="(tasktoolstest"
+	local tests="
+		applet_activitybar_smoketest
+		applet_analogclock_smoketest
+		applet_appmenu_smoketest
+		dbusmethodcalltest
+		dbuspropertiestest
+		dbusservicewatchertest
+		dbussignalwatchertest
+		fetchinitialplayertest
+		keystatetest
+		klipper-testHistoryCycler
+		klipper-testHistoryModel
+		klipper_v3migrationtest
+		klippertest
+		locationsrunnertest
+		lockedtest
+		mediakeystest
+		mprisdeclarativetest
+		servicerunnertest
+		shelltest
+		tasksmodeltest
+		testdesktop
+		testimagebackend
+		testimagefinder
+		testimagefrontend
+		testimagelistmodel
+		testimageproxymodel
+		testmediametadatafinder
+		testpackageimagelistmodel
+		testrunnermodel
+		testslidefiltermodel
+		testslidemodel
+		tst_triangleFilter
+		waylandtasksmodeltest
+		xwindowtasksmodeltest
+		"
+	case "$CARCH" in
+		loongarch64) tests="$tests servicerunnertest" ;;
+		s390x) tests="$tests klipper_v3migrationtest" ;;
+	esac
+
+	for test in $tests; do
+		skipped_tests="$skipped_tests|$test"
+	done
+	skipped_tests="$skipped_tests)"
+	wlheadless-run -- dbus-run-session ctest --test-dir build -E "$skipped_tests"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	if [ -d "$pkgdir"/home ]; then
+		rm -r "${pkgdir:?}"/home
+	fi
+
+	install -Dm644 "$srcdir"/org.kde.timezone.rules "$pkgdir"/usr/share/polkit-1/rules.d/org.kde.timezone.rules
+}
+
+lang() {
+	default_lang
+
+	replaces="plasma-desktop-lang<=6.3.5-r0"
+}
+
+sha512sums="
+97c945fee65a2a42a5e12b7d1914855fe30c1432c121d484221016e1408590d6d9db1807db2a3a5ad7308dcfdf1e4a0f8f6532f59a1139c9435785c4a171524a  plasma-workspace-6.8.4.tar.xz
+1bada9221c309583111c7bcdbc841b771e682957023eefd8b921a9848e19aee27071316aac9cbb712a26ec657c0b024e459e09001efe654d9e72a6d99fe9ee76  org.kde.timezone.rules
+"

@@ -1,0 +1,44 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=emacs-lab
+pkgver=3.10.0
+pkgrel=0
+_pkgreal=lab
+pkgdesc="Emacs interface for GitLab"
+url="https://github.com/isamert/lab.el"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="
+	cmd:curl
+	cmd:emacs
+	emacs-async-await
+	emacs-compat
+	emacs-f
+	emacs-memoize
+	emacs-promise
+	emacs-request
+	emacs-s
+	"
+makedepends="emacs-nox"
+source="https://github.com/isamert/lab.el/archive/v$pkgver/emacs-lab-$pkgver.tar.gz"
+builddir="$srcdir/lab.el-$pkgver"
+options="!check" # no tests provided
+
+build() {
+	emacs -batch -q -no-site-file -L . \
+		-f batch-byte-compile \
+		./*.el
+}
+
+package() {
+	install -Dvm644 ./*.el ./*.elc \
+		-t "$pkgdir"/usr/share/emacs/site-lisp/
+
+	cd "$pkgdir"/usr/share/emacs/site-lisp
+	emacs -batch -q -no-site-file \
+		-eval "(loaddefs-generate \".\" \"$_pkgreal-loaddefs.el\")"
+}
+
+sha512sums="
+060d6ebdfb407a9ec91a333ffd0be9c4b1edfd59b30f959e936d103396a8b22024ba6ee1a838994d30640c15478f8fa2dcd9256ff6222554df7346f24163200e  emacs-lab-3.10.0.tar.gz
+"

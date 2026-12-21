@@ -1,0 +1,4 @@
+# Alpine Linux releases LineOS Lite is built for (one per line). The newest
+# stable Alpine release is added by CI on its own once LineOS Lite builds
+# and passes the checks there; releases already published stay built.
+v3.25

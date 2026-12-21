@@ -1,0 +1,39 @@
+# Contributor: Duncan Bellamy <dunk@denkimushi.com>
+# Maintainer: Duncan Bellamy <dunk@denkimushi.com>
+pkgname=qrupdate
+pkgver=1.2.0
+pkgrel=0
+pkgdesc="Fork of the qrupdate library for future maintenance"
+url="https://gitlab.mpi-magdeburg.mpg.de/koehlerm/qrupdate-ng"
+arch="all"
+license="GPL-3.0-only"
+makedepends="cmake lapack-dev gfortran openblas-dev"
+subpackages="$pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://gitlab.mpi-magdeburg.mpg.de/koehlerm/qrupdate-ng/-/archive/v$pkgver.tar.gz
+	"
+builddir="$srcdir/$pkgname-ng-v$pkgver-328f929492008e742619a4b1fc1643253aa1712c"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake3.5 -B build -G "Unix Makefiles" \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		$CMAKE_CROSSOPTS .
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build -E test_tchinx
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+bf77a78461ab17ce6e592d357dc3ca49e453f8508215caa38255e8e694fcd353ac65309dc334ab7b13529c7dc97f70693a7c9c97dfaa1c26d48574516d0ddc13  qrupdate-1.2.0.tar.gz
+"

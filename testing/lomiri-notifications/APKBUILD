@@ -1,0 +1,41 @@
+# Contributor: Aster Boese <asterboese@mailbox.org>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=lomiri-notifications
+pkgver=1.4.0
+pkgrel=1
+pkgdesc="An implementation of the Free Desktop Notification server for Lomiri"
+url="https://gitlab.com/ubports/development/core/lomiri-notifications"
+arch="all"
+license="GPL-3.0-only"
+makedepends="
+	cmake
+	libqtdbustest-qt5
+	qt5-qtbase-dev
+	qt5-qtdeclarative-dev
+	qt5-qtquickcontrols2-dev
+	samurai
+	"
+subpackages="$pkgname-dev"
+source="https://gitlab.com/ubports/development/core/lomiri-notifications/-/archive/$pkgver/lomiri-notifications-$pkgver.tar.gz"
+options="!check" # tests fail
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+0cc3366cb108a74d0216eb5f4a2cf875c6dd4c7a2914e8677fa8e860478fe8564d0c26736b256c9c8d64d496d0619c3fa9c5b7cdbfeddd3076e3e7894d44a8da  lomiri-notifications-1.4.0.tar.gz
+"

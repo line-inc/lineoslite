@@ -1,0 +1,30 @@
+# Configuration for /etc/init.d/pgpool
+
+# Path to the pgpool.conf configuration file.
+#config_file="/etc/pgpool/pgpool.conf"
+
+# Path to the pool_hba.conf configuration file.
+#hba_file="/etc/pgpool/pool_hba.conf"
+
+# Path to the pgpool key file.
+#key_file="/etc/pgpool/pool.key"
+
+# Path to the pcp.conf configuration file.
+#pcp_file="/etc/pgpool/pcp.conf"
+
+# By default, pgpool's stderr is sent to syslog. Set this variable to redirect
+# it to a file instead.
+# logfile="/var/log/pgpool/pgpool.log"
+
+# Command that receives pgpool's stderr if 'logfile' isn't set. The default
+# sends it to syslog. Set to an empty string to disable it.
+# Note that pgpool logs to syslog on its own if log_destination = 'syslog' in
+# pgpool.conf (the default in the packaged config), so this only catches what
+# pgpool writes to stderr outside of its regular logging.
+#error_logger="logger -t $RC_SVCNAME -p local0.err >/dev/null 2>&1"
+
+# Additional options for pgpool(1).
+#command_args=""
+
+# Uncomment to run with process supervisor.
+# supervisor="supervise-daemon"

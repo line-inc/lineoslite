@@ -1,0 +1,36 @@
+# Contributor: prspkt <prspkt@protonmail.com>
+# Maintainer: prspkt <prspkt@protonmail.com>
+pkgname=scrcpy
+pkgver=5.0.1
+pkgrel=1
+pkgdesc="Display and control your Android device"
+url="https://github.com/Genymobile/scrcpy"
+arch="all !s390x !ppc64le" # limited by android-tools
+license="Apache-2.0"
+options="!check" # no test suite
+depends="android-tools"
+makedepends="ffmpeg-dev mesa-dev meson sdl3-dev libusb-dev"
+subpackages="$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-zsh-completion"
+source="scrcpy-$pkgver.tar.gz::https://github.com/Genymobile/scrcpy/archive/v$pkgver.tar.gz
+	https://github.com/Genymobile/scrcpy/releases/download/v$pkgver/scrcpy-server-v$pkgver"
+
+build() {
+	abuild-meson \
+		-Dcompile_server=false \
+		-Dprebuilt_server=/usr/share/scrcpy/scrcpy-server-v$pkgver \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	install -Dm644 "$srcdir"/scrcpy-server-v$pkgver \
+		"$pkgdir"/usr/share/scrcpy/scrcpy-server
+}
+
+sha512sums="
+2389b0ba4ad3a556765f5b09758211df3fc230c95ddbf01926415da669e006f09c93816b8504992d715287f87e03c247cc6a7c9f513fff20106b112aff334c09  scrcpy-5.0.1.tar.gz
+b84ab39f0e2c8f49b5e305f175b082aa6cb18e1b20bededdaa2d8592c0e3c7251cdeabebad75473a12399dcbe409a516bf089b45c0d69386e1ec49b7e7821f7a  scrcpy-server-v5.0.1
+"

@@ -1,0 +1,60 @@
+# Contributor: Stuart Cardall <developer@it-offshore.co.uk>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=libqmi
+pkgver=1.38.0_git20261115
+_commit=1cad48593c8335b9b18992f97bf5320b110a112a
+pkgrel=0
+pkgdesc="QMI modem protocol helper library"
+url="https://www.freedesktop.org/wiki/Software/libqmi"
+arch="all"
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+makedepends="
+	bash-completion-dev
+	glib-dev
+	gobject-introspection-dev
+	help2man
+	libgudev-dev
+	libmbim-dev
+	libqrtr-glib-dev
+	linux-headers
+	meson
+	python3
+	"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-bash-completion
+	qmi-utils
+	"
+#source="https://gitlab.freedesktop.org/mobile-broadband/libqmi/-/archive/$pkgver/libqmi-$pkgver.tar.gz"
+source="https://gitlab.freedesktop.org/mobile-broadband/libqmi/-/archive/$_commit/libqmi-$_commit.tar.gz"
+builddir="$srcdir/$pkgname-$_commit"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		. output
+	meson compile -C output
+}
+
+check() {
+	local tests=$(meson test --list -C output)
+	case "$CARCH" in
+		s390x) tests=${tests//test-message} ;;
+	esac
+	meson test --print-errorlogs -C output $tests
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+utils() {
+	pkgdesc="$pkgdesc (CLI utilities)"
+
+	amove usr/bin
+}
+
+sha512sums="
+2ca6c039a07d42594ce6b1adfd5d5286f9b21e04081ba88a79c63fc6b9112ce66201a4003faea73c00c8ee2fc96de8f34b2c637c77602a7ce4c48bdf84773e8d  libqmi-1cad48593c8335b9b18992f97bf5320b110a112a.tar.gz
+"

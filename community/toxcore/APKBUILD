@@ -1,0 +1,60 @@
+# Contributor: Nicolas Lorin <androw95220@gmail.com>
+# Contributor: Jonathan Sieber <mail@strfry.org>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Robert Mongold <rtmongold@gmail.com>
+pkgname=toxcore
+pkgver=0.2.25
+pkgrel=0
+_cmp=1596748fa56177c2015b0ebfc56bb53608d3bae3
+pkgdesc="Tox communication project - C core"
+url="https://tox.chat/"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="
+	cmake
+	libconfig-dev
+	libsodium-dev
+	libvpx-dev
+	linux-headers
+	opus-dev
+	samurai
+	"
+checkdepends="gtest-dev"
+subpackages="$pkgname-bash-completion $pkgname-dev $pkgname-libs"
+source="$pkgname-$pkgver.tar.gz::https://github.com/TokTok/c-toxcore/archive/refs/tags/v$pkgver.tar.gz
+	cmp-$_cmp.tar.gz::https://github.com/TokTok/cmp/archive/$_cmp.tar.gz
+	"
+builddir="$srcdir/c-toxcore-$pkgver"
+options="net" # tests require networking
+
+prepare() {
+	mv ../cmp-$_cmp/* third_party/cmp/
+	default_prepare
+}
+
+build() {
+	CFLAGS="$CFLAGS -flto=auto" \
+	CXXFLAGS="$CXXFLAGS -flto=auto" \
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DENABLE_STATIC=OFF \
+		-DENABLE_SHARED=ON \
+		-DUNITTEST="$(want_check && echo ON || echo OFF)"
+
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+fc7cae0f1d7816e5a2f7f7dd341c90446ac5181ef58d240c64648248b2a4c377178f07c040a9f6a26d6853341aa6fb3a8b6b073466776cf38a7d008a059bf288  toxcore-0.2.25.tar.gz
+be8db9aaedd59736df41068127ca5f2172f11c3c44e6df806d42cdc2d848a8f962bb7fcc6b3587eab5d783f2ad147af826bdccc1c661bd4c2d9ad2f07185f097  cmp-1596748fa56177c2015b0ebfc56bb53608d3bae3.tar.gz
+"

@@ -1,0 +1,24 @@
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=sslscan
+pkgver=2.2.4
+pkgrel=0
+pkgdesc="fast SSL/TLS configuration scanner"
+url="https://github.com/rbsec/sslscan"
+arch="all"
+license="GPL-3.0-or-later OpenSSL"
+makedepends="zlib-dev openssl-dev>3 perl"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/rbsec/sslscan/archive/refs/tags/$pkgver.tar.gz"
+options="!check" # No test suite
+
+build() {
+	make GIT_VERSION=$pkgver
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+0eaff5b7d4c32a795d92ef882db64139efa906a3bd2e84e0bf1e3a442ae38b03990c985266a924c2a39aa8ba82fb90523e442c75ee6bce2bc000b593cb3ecad7  sslscan-2.2.4.tar.gz
+"

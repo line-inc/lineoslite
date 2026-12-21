@@ -1,0 +1,224 @@
+# Contributor: V.Krishn <vkrishn4@gmail.com>
+# Contributor: Eivind Uggedal <eu@eju.no>
+# Contributor: TBK <alpine@jjtc.eu>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=valkey
+pkgver=9.2.1
+pkgrel=0
+pkgdesc="Open source high-performance key/value datastore (fork of Redis)"
+url="https://valkey.io/"
+arch="all"
+license="BSD-3-Clause AND BSD-2-Clause AND MIT AND BSL-1.0"
+pkgusers="valkey"
+pkggroups="valkey"
+# Bundled libraries (mostly from deps/README.md):
+#
+# Name             | Version  | Customized | License
+# -----------------|----------|------------|-------------
+# jemalloc         | 5.3.0    | yes        | BSD-2-Clause
+# libvalkey        | 0.5.0    | no         | BSD-3-Clause
+# linenoise        | 1.0      | no         | BSD-2-Clause
+# lua              | 5.1      | yes        | MIT
+# lz4              | 1.10.0   | yes        | BSD-2-Clause
+# hdrhistogram-c   | e4448cf  | yes        | (CC0-1.0 OR BSD-2-Clause)
+# fast_float/ffc.h | 26.03.02 | ?          | (MIT OR Apache-2.0 OR BSL-1.0)
+# gtest-parallel   | cd488bd  | no         | Apache-2.0
+# fpconv           | unknown  | ?          | BSL-1.0
+#
+# lz4 can't be linked dynamically: LZ4F_*_advanced() is not exported from liblz4.so.
+makedepends="linux-headers openssl-dev"
+checkdepends="tcl procps"
+install="
+	$pkgname.pre-install
+	$pkgname.post-install
+	$pkgname-compat.pre-install
+	"
+subpackages="
+	$pkgname-lua
+	$pkgname-tls
+	$pkgname-benchmark
+	$pkgname-cli
+	$pkgname-compat::noarch
+	$pkgname-openrc
+	"
+source="https://github.com/valkey-io/valkey/archive/$pkgver/valkey-$pkgver.tar.gz
+	valkey-loadmod.patch
+	no-lua-rpath.patch
+	valkey.conf.patch
+	sentinel.conf.patch
+	$pkgname.initd
+	$pkgname.confd
+	$pkgname-sentinel.initd
+	$pkgname-sentinel.confd
+	"
+
+# secfixes:
+#   9.2.0-r0:
+#     - CVE-2026-130822
+#   9.1.3-r0:
+#     - CVE-2026-56684
+#     - CVE-2026-63639
+#   9.0.4-r0:
+#     - CVE-2026-23479
+#     - CVE-2026-25243
+#     - CVE-2026-23631
+#   9.0.3-r0:
+#     - CVE-2025-67733
+#     - CVE-2026-21863
+#     - CVE-2026-27623
+#   8.1.4-r0:
+#     - CVE-2025-49844
+#     - CVE-2025-46817
+#     - CVE-2025-46818
+#     - CVE-2025-46819
+#   8.1.1-r2:
+#     - CVE-2025-32023
+#     - CVE-2025-48367
+#   8.1.1-r1:
+#     - CVE-2025-27151
+#   7.2.9-r0:
+#     - CVE-2025-21605
+#   7.2.8-r0:
+#     - CVE-2024-46981
+#     - CVE-2024-51741
+#   7.2.7-r0:
+#     - CVE-2024-31227
+#     - CVE-2024-31228
+#     - CVE-2024-31449
+
+case "$CARCH" in
+	# Tests are flaky.
+	loongarch64) options="!check";;
+esac
+
+export CFLAGS="$CFLAGS -DUSE_MALLOC_USABLE_SIZE -O2 -flto=auto"
+_make_flags="
+	DEBUG=
+	OPTIMIZATION=
+	V=echo
+	USE_JEMALLOC=no
+	MALLOC=libc
+	BUILD_TLS=module
+	BUILD_RDMA=no
+	BUILD_LUA=module
+	USE_LIBBACKTRACE=no
+	USE_REDIS_SYMLINKS=yes
+	PREFIX=/usr
+	"
+_modules_dir="usr/lib/$pkgname/modules"
+_modules_cfgdir="etc/$pkgname/modules"
+
+build() {
+	make all $_make_flags
+}
+
+check() {
+	case "$CARCH" in
+		# memory overhead tracking test fails on 32-bit architectures
+		armv7 | armhf | x86) rm tests/unit/tracking.tcl ;;
+	esac
+
+	# Skip MPTCP tests if the running kernel lacks MPTCP support.
+	local test_opts=
+	if ! [ -d /proc/sys/net/mptcp ]; then
+		test_opts="--skipunit unit/mptcp"
+	fi
+
+	# Skip flaky tests and benchmarks. Cluster tests time out on busy builders.
+	# The "Socket Prioritization: INFO stats" test depends on the load generated
+	# by the skipped "Benchmark standalone replica sync" test.
+	./runtest \
+		--config loadmodule "$builddir/src/modules/lua/libvalkeylua.so" \
+		--skiptest 'slave buffer are counted correctly' \
+		--skiptest '/(?i)benchmark' \
+		--skiptest 'Socket Prioritization: INFO stats and debug QoS metrics' \
+		--skiptest 'BZPOPMIN unblock but the key is expired and then block again - reprocessing command' \
+		--skipunit tests/unit/cluster \
+		--no-latency \
+		$test_opts
+}
+
+package() {
+	make install $_make_flags \
+		INSTALL_BIN="$pkgdir/usr/bin" \
+		INSTALL_LIB="$pkgdir/$_modules_dir"
+
+	install -D -m755 src/valkey-tls.so "$pkgdir/$_modules_dir/tls.so"
+
+	cd "$pkgdir"
+
+	# Use consistent naming.
+	mv "$_modules_dir"/libvalkeylua.so "$_modules_dir"/lua.so
+
+	# NOTE: /etc/valkey and /etc/valkey/sentinel.conf must be writable for valkey,
+	# otherwise Sentinel fails to start.
+	install -d -m 750 -o valkey -g valkey \
+		etc/valkey \
+		etc/valkey/valkey.d \
+		"$_modules_cfgdir" \
+		var/lib/valkey \
+		var/lib/valkey/sentinel
+
+	install -D -m 640 -o root -g valkey "$builddir"/valkey.conf etc/valkey/valkey.conf
+	install -D -m 640 -o valkey -g valkey "$builddir"/sentinel.conf etc/valkey/sentinel.conf
+
+	echo "loadmodule /$_modules_dir/lua.so" > "$_modules_cfgdir"/lua.conf
+	echo "loadmodule /$_modules_dir/tls.so" > "$_modules_cfgdir"/tls.conf
+
+	install -D -m 755 "$srcdir"/valkey.initd etc/init.d/valkey
+	install -D -m 755 "$srcdir"/valkey-sentinel.initd etc/init.d/valkey-sentinel
+	install -D -m 644 "$srcdir"/valkey.confd etc/conf.d/valkey
+	install -D -m 644 "$srcdir"/valkey-sentinel.confd etc/conf.d/valkey-sentinel
+
+	install -d -m 750 -o valkey -g valkey \
+		var/lib/valkey \
+		var/lib/valkey/sentinel
+}
+
+benchmark() {
+	pkgdesc="Valkey benchmarking tool"
+
+	amove usr/bin/valkey-benchmark
+}
+
+cli() {
+	pkgdesc="Valkey CLI client"
+
+	amove usr/bin/valkey-cli
+}
+
+lua() {
+	pkgdesc="Lua module for Valkey"
+	depends="$pkgname=$pkgver-r$pkgrel"
+
+	amove "$_modules_dir"/lua.so
+	amove "$_modules_cfgdir"/lua.conf
+}
+
+tls() {
+	pkgdesc="TLS module for Valkey"
+	depends="$pkgname=$pkgver-r$pkgrel"
+
+	amove "$_modules_dir"/tls.so
+	amove "$_modules_cfgdir"/tls.conf
+}
+
+compat() {
+	pkgdesc="Valkey command symlinks and system group for compatibility with redis"
+	depends="!redis !redict-compat"
+
+	amove usr/bin/redis-*
+	rm "$subpkgdir"/usr/bin/redis-benchmark
+}
+
+sha512sums="
+63cc3712c5020dba203f0106917ab02ed8af4b59b689a7aa32253d53bb578890ca8d52feb28f0c0d2dfb2d7ed7b5a9dfae5cf94f672499eb0b8a95dcb2fee4ac  valkey-9.2.1.tar.gz
+9011bf45eb8187d6ebd04c7f1a32110805e5bbaf821c7fa833268eda3ea25fded66a7820dfbb2ab1e075542d1e463eac8cd3be85d138aad30b855f6e8ece9f5f  valkey-loadmod.patch
+0f9591cf80e6cfff7a62e30bd1ce7d22a88918063917a41c96fbe9c81b19bc52c61accaf3885b46f763892312f5fc98dead8a4933ec15cdde517d12734e22ce7  no-lua-rpath.patch
+92bd170d6822e1a2567bf97a1acf9f392ddbbfb1819f5cad51c716afd5fc88fd97935d9c89a147cd32e49007b70ccf591525006687c41b04a6d74c5f4d7e3461  valkey.conf.patch
+3ad18160359a07c6b5fcdbb6087c1f910a9a609def45ee3e3757a0674d615e126b37273e946415776d93abe7a71418b381aa14b98d13c3e47af8b337f281b218  sentinel.conf.patch
+5fe7b308fd70f011c58b2e6f16390f8b9129b6415b5d7cedbd0c495b3ddc107de81be5c603379336b67ba5ddad546ad8c5e41e465148b434b04ee0155e6511bb  valkey.initd
+639a007f7e98cf7614d2afb6e109042883030e0bdf4eaf1dc3df3ecab8043d6be30647e1e46295f783efc7baf42dc420b2e5dcf388913efdc5bdf2cd1e418f9f  valkey.confd
+6b9f9a6e22478df83e3804c8b709e014d18cc1edc93ed3400aad43161a01891ebb0d9786ac8c4dc27dc2e83acd4ef6553b98a92abc1890bad9b1c3d86ed6ad57  valkey-sentinel.initd
+926316561f0802b577caee03e7bccc5538dc8270095df95853549fdd519fac8d0e89bc3e563cdba2d7ec0dfe10db5e50b95859549597beec894c820abfdbecee  valkey-sentinel.confd
+"

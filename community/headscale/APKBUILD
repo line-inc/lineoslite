@@ -1,0 +1,70 @@
+# Contributor: Patrycja Rosa <alpine@ptrcnull.me>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=headscale
+pkgver=0.29.6
+pkgrel=0
+pkgdesc="Open source, self-hosted implementation of the Tailscale control server"
+url="https://github.com/juanfont/headscale"
+arch="all"
+license="BSD-3-Clause"
+pkgusers="headscale"
+pkggroups="headscale"
+makedepends="go"
+checkdepends="postgresql17"
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-openrc
+	$pkgname-zsh-completion
+	$pkgname-systemd
+	"
+install="$pkgname.pre-install"
+source="headscale-$pkgver.tar.gz::https://github.com/juanfont/headscale/archive/v$pkgver/headscale-$pkgver.tar.gz
+	headscale.initd
+	"
+options="net" # fetch dependencies
+
+prepare() {
+	default_prepare
+
+	# move socket to a subdirectory to allow running as non-root
+	sed -i 's|/var/run/headscale.sock|/run/headscale/headscale.sock|' config-example.yaml
+}
+
+build() {
+	go build -ldflags "-X github.com/juanfont/headscale/cmd/headscale/cli.Version=v$pkgver" ./cmd/headscale
+	mkdir completions
+	./headscale completion bash > completions/bash
+	./headscale completion fish > completions/fish
+	./headscale completion zsh > completions/zsh
+}
+
+check() {
+	# headscale runs integration tests if /.dockerenv exists, but those
+	# tests fail in gitlab CI because they rely on a certain environment
+	# (see test_integration target in headscale's Makefile). so, use -short
+	# to disable integration tests when packaging.
+	#
+	# tests use runtime.Caller() to find their package directory for testdata
+	# which breaks if -trimpath is used for building the tests
+	GOFLAGS="${GOFLAGS/-trimpath/}" go test -short ./...
+}
+
+package() {
+	install -Dm755 headscale "$pkgdir"/usr/bin/headscale
+
+	install -Dm755 "$srcdir"/headscale.initd "$pkgdir"/etc/init.d/headscale
+	install -Dm644 "$builddir"/packaging/systemd/headscale.service \
+		-t "$pkgdir"/usr/lib/systemd/system
+	install -Dm644 config-example.yaml "$pkgdir"/etc/headscale/config.yaml
+
+	# completions
+	install -Dm644 completions/bash "$pkgdir"/usr/share/bash-completion/completions/headscale
+	install -Dm644 completions/fish "$pkgdir"/usr/share/fish/vendor_completions.d/headscale.fish
+	install -Dm644 completions/zsh "$pkgdir"/usr/share/zsh/site-functions/_headscale
+}
+
+sha512sums="
+1ca25c3a530e23d2253fbdf4ab008019e451f13ee9f941c45d687606e092cd2726a9eaaa06f7c4382fd5489ddc38902b9473a9528466e72f5a77725d0f96d2e6  headscale-0.29.6.tar.gz
+0800829bfc087af283afc117406324a0129b30b587c8cc5df85e147ac09fc879d726fc2d0b62ed545fb0190ed887641f07256745da9dea56932dd2d90aa41625  headscale.initd
+"

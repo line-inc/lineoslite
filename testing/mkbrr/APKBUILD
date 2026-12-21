@@ -1,0 +1,42 @@
+# Contributor: Fabricio Silva <hi@fabricio.dev>
+maintainer="Fabricio Silva <hi@fabricio.dev>"
+pkgname=mkbrr
+pkgver=1.30.0
+pkgrel=0
+pkgdesc="mkbrr is a tool to create, modify and inspect torrent files."
+url="https://github.com/autobrr/mkbrr"
+arch="all !x86 !armhf !armv7" # 32bits are broken
+license="GPL-2.0-or-later"
+options="net" # net for go
+makedepends="go"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/autobrr/mkbrr/archive/v$pkgver.tar.gz
+	no-self-update.patch
+	x-sys-ppc64le-pie-fix.patch
+	"
+
+prepare() {
+	default_prepare
+	go mod download
+}
+
+build() {
+	go build -ldflags "-s -w
+		-X main.version=$pkgver
+		-X main.buildTime=$(date -u "+%Y-%m-%dT%H:%M:%SZ" ${SOURCE_DATE_EPOCH:+-d @$SOURCE_DATE_EPOCH})
+		"
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 mkbrr -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+2fc46c564f0c4fbb61886852f29e0358fac207f41cac8de5214bd23c6432f54a22ce83e9305ff43d8d7caf89b4adaa5c5fb2215dfbcf33517d3a488d6092f925  mkbrr-1.30.0.tar.gz
+dd73cbdf6bef71f706bdf585e0f2abe2bfe6625c6bdbd2b29bfadd1e9891cd52c121081c05e1c905ce5ced01ea2828a62ad02abf13069058469d4528543269c8  no-self-update.patch
+298c2707a71bca03c82ea9310ebd6693ccff7e218ed797f3cbe177b0bb2edecb3e7240e2c076522d9eb7a4be3255bb6a4d369a052e923d87276cf777513730f2  x-sys-ppc64le-pie-fix.patch
+"

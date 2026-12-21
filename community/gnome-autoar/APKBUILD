@@ -1,0 +1,47 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=gnome-autoar
+pkgver=0.5.2
+pkgrel=0
+pkgdesc="GNOME archive extraction library"
+options="chmod-clean" # There are read-only test files
+url="https://www.gnome.org/"
+arch="all"
+license="LGPL-2.1-only"
+makedepends="
+	gobject-introspection-dev
+	gtk+3.0-dev
+	gtk-doc
+	libarchive-dev
+	meson
+	vala
+	"
+subpackages="$pkgname-dev"
+source="https://download.gnome.org/sources/gnome-autoar/${pkgver%.*}/gnome-autoar-$pkgver.tar.xz"
+
+# secfixes:
+#   0.3.1-r0:
+#     - CVE-2021-28650
+#     - CVE-2020-36241
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dintrospection=enabled \
+		-Dvapi=true \
+		-Dtests=true \
+		-Dgtk_doc=false \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+5a9563aba7076c6c0b78399c0d913a7d13d84f369aa683dfaa8b0917a02280275087c564e49f9aa2ceca2365d118cf2ab4df6dcb5cdcb06b24c4ccfcbaeca855  gnome-autoar-0.5.2.tar.xz
+"

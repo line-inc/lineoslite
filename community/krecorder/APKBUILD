@@ -1,0 +1,45 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=krecorder
+pkgver=26.08.3
+pkgrel=0
+pkgdesc="Audio recorder for Plasma Mobile (and other platforms)"
+url="https://invent.kde.org/utilities/krecorder"
+# armhf blocked by qt6-qtdeclarative -> ki18n
+arch="all !armhf"
+license="GPL-3.0-or-later"
+depends="
+	kirigami-addons
+	kirigami
+	"
+makedepends="
+	extra-cmake-modules
+	ki18n-dev
+	kio-dev
+	kirigami-addons-dev
+	kirigami-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtmultimedia-dev
+	samurai
+	"
+subpackages="$pkgname-lang"
+_repo_url="https://invent.kde.org/utilities/krecorder.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/krecorder-$pkgver.tar.xz"
+options="!check" # No tests
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+a0f4db4c5823ce97c1c8386dddd0e2eecfca8b17362ca4aabdb289e1e5ab431992ed2a339229d48b2abefcceaa3645a925843c406d26b3b8adc9f065f7dc3197  krecorder-26.08.3.tar.xz
+"

@@ -1,0 +1,54 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=openrgb
+pkgver=1.1
+pkgrel=0
+pkgdesc="Open source RGB lighting control that doesn't depend on manufacturer software"
+url="https://gitlab.com/CalcProgrammer1/OpenRGB"
+arch="all"
+license="GPL-2.0-only"
+makedepends="
+	bash
+	hidapi-dev
+	libusb-dev
+	mbedtls3-dev
+	qt6-qtbase-dev
+	qt6-qttools-dev
+	"
+subpackages="
+	$pkgname-udev
+	$pkgname-systemd
+	"
+source="https://gitlab.com/CalcProgrammer1/OpenRGB/-/archive/release_$pkgver/OpenRGB-release_$pkgver.tar.gz
+	modules-load.conf
+	openrgb.service
+	openrgb.tmpfiles
+	"
+install="$pkgname.post-install"
+builddir="$srcdir/OpenRGB-release_$pkgver"
+
+build() {
+	qmake6 PREFIX=/usr
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	INSTALL_ROOT="$pkgdir" make install
+
+	mkdir -p "$pkgdir"/usr/lib/udev/rules.d
+	./openrgb --generate-udev-rules "$pkgdir"/usr/lib/udev/rules.d/60-openrgb.rules
+
+	install -Dm644 "$srcdir"/modules-load.conf "$pkgdir"/usr/lib/modules-load.d/openrgb.conf
+	install -Dm644 "$srcdir"/openrgb.service "$pkgdir"/usr/lib/systemd/system/openrgb.service
+	install -Dm644 "$srcdir"/openrgb.tmpfiles "$pkgdir"/usr/lib/tmpfiles.d/openrgb.conf
+}
+
+sha512sums="
+3e35887de64424c3983d5ebf2a0a0e8e29c59ce5aa5476340f5f3b14a6c40cdd1590d56e6d841fc3afc1ffccf4c8889b5c510b810d46eb4ce6a13bd89c120021  OpenRGB-release_1.1.tar.gz
+6fc01a649fcdecd2168292ae383a5af61be8c3d3fb8b98026a779f09dc9c9e1643e3c55290abd3b262bfea55e9a6cacab902f0fae5c9396dc20028a37f566555  modules-load.conf
+d2964cb9e2a177110def1b9a26ff054b79500c351baa40d7858926c80367eb51c35bedfb3e84c8c4a8f631886978893e28f4532ad41534e0a040f5100cb4c590  openrgb.service
+48dfbe434d2dd9714c0c345f1346f8a87b9be8b6d44bad7f6be5efdb2613ea169edec251813b8e321992a1a210122d5b3e1b030e054cdffedb01a71753d276d2  openrgb.tmpfiles
+"

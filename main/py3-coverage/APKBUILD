@@ -1,0 +1,36 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=py3-coverage
+pkgver=7.18.0
+pkgrel=0
+pkgdesc="Code coverage measurement for Python"
+options="!check" # Requires 'xdist'
+url="https://pypi.org/project/coverage"
+arch="all"
+license="Apache-2.0"
+makedepends="python3-dev py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/c/coverage/coverage-$pkgver.tar.gz"
+builddir="$srcdir/coverage-$pkgver"
+
+replaces="py-coverage" # Backwards compatibility
+provides="py-coverage=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+690807494de1ca26fcaf6c77a5452bde014c03394d445fe8d0a3e1112333e873a229f01459b61c335351c6e6c7f9143297d10e8ee0f7425e12dfd9f0a0e44a48  coverage-7.18.0.tar.gz
+"

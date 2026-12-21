@@ -1,0 +1,55 @@
+# Contributor: Bart Ribbers <bribbers@disroot.org>
+# Maintainer: Bart Ribbers <bribbers@disroot.org>
+pkgname=py3-mopidy-youtube
+pkgver=4.0.2
+pkgrel=0
+pkgdesc="Mopidy extension for playing music from YouTube"
+url="https://github.com/natumbri/mopidy-youtube"
+arch="noarch"
+license="Apache-2.0"
+depends="
+	mopidy
+	py3-beautifulsoup4
+	py3-cachetools
+	py3-pykka
+	py3-requests
+	py3-ytmusicapi
+	yt-dlp
+	"
+makedepends="py3-gpep517"
+checkdepends="
+	py3-vcrpy
+	py3-pytest
+	"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/M/Mopidy-YouTube/mopidy_youtube-$pkgver.tar.gz
+	setuptools.patch
+	fix-tests.patch"
+builddir="$srcdir/mopidy_youtube-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+
+	# Disable tests requiring a network connection
+	.testenv/bin/python3 -m pytest \
+		--ignore tests/test_api.py \
+		--ignore tests/test_backend.py \
+		--ignore tests/test_youtube.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+79daf4147ee8480079bc27bed9f58df1326e94b6ea8db73a0f67522a6545ae01cbc8fc8ce8cb5789b1fa629a5369b1d6e9216fd480cf8727a7926fe051fbcff7  mopidy_youtube-4.0.2.tar.gz
+4eabe5318508459e901d2582fa95f12015a0519d0cd12b94e52fdde51273da30ed393862428e857f0150b3a1f49ee3fa6f47a38423cb47ee98db8e84021f232e  setuptools.patch
+378b6e1a8eaa0c0eae79930b0c3ad63f36d1a15763338014907c8ec46f501edd5e6456faa92a1711af6607b6d6e4cc5383fed6f95d546455773e9cd059c9aaec  fix-tests.patch
+"

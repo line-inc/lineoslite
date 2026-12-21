@@ -1,0 +1,44 @@
+# Contributor: Grigory Kirillov <txgk@bk.ru>
+# Maintainer: Simon Rupf <simon@rupf.net>
+pkgname=bzip3
+pkgver=1.5.5
+pkgrel=0
+pkgdesc="Better and stronger spiritual successor to BZip2"
+url="https://github.com/iczelia/bzip3"
+arch="all"
+license="LGPL-3.0-or-later"
+# clang provides better performance https://gitlab.alpinelinux.org/alpine/aports/-/issues/13807
+makedepends="clang llvm-dev"
+subpackages="$pkgname-libs $pkgname-static $pkgname-dev $pkgname-doc"
+source="https://github.com/iczelia/bzip3/releases/download/$pkgver/bzip3-$pkgver.tar.gz"
+
+build() {
+	export CFLAGS="${CFLAGS/-Os/-O3}"
+
+	case "$CARCH" in
+	arm*|riscv64)
+		;;
+	*)
+		export CFLAGS="$CFLAGS -flto"
+		;;
+	esac
+
+	CC=clang ./configure \
+		--target="$CTARGET" \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix=/usr
+	make all
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+93eba58b771831ca7c7b22c29b6a41e40fd51174063852304fc8a95d655e5a13ca8a7bfc7398a58a9d2d15f65ba839a32b3cee3bae179f598700f802a3a5356a  bzip3-1.5.5.tar.gz
+"

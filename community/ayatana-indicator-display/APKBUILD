@@ -1,0 +1,52 @@
+# Contributor: Luca Weiss <luca@lucaweiss.eu>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=ayatana-indicator-display
+pkgver=26.6.0
+pkgrel=1
+pkgdesc="Ayatana Indicator Display"
+url="https://github.com/AyatanaIndicators/ayatana-indicator-display"
+arch="all"
+license="GPL-3.0-only"
+makedepends="
+	accountsservice-dev
+	cmake
+	cmake-extras
+	geoclue-dev
+	glib-dev
+	intltool
+	libayatana-common-dev
+	libgudev-dev
+	librda-dev
+	libxrandr-dev
+	properties-cpp-dev
+	samurai
+	"
+subpackages="$pkgname-lang"
+source="https://github.com/AyatanaIndicators/ayatana-indicator-display/archive/$pkgver/ayatana-indicator-display-$pkgver.tar.gz"
+options="!check" # requires unpackaged dependencies (at least libqtdbusmock & libqtdbustest)
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		$CMAKE_CROSSOPTS .
+	cmake --build build
+}
+
+check() {
+	cd build
+	ctest
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+3b54f2a1b754f8dff956fceef2ab6729cf2bdb7b5855b1dcfcf7c7616d226147b61c127f4560bbf315797b6d8769b70f02d5b4d195d873f2f5ad066a9d921d2d  ayatana-indicator-display-26.6.0.tar.gz
+"

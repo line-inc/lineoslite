@@ -1,0 +1,33 @@
+maintainer="Simon Zeni <simon@bl4ckb0ne.ca>"
+pkgname=vulkan-headers
+_pkgname=Vulkan-Headers
+# Please be VERY careful upgrading this - vulkan-headers breaks API even
+# on point releases. So please make sure everything using this still builds
+# after upgrades
+pkgver=1.4.360
+pkgrel=0
+arch="noarch"
+url="https://www.vulkan.org/"
+pkgdesc="Vulkan header files"
+license="Apache-2.0"
+makedepends="cmake samurai"
+source="$pkgname-$pkgver.tar.gz::https://github.com/khronosgroup/vulkan-headers/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+options="!check" # No tests
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DVULKAN_HEADERS_ENABLE_MODULE=OFF \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+fb6c84ff6a344cdd12c667038208b66ab04f88c3094c4d533ee6aae01d27bec1b0f01c7b6a89fee25d15b482721792fd8b0406442e16a32872d37c77280b12c2  vulkan-headers-1.4.360.tar.gz
+"

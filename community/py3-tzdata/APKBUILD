@@ -1,0 +1,36 @@
+# Contributor: psykose <alice@ayaya.dev>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-tzdata
+pkgver=2026.6
+pkgrel=1
+pkgdesc="Python package wrapping the IANA time zone database"
+url="https://github.com/python/tzdata"
+arch="noarch"
+license="Apache-2.0"
+depends="python3 py3-attrs"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/python/tzdata/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/tzdata-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+d21d23e6008eb3efa161b4809eed0aa3f711fcd7e326100593fb0a89a32c2324243a38f4580dfaf5ca6d803b60684c17c5560516213ed75fec79bbf4c6d53643  py3-tzdata-2026.6.tar.gz
+"

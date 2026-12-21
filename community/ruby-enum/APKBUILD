@@ -1,0 +1,50 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-enum
+_gemname=$pkgname
+pkgver=1.2.1
+pkgrel=0
+pkgdesc="A handy way to define enums in Ruby"
+url="https://github.com/dblock/ruby-enum"
+arch="noarch"
+license="MIT"
+depends="ruby"
+checkdepends="
+	ruby-i18n
+	ruby-rspec
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/dblock/ruby-enum/archive/v$pkgver.tar.gz
+	skip-coverage.patch"
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	rspec spec
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+	local geminstdir="$gemdir/gems/$_gemname-$pkgver"
+
+	gem install --local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	rm -r "$gemdir"/cache \
+		"$gemdir"/build_info \
+		"$gemdir"/doc \
+		"$gemdir"/extensions \
+		"$geminstdir"/benchmarks \
+		"$geminstdir"/spec \
+		"$geminstdir"/*.md
+	rmdir "$gemdir"/plugins || true
+}
+
+sha512sums="
+40131111dc2224ee173c114c30a083788624370375f57f12833a66c61830d26ee8e0fb6d094f28bb4b7a19d0ea4bf129f9c611d3b588965b842fd81ea22a11c9  ruby-enum-1.2.1.tar.gz
+b002d0cd7aec6d0f7bf7ba0f32b3690a968202ef505e7488d5bd0223abc608651e746a93c0edd60dc2b5bc17c42ee559aedadc67e328e0b544e3c929412d9bb0  skip-coverage.patch
+"

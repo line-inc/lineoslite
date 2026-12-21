@@ -1,0 +1,55 @@
+# Maintainer: Timo Teräs <timo.teras@iki.fi>
+_luaversions="5.1 5.2 5.3 5.4 5.5"
+pkgname=lua-ldbus
+pkgver=20261020
+_commitid=75de901b8f25f47a07bc552bcb6a5ff6fbb9d4ec
+pkgrel=0
+pkgdesc="Lua D-Bus bindings"
+url="https://github.com/daurnimator/ldbus"
+arch="all"
+license="MIT"
+makedepends="dbus-dev"
+source="ldbus-$pkgver.tar.gz::https://github.com/daurnimator/ldbus/archive/$_commitid.tar.gz"
+options="!check" # no tests
+
+for _i in $_luaversions; do
+	makedepends="$makedepends lua$_i-dev"
+	subpackages="$subpackages lua$_i-ldbus:_package"
+done
+
+builddir="$srcdir"/ldbus-$_commitid
+
+prepare() {
+	default_prepare
+
+	local lver; for lver in $_luaversions; do
+		cp -r "$builddir" "$builddir-$lver"
+	done
+}
+
+build() {
+	local lver; for lver in $_luaversions; do
+		msg "Build for Lua $lver"
+		make -C "$builddir-$lver"/src LUA_PKGNAME=lua$lver
+	done
+}
+
+package() {
+	local lver; for lver in $_luaversions; do
+		make -C "$builddir-$lver"/src DESTDIR="$pkgdir" \
+			LUA_LIBDIR=/usr/lib/lua/$lver install
+	done
+}
+
+_package() {
+	local lver=${subpkgname:3:3}
+	pkgdesc="$pkgdesc - for Lua $lver"
+	depends="lua$lver"
+	install_if="lua$lver $pkgname=$pkgver-r$pkgrel"
+
+	amove usr/lib/lua/$lver
+}
+
+sha512sums="
+cb9d07794f9c56caf9b4ea3c10f0732025126de125ec1f57a3ecc52d3ff1b810fcd5a79bebd3a462dfc17b662f28b0bf36e857ca0b2871e6fd12c55d38b37906  ldbus-20261020.tar.gz
+"

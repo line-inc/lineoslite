@@ -1,0 +1,72 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=just
+pkgver=1.59.0
+pkgrel=0
+pkgdesc="Just a command runner"
+url="https://github.com/casey/just"
+# getting a spurious network error, so added net option
+options="net"
+arch="all"
+license="CC0-1.0"
+checkdepends="
+	bash
+	fzf
+	python3
+	"
+makedepends="cargo cargo-auditable"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/casey/just/archive/$pkgver/just-$pkgver.tar.gz"
+options="!check"  # FIXME: one test fails
+
+export CARGO_PROFILE_RELEASE_OPT_LEVEL="z"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+
+	mkdir -p completions
+	local shell; for shell in bash fish zsh; do
+		./target/release/just --completions $shell > completions/just.$shell
+	done
+
+	mkdir -p man
+	./target/release/just --man > man/just.1
+}
+
+check() {
+	export XDG_RUNTIME_DIR="$(mktemp -d)"
+	# Skipped tests are somehow broken.
+	cargo test --frozen -- \
+		--skip choose::default \
+		--skip edit::editor_precedence \
+		--skip functions::env_var_functions \
+		--skip completions::bash
+}
+
+package() {
+	install -D -m755 target/release/just -t "$pkgdir"/usr/bin/
+
+	install -D -m644 man/just.1 -t "$pkgdir"/usr/share/man/man1/
+
+	install -D -m644 completions/just.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/$pkgname
+	install -D -m644 completions/just.fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/$pkgname.fish
+	install -D -m644 completions/just.zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_$pkgname
+}
+
+sha512sums="
+782322a14d83a8f7f6a99c52b4083346d110dbef5e6032cc87c392a88d546905b46dd969f9902528a339118a40a76a70c1aa279b68240431af66a6a9bd99278f  just-1.59.0.tar.gz
+"

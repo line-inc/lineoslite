@@ -1,0 +1,88 @@
+# Contributor: Steeve Chailloux <steeve.chailloux@orus.io>
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Contributor: Mitch Tishmack <mitch.tishmack@gmail.com>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=cabal
+pkgver=3.16.1.0
+pkgrel=0
+pkgdesc="The Haskell Cabal"
+url="https://haskell.org/cabal"
+arch="aarch64 x86_64" # Limited by GHC
+license="BSD-3-Clause"
+depends="ghc gmp zlib curl"
+makedepends="ghc>=9.10.3 gmp-dev libffi-dev zlib-dev cabal-bootstrap~$pkgver"
+options="net !check" # TODO: enable tests
+subpackages="$pkgname-doc"
+source="https://hackage.haskell.org/package/cabal-install-$pkgver/cabal-install-$pkgver.tar.gz
+	cabal.project.freeze
+	ghc-9.14.1.patch"
+builddir="$srcdir/cabal-install-$pkgver"
+
+# We currently don't package Haskell dependencies in aports. As such,
+# building cabal requires a pre-existing cabal version to download all
+# dependencies of the cabal package itself. Presently, this is achieved
+# through the separate cabal-stage0 package which bootstraps cabal
+# from source using a provided Python script. From that point onward,
+# we can use the previous version of cabal to compile cabal.
+#
+# For this reason, both community/cabal-stage0 and community/cabal
+# provide the virtual cabal-bootstrap package but the former has the
+# lower priority.
+#
+# See also https://lists.alpinelinux.org/~alpine/devel/%3C33KG0XO61I4IL.2Z7RTAZ5J3SY6%408pit.net%3E
+provides="cabal-bootstrap=$pkgver-r$pkgrel"
+provider_priority=100 # highest
+
+# Directory were cabal files are stored.
+_cabal_home="$srcdir/dist"
+
+cabal_update() {
+	cd $builddir
+	# Build a freeze file to make the build reproducible.
+	# This freeze file is stored in $source and thus tracked in Git.
+	HOME="$_cabal_home" cabal v2-update
+	(
+		cd "$builddir"
+		HOME="$_cabal_home" cabal v2-freeze \
+			--shadow-installed-packages
+		mv cabal.project.freeze "$startdir/"
+	)
+}
+
+prepare() {
+	default_prepare
+	ln -sf "$srcdir/cabal.project.freeze" \
+		"$builddir/cabal.project.freeze"
+}
+
+build() {
+	HOME="$_cabal_home" cabal v2-update
+	HOME="$_cabal_home" cabal v2-build cabal-install:exes \
+		--jobs=${JOBS:-1} \
+		--prefix=/usr \
+		--docdir=/usr/share/doc/$pkgname \
+		--sysconfdir=/etc
+}
+
+package() {
+	# With v2- cabal no longer wants us to separate v2-build and
+	# v2-install, however, we don't want to build everything in a
+	# fakeroot. We work around this by copying binaries build in the
+	# previous step manually.
+	#
+	# See https://github.com/haskell/cabal/issues/6919#issuecomment-761563498
+	HOME="$_cabal_home" cabal list-bin cabal-install:exes | \
+		xargs install -Dm755 -t "$pkgdir"/usr/bin
+
+	mkdir -p "$pkgdir"/usr/share/man/man1
+	HOME="$_cabal_home" cabal man --raw \
+		> "$pkgdir"/usr/share/man/man1/cabal.1
+
+	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+sha512sums="
+d115f42dc60a92c2a8bc29b9f5b502536a932d130c8c3ef52fb5b5e1a4d3c063ab94aa6579e9f8009a01f203a8d405e7dd1f66bf83a821271466ee359101e4fb  cabal-install-3.16.1.0.tar.gz
+e760be3779f22eb6d536ea2a1486e2b061660896fe0382982d6bb28aa241a721e1d173075f72d3d32087c17a7774f563bba3a48afcac958042a121b11403fb31  cabal.project.freeze
+193e7569de4381eb9ca82b2078512053fd221331f8f0baf68339bdd6b85944dc723bf4fefb6d7934119d8366f1c88466658aafb51755473372b419eb7ba5b986  ghc-9.14.1.patch
+"

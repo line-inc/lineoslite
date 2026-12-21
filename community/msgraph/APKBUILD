@@ -1,0 +1,37 @@
+maintainer="team/gnome <achill@achill.org>"
+pkgname=msgraph
+pkgver=0.3.5
+pkgrel=0
+pkgdesc="Library to access MS Graph API for Office 365."
+url="https://gitlab.gnome.org/GNOME/msgraph"
+arch="all"
+license="LGPL-3.0-or-later"
+makedepends="
+	gi-docgen
+	glib-dev
+	gnome-online-accounts-dev
+	gobject-introspection-dev
+	json-glib-dev
+	libsoup3-dev
+	meson
+	uhttpmock-dev
+	"
+subpackages="$pkgname-doc $pkgname-dev"
+source="https://download.gnome.org/sources/msgraph/${pkgver%.*}/msgraph-$pkgver.tar.xz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+23f8f83df26709263e00a314cd399bd574b06436b46de10fc37a0b9364946d2896db8ddfeed520734b4552394b8f7e29dc0ec6fdf39966c92f492a608b585773  msgraph-0.3.5.tar.xz
+"

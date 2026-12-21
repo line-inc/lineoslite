@@ -1,0 +1,54 @@
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=log4cplus
+pkgver=2.2.1
+pkgrel=0
+pkgdesc="Logging Framework for C++"
+url="https://github.com/log4cplus/log4cplus"
+arch="all"
+license="Apache-2.0 AND BSD-2-Clause AND Zlib"
+checkdepends="findutils"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-unicode
+	"
+source="https://github.com/log4cplus/log4cplus/releases/download/REL_${pkgver//./_}/log4cplus-$pkgver.tar.xz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--disable-implicit-initialization \
+		--enable-lto \
+		--enable-static \
+		--with-working-c-locale
+	make
+}
+
+check() {
+	make check || {
+		find . -name testsuite.log -type f -ls \
+			-printf '%P {{{\n' \
+			-exec cat -v -n '{}' ';' \
+			-printf '}}} %P\n'
+		return 1
+	}
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+unicode() {
+	pkgdesc="$pkgdesc (Unicode)"
+
+	amove usr/lib/liblog4cplusU*
+}
+
+sha512sums="
+03afe4d832564fd502f4c93887e601fdea67f58de0ce3911b283bd1344cd76c1e55eb4b4a0146d7360cb235bf4fd26dc7d4e53721c9b21e9b04727a6a839eae2  log4cplus-2.2.1.tar.xz
+"

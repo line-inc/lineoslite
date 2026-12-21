@@ -1,0 +1,96 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=rolldown
+pkgver=1.4.0
+pkgrel=0
+pkgdesc="Fast JavaScript/TypeScript bundler in Rust with Rollup-compatible API"
+url="https://rolldown.rs/"
+# armv7: JavaScript heap out of memory
+# riscv64: Segmentation fault (core dumped)
+arch="all !armv7 !riscv64"
+license="MIT"
+depends="nodejs"
+makedepends="cargo nodejs pnpm jq"
+source="https://github.com/rolldown/rolldown/archive/refs/tags/v$pkgver/rolldown-$pkgver.tar.gz
+	0001-feat-add-Linux-ia32-binding-loader-branch.patch
+	0002-feat-load-musl-bindings-on-ppc64-and-s390x.patch
+	0003-Use-system-allocator.patch
+	0004-fix-avoid-WebAssembly-for-the-JS-glue-build.patch
+
+	rustix-statx-musl.patch.noauto
+	"
+options="net" # cargo fetch and pnpm install
+
+case "$CARCH" in
+aarch64) _target=linux-arm64-musl ;;
+armhf | armv7) _target=linux-arm-musleabihf ;;
+loongarch64) _target=linux-loong64-musl ;;
+ppc64le) _target=linux-ppc64-musl ;;
+riscv64) _target=linux-riscv64-musl ;;
+s390x) _target=linux-s390x-musl ;;
+x86) _target=linux-ia32-musl ;;
+x86_64) _target=linux-x64-musl ;;
+esac
+
+prepare() {
+	default_prepare
+
+	cargo fetch --locked --target="$CTARGET"
+
+	local _rustix=$(echo "$CARGO_HOME"/registry/src/*/rustix-1.1.6)
+	patch -p1 -d "$_rustix" -i "$srcdir"/rustix-statx-musl.patch.noauto
+
+	# pnpm fetches pinned version — force usage of system one.
+	jq 'del(.packageManager)' package.json >tmp.json
+	mv tmp.json package.json
+
+	pnpm install --frozen-lockfile --filter rolldown --ignore-scripts
+}
+
+build() {
+	cargo build --release --frozen --package rolldown_binding \
+		--features default_global_allocator
+
+	install -Dm755 target/release/librolldown_binding.so \
+		"packages/rolldown/src/rolldown-binding.$_target.node"
+
+	pnpm --filter rolldown run build-node
+}
+
+check() {
+	printf 'export const answer = 42\n' >check.js
+	node --input-type=module -e '
+		import { rolldown } from "./packages/rolldown/dist/index.mjs";
+		const bundle = await rolldown({ input: "./check.js" });
+		const { output } = await bundle.generate({ format: "esm" });
+		if (!output[0].code.includes("answer")) {
+			throw new Error("unexpected output: " + output[0].code);
+		}
+	'
+}
+
+package() {
+	local dest="$pkgdir"/usr/share/node_modules/$pkgname
+
+	install -Dm644 LICENSE THIRD-PARTY-LICENSE \
+		-t "$pkgdir"/usr/share/licenses/$pkgname
+	install -Dm644 packages/rolldown/package.json -t "$dest"
+	cp -r packages/rolldown/bin packages/rolldown/dist "$dest"/
+
+	mkdir -p "$dest"/node_modules/@rolldown "$dest"/node_modules/@oxc-project
+	cp -rL packages/rolldown/node_modules/@rolldown/pluginutils \
+		"$dest"/node_modules/@rolldown/
+	cp -rL packages/rolldown/node_modules/@oxc-project/types \
+		"$dest"/node_modules/@oxc-project/
+
+	mkdir -p "$pkgdir"/usr/bin
+	ln -s ../share/node_modules/$pkgname/bin/cli.mjs "$pkgdir"/usr/bin/$pkgname
+}
+
+sha512sums="
+0a258c863ca21de01564575411aecd0850802f276b3e7ca7a558a6ab835536924b9d57a023b134577e4c97d4752a4c1fcb55b0653cc54bbe6b482ff040069670  rolldown-1.4.0.tar.gz
+bbd9cef6435eb8bf38dd1de004f1b3e2790e7245e0a9a90a6e58f71991528d3f8fe9c2431fa57156ad91c74c7fe33ce610d3385576345d94cb3b08ba61e100c9  0001-feat-add-Linux-ia32-binding-loader-branch.patch
+f9cd8caf96c2e391b89b4e5ad697fe75751f8b6b230cc8526f072cb2be00941f001cd179fe80e43c71af2aeede4003e1559efdf60c7bb1f12e47916c64829d34  0002-feat-load-musl-bindings-on-ppc64-and-s390x.patch
+cbbeca769bf32b8de03addfdbe43a16b5372cdaa2d35ad4660c531f510f6625a84ddee077cb218513f0e1125114eeaa3e4f6c7ae71dff803cd9968cf01d2e021  0003-Use-system-allocator.patch
+5b7ff26d4ec93d9d55d39903a7c75273de122c8882598ad2ca6762e4a1590564b6a2ed47f911c0cff90449c3bda02bc9fb8b4a3c5dd63a1e30b671f3035867b3  0004-fix-avoid-WebAssembly-for-the-JS-glue-build.patch
+e43cae12c58bd173775261aedb00be148535d6fd641ef1081dc063fef66154b26c49b9ebe4e37c3296c7be20bfffd5b3da88699279fd709513526e5555fb0e04  rustix-statx-musl.patch.noauto
+"

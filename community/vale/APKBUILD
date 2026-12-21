@@ -1,0 +1,33 @@
+# Contributor: Andrej Kolchin <KAAtheWise@protonmail.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=vale
+pkgver=3.25.1
+pkgrel=1
+pkgdesc="A markup-aware linter for prose built with speed and extensibility in mind"
+url="https://vale.sh/"
+arch="all"
+license="MIT"
+makedepends="go"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/errata-ai/vale/archive/v$pkgver.tar.gz"
+options="net"
+
+export GOFLAGS="$GOFLAGS -modcacherw"
+
+build() {
+	go build -ldflags "-X main.version=v$pkgver" -o bin/vale ./cmd/vale
+}
+
+check() {
+	PATH="$PWD/bin:$PATH" \
+	go test ./...
+}
+
+package() {
+	install -Dm755 bin/vale -t "$pkgdir"/usr/bin
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+d9b30c2854dfd0b49adaa69db5602f01ca62f2e1713a88c54a525a83a65f5ace73380e0ac0e6b06f8dabe03cfa09e4a2f912f181a006c28a274549fff3cc1b6b  vale-3.25.1.tar.gz
+"

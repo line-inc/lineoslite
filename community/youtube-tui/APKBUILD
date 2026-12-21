@@ -1,0 +1,41 @@
+# Contributor: Cowington Post <cowingtonpost@gmail.com>
+maintainer="Matthias Ahouansou <matthias@ahouansou.cz>"
+pkgname=youtube-tui
+pkgver=0.9.4
+pkgrel=0
+pkgdesc="Aesthetically pleasing YouTube TUI written in Rust"
+url="https://tui.siri.ws/youtube/"
+arch="all"
+license="GPL-3.0-or-later"
+depends="yt-dlp"
+makedepends="
+	cargo-auditable
+	clang-libclang
+	libsixel-dev
+	mpv-dev
+	"
+source="https://github.com/Siriusmart/youtube-tui/archive/v$pkgver/youtube-tui-$pkgver.tar.gz
+	enable-bindgen.patch
+	rustix-1.1.5.patch
+	"
+options="!check net" # no tests
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+package() {
+	install -Dm755 target/release/youtube-tui -t "$pkgdir"/usr/bin
+}
+
+sha512sums="
+637db2a865ec843d3eb59f05258e29ec502f105c059e09b2cd385161c04cd2a69ea70c32142e6934b58a0acb1703146ddec7b9449a9a72618ba693e4805b88dd  youtube-tui-0.9.4.tar.gz
+5ff0e5ee6ede93d750ce895b05b8596893e0a3828af442fdaebfdb837be30dc93d5aa6fa44f700a831a1098303f387836bc894450f02a94d56501a4685c85eab  enable-bindgen.patch
+c8b1c9a81d97fec3276fc41b1e3a7741248a328cd7f6426da531e139138272c97acd57c9359013d34c0d3b7a7e632be2fa72d4a88d2138d1eca30d00be74f2b5  rustix-1.1.5.patch
+"

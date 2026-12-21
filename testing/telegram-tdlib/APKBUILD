@@ -1,0 +1,37 @@
+# Contributor: j.r <j.r@jugendhacker.de>
+# Contributor: Oleg Titov <oleg.titov@gmail.com>
+# Maintainer: Maria Lisina <sekoohaka.sarisan@gmail.com>
+pkgname=telegram-tdlib
+pkgver=1.8.71
+pkgrel=0
+# they don't tag releases
+_commit=f10611ee1f03f91ddae8185483a1ccfd3d664668
+pkgdesc="Cross-platform library for building Telegram clients"
+url="https://core.telegram.org/tdlib"
+arch="all !s390x" # fails to build on big-endian
+license="BSL-1.0"
+makedepends="cmake gperf linux-headers openssl-dev samurai zlib-dev"
+subpackages="$pkgname-static $pkgname-dev"
+source="td-$_commit.tar.gz::https://github.com/tdlib/td/archive/$_commit.tar.gz"
+
+builddir="$srcdir/td-$_commit"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr
+
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+683bbce0ce41ca38bfc60da28b8eaff4e5c4d50093b581a29ad722d80f92498da8ce6012667a83b259af721c081d811042a073735ccae97d9b67f4c2eaa3907f  td-f10611ee1f03f91ddae8185483a1ccfd3d664668.tar.gz
+"

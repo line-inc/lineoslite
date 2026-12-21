@@ -1,0 +1,63 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kasts
+pkgver=26.08.3
+pkgrel=0
+pkgdesc="Kirigami-based podcast player"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+url="https://invent.kde.org/plasma-mobile/kasts"
+license="LicenseRef-KDE-Accepted-GPL AND CC0-1.0"
+depends="
+	gst-plugins-good
+	kirigami-addons
+	kirigami
+	qt6-qtbase-sqlite
+	vlc
+	"
+makedepends="
+	extra-cmake-modules
+	kcolorscheme-dev
+	kconfig-dev
+	kcoreaddons-dev
+	kcrash-dev
+	kdbusaddons-dev
+	ki18n-dev
+	kiconthemes-dev
+	kirigami-addons-dev
+	kirigami-dev
+	networkmanager-qt-dev
+	openssl-dev>3
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtdeclarative-private-dev
+	qt6-qtmultimedia-dev
+	qt6-qtsvg-dev
+	qtkeychain-dev
+	samurai
+	syndication-dev
+	taglib-dev
+	threadweaver-dev
+	vlc-dev
+	"
+subpackages="$pkgname-lang"
+_repo_url="https://invent.kde.org/multimedia/kasts.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/kasts-$pkgver.tar.xz"
+options="!check" # No tests
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+707003675f57d9f70c7078b7cc9996696ff32f9845606ee06200caab4a46ef627ac87cd65b59419a2e920fd0324fcda15665948a0e67dde2e6fbb4aaded56b58  kasts-26.08.3.tar.xz
+"

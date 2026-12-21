@@ -1,0 +1,43 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=libselinux
+pkgver=3.11
+pkgrel=4
+pkgdesc="SELinux library and simple utilities"
+url="https://github.com/SELinuxProject/selinux/wiki"
+arch="all"
+license="libselinux-1.0"
+depends_dev="linux-headers"
+makedepends="
+	libsepol-dev
+	linux-headers
+	musl-fts-dev
+	pcre2-dev
+	"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-utils
+	"
+source="https://github.com/SELinuxProject/selinux/releases/download/$pkgver/libselinux-$pkgver.tar.gz
+	busybox-ln.patch
+	"
+
+build() {
+	make SHLIBDIR="/usr/lib" FTS_LDLIBS="-lfts"
+}
+
+package() {
+	make SHLIBDIR="/usr/lib" DESTDIR="$pkgdir" install
+}
+
+utils() {
+	pkgdesc="SELinux libselinux utilies"
+
+	amove usr/sbin
+}
+
+sha512sums="
+49eb0b180b77b4b61505117ecd98ab9fdd79a36801b6d2216813ea370a02ba4f58a0f87a18e92a2d4eeffc11d9df67e4692d2d8f5d3ee77a2abd3f606196aaad  libselinux-3.11.tar.gz
+97133d699b8776120d71c89302898cb64ec8e70f7e940c25356f5304f6820e836232e8df598cc55a9659bf550f29cbc4ba4527ddc8653d5197be5a6004a1717f  busybox-ln.patch
+"

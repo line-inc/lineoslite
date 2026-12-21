@@ -1,0 +1,12 @@
+--- a/GNUmakefile
++++ b/GNUmakefile
+@@ -31,7 +31,7 @@
+ DMACROS         := -DNDEBUG -DUNIX -DPACKAGE_VERSION=\"$(DISTVER)\"
+ INCDIRS         := -I'./include'
+ CXXFLAGS        += -std=c++11 $(WARNINGS) $(OPTIMS)
+-CPPFLAGS        += $(DMACROS) $(INCDIRS)
+-EXTRA_LIBS      := -lSDL2main -lGL -lGLEW -lSDL2 -lSDL2_image -lphysfs -lopenal -lalut -lpthread -ltinyxml2
++CPPFLAGS        += $(DMACROS) $(INCDIRS) $(shell pkg-config --cflags sdl2 SDL2_image)
++EXTRA_LIBS      := -lGL -lGLEW $(shell pkg-config --libs sdl2 SDL2_image) -lphysfs -lopenal -lalut -lpthread -ltinyxml2
+ LDFLAGS         += $(EXTRA_LIBS)
+ INSTALL_PROGRAM := install --mode=0755

@@ -1,0 +1,30 @@
+maintainer="Sertonix <sertonix@posteo.net>"
+pkgname=arcticons-icon-theme
+pkgver=15.3.2.1
+pkgrel=0
+pkgdesc="Line-based icon pack"
+url="https://codeberg.org/Arcticons/Arcticons-Linux"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="$pkgname-light $pkgname-dark"
+subpackages="$pkgname-light:_theme $pkgname-dark:_theme"
+source="$pkgname-$pkgver.tar.gz::https://codeberg.org/Arcticons/Arcticons-Linux/archive/$pkgver.tar.gz"
+builddir="$srcdir/arcticons-linux"
+options="!check"
+
+package() {
+	install -d "$pkgdir/usr/share/icons"
+	cp -r arcticons-dark arcticons-light -t "$pkgdir/usr/share/icons"
+}
+
+_theme() {
+	depends=
+	local variant="${subpkgname##"$pkgname"-}"
+	pkgdesc="$pkgdesc (Version for $variant themes)"
+
+	amove usr/share/icons/arcticons-"$variant"
+}
+
+sha512sums="
+3b7fc675984610cd5d9d3cfc9dbc885cb7d076d9cbc05c689c571c23959d4ec642ba6717a8bbbe29476fb757284097cc0950aa25261ac7a6c22dc41051c0d539  arcticons-icon-theme-15.3.2.1.tar.gz
+"

@@ -1,0 +1,88 @@
+# Contributor: Prokop Randáček <prokop@rdck.dev>
+# Maintainer: Prokop Randáček <prokop@rdck.dev>
+pkgname=stockfish
+pkgver=19
+# See src/evaluate.h for these vars
+_nnue="1a298aa575a0"
+pkgrel=0
+pkgdesc="Strong chess engine"
+url="https://stockfishchess.org/"
+# s390x: doesn't build
+# riscv64: intermittent test failures
+arch="all !riscv64 !s390x"
+license="GPL-3.0-only"
+checkdepends="
+	bash
+	expect
+	python3
+	py3-requests
+	"
+
+# valgrind not available on armhf and loongarch64
+case "$CARCH" in
+	armhf|loongarch64) ;;
+	*) checkdepends="$checkdepends valgrind" ;;
+esac
+
+source="$pkgname-$pkgver.tar.gz::https://github.com/official-stockfish/Stockfish/archive/refs/tags/sf_$pkgver.tar.gz
+	https://tests.stockfishchess.org/api/nn/nn-$_nnue.nnue
+	reprosearch-timeout.diff
+	"
+builddir="$srcdir/Stockfish-sf_$pkgver/src"
+
+prepare() {
+	default_prepare
+
+	ln -sfv "$srcdir"/nn-$_nnue.nnue "$builddir"/
+	patch -d ../tests -i "$srcdir"/reprosearch-timeout.diff
+}
+
+build() {
+	export CXXFLAGS="$CXXFLAGS -O2"
+	export CPPFLAGS="$CPPFLAGS -O2"
+
+	local arch
+	case "$CARCH" in
+	x86_64) arch=x86-64 ;;
+	x86) arch=x86-32 ;;
+	aarch64) arch=armv8 ;;
+	armhf) arch=armv7 ;;
+	armv7) arch=armv7 ;;
+	loongarch64) arch=loongarch64 ;;
+	ppc64le) arch=ppc-64 ;;
+	riscv64) arch=riscv64 ;;
+	s390x) arch=s390x ;;
+	*) die "Unable to determine architecture from CARCH=$CARCH" ;;
+	esac
+
+	make ARCH="$arch" profile-build
+}
+
+check() {
+	# valgrind not available on armhf and loongarch64
+	# valgrind tests fail on riscv64 and armv7
+	case "$CARCH" in
+		armhf|armv7|loongarch64|riscv64) ;;
+		*)
+			python3 ../tests/instrumented.py --valgrind ./stockfish
+			python3 ../tests/instrumented.py --valgrind-thread ./stockfish
+			;;
+	esac
+
+	# requires building with sanitizers
+	# python3 ../tests/instrumented.py --sanitizer-undefined ./stockfish
+	# python3 ../tests/instrumented.py --sanitizer-thread ./stockfish
+	python3 ../tests/instrumented.py --none ./stockfish
+	../tests/perft.sh
+	../tests/reprosearch.sh
+}
+
+package() {
+	install -Dm755 stockfish "$pkgdir"/usr/bin/stockfish
+}
+
+sha512sums="
+93030781bfcc8396190db4e41c905928b937e94f1738f92e4f15399c00b42214e693686ad0c021e764def6fe3a83b4f0cb8017eb6cc0c4631e4cbc12ac99aebc  stockfish-19.tar.gz
+136a0f9725da7b692894a080d03d61bbfc67dcabf2f869b008891dbf042dfacb74c75df12a48bb9a9c736ce3accd670a55afae5ee40f090a0b86558e459c70bb  nn-1a298aa575a0.nnue
+3b806c42e738829e246a9a5cacca0581d629a423d563d62b9d475ae9909e3c1e0f3e62fc93af9455b52570cce349857892cea04244c170c4291e395491226d42  reprosearch-timeout.diff
+"

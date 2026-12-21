@@ -1,0 +1,39 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kdesdk-kio
+pkgver=26.08.3
+pkgrel=0
+pkgdesc="KIO workers useful for software development"
+# armhf blocked by qt6-qtdeclarative -> ki18n
+arch="all !armhf"
+url="https://kde.org/applications/development"
+license="GPL-2.0-or-later"
+makedepends="
+	extra-cmake-modules
+	ki18n-dev
+	kio-dev
+	perl-dev
+	qt6-qtbase-dev
+	samurai
+	"
+subpackages="$pkgname-lang"
+_repo_url="https://invent.kde.org/sdk/kdesdk-kio.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/kdesdk-kio-$pkgver.tar.xz"
+options="!check" # No tests
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+73a54c173d35ff68c80be4297f6dbed39f4c176a11573dea3df186a59d01042497cdea52f35177bec79cdcc9bd649410981aad3fac886e575a5990977bf82918  kdesdk-kio-26.08.3.tar.xz
+"

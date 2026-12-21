@@ -1,0 +1,70 @@
+# Contributor: Thomas Kienlen <kommander@laposte.net>
+# Maintainer: Thomas Kienlen <kommander@laposte.net>
+pkgname=git-bug
+pkgver=0.11.0
+pkgrel=1
+pkgdesc="Distributed, offline-first bug tracker embedded in git, with bridges"
+url="https://github.com/git-bug/git-bug"
+# armhf: memory allocation of 5779304 bytes failed (on builers only)
+# armv7, riscv64: rolldown
+arch="all !armhf !armv7 !riscv64"
+license="GPL-3.0-or-later"
+makedepends="go nodejs pnpm rolldown node-lightningcss node-tailwindcss-oxide"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-fish-completion
+	"
+source="
+	git-bug-$pkgver.tar.gz::https://github.com/git-bug/git-bug/archive/v$pkgver.tar.gz
+	skip-test-testnewgogitrepo.patch
+	"
+options="net"
+
+export GOFLAGS="$GOFLAGS -modcacherw"
+
+prepare() {
+	default_prepare
+
+	pnpm install -C webui --frozen-lockfile
+	_rolldown="$(echo webui/node_modules/.pnpm/rolldown@*/node_modules/rolldown)"
+	rm -rf "$_rolldown"
+	ln -s /usr/share/node_modules/rolldown "$_rolldown"
+	for _lightningcss in webui/node_modules/.pnpm/lightningcss@*/node_modules/lightningcss; do
+		[ -d "$_lightningcss" ] || continue
+		rm -rf "$_lightningcss"
+		ln -s /usr/share/node_modules/lightningcss "$_lightningcss"
+	done
+	for _oxide in webui/node_modules/.pnpm/@tailwindcss+oxide@*/node_modules/@tailwindcss/oxide; do
+		[ -d "$_oxide" ] || continue
+		rm -rf "$_oxide"
+		ln -s /usr/share/node_modules/@tailwindcss/oxide "$_oxide"
+	done
+}
+
+build() {
+	pnpm -C webui run build
+
+	go generate
+	go build -tags webui -ldflags "-X main.version=v$pkgver" .
+}
+
+check() {
+	make test
+}
+
+package() {
+	install -Dm755 git-bug "$pkgdir"/usr/bin/git-bug
+
+	install -Dm 644 misc/completion/bash/git-bug "$pkgdir"/usr/share/bash-completion/completions/git-bug
+	install -Dm 644 misc/completion/fish/git-bug "$pkgdir"/usr/share/fish/vendor_completions.d/git-bug.fish
+	install -Dm 644 misc/completion/zsh/git-bug "$pkgdir"/usr/share/zsh/site-functions/_git-bug
+
+	install -Dm 644 doc/man/*.1 -t "$pkgdir"/usr/share/man/man1
+}
+
+sha512sums="
+c07782c1be65c298789370268eefc55e1e279d2bb3a07a2a9cc8d54e7f91b9f305a5886d1f539cc2f69d0b8e9ce9286953d05d7be1fb6142284ae56fdfad6009  git-bug-0.11.0.tar.gz
+b9a0da6bbda955523acbbddeee63cbe78b6177e47e1663e61f42f77009a38660f08297aa043c64d7c6241d94ad009c71f645e2e9723efa9f407f957f95e99262  skip-test-testnewgogitrepo.patch
+"

@@ -1,0 +1,37 @@
+# Maintainer: DWwanghao <wanghao03@loongson.cn>
+maintainer="DWwanghao <wanghao03@loongson.cn>"
+pkgname=moor
+pkgver=2.19.4
+pkgrel=1
+pkgdesc="Pager designed to do the right thing without any configuration"
+url="https://github.com/walles/moor"
+arch="all"
+license="BSD-2-Clause-Views"
+makedepends="go"
+subpackages="$pkgname-doc"
+source="https://github.com/walles/moor/archive/v$pkgver/moor-$pkgver.tar.gz
+	fix-test.patch
+	"
+options="net" # for downloading Go modules
+
+build() {
+	go build \
+		-ldflags "-X main.versionString=v$pkgver" \
+		-v ./cmd/moor
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dvm755 moor -t "$pkgdir"/usr/bin/
+
+	install -Dvm644 moor.1 -t "$pkgdir"/usr/share/man/man1/
+	install -Dvm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+cedddb9d34618efece1a9a6f438941f4f37edd27d0aaf360b90632b43da12ba515d09b6120d5f0fe8d16090d90365dde40c488beb706486d0c523b45870566fa  moor-2.19.4.tar.gz
+dcc1802281b9cb61cde63b9e9bf743cabd619d8a24933e67fcb062657c18400426aeabfd5dd7a97a64e5bf6cf9482daecf2f0d128234182d06ffaf28d6686735  fix-test.patch
+"

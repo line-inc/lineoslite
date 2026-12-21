@@ -1,0 +1,95 @@
+# Maintainer: Leonardo Arena <rnalrd@alpinelinux.org>
+
+# rtpengine version
+# when changing _ver we *must* bump _rel
+_ver=13.0.1.10
+_rel=0
+
+# kernel version
+# when changing _kver make sure _krel=0 & _rel=0
+_kver=7.3.8
+_krel=0
+
+_kpkgver="$_kver-r$_krel"
+
+# for custom kernels set $FLAVOR
+_extra_flavors=
+if [ -z "$FLAVOR" ]; then
+	_flavor=lts
+	case $CARCH in
+	x86|x86_64|armv7|aarch64) _extra_flavors="virt";;
+	esac
+else
+	_flavor=$FLAVOR
+fi
+_kpkg=linux-$_flavor
+
+pkgname=rtpengine-$_flavor
+pkgver=$_kver
+pkgrel=$((_rel + _krel))
+
+pkgdesc="Kernel module for rtpengine"
+url="https://github.com/sipwise/rtpengine"
+# armhf and riscv64 blocked by linux-lts
+arch="all !armhf !riscv64"
+license="GPL-3.0-only"
+makedepends="linux-$_flavor-dev=$_kpkgver"
+install_if="rtpengine linux-$_flavor=$_kpkgver"
+options="!check"
+source="$pkgname-$_ver.tar.gz::https://github.com/sipwise/rtpengine/archive/mr$_ver.tar.gz
+	kernel-6.18.patch"
+builddir="$srcdir"/rtpengine-mr$_ver
+
+for f in $_extra_flavors; do
+	makedepends="$makedepends linux-$f-dev=$_kpkgver"
+	subpackages="$subpackages rtpengine-$f:_extra"
+done
+
+prepare() {
+	default_prepare
+	if [ -z "$FLAVOR" ]; then
+		( . "$startdir"/../../main/linux-"$_flavor"/APKBUILD
+			[ "$_kver" != "$pkgver" ] && die "please update _kver to $pkgver"
+			[ "$_krel" != "$pkgrel" ] && die "please update _krel to $pkgrel"
+			return 0
+		)
+	fi
+	local flavor=
+	for flavor in $_flavor $_extra_flavors; do
+		cp -r "$builddir" "$srcdir/$flavor"
+	done
+}
+
+build() {
+	unset LDFLAGS
+	local flavor= kabi=
+	for flavor in $_flavor $_extra_flavors; do
+		kabi="${_kver/_rc/-rc}-$_krel-$flavor"
+		make -C "$srcdir/$flavor"/kernel-module \
+			KSRC=/lib/modules/"$kabi"/build \
+			V=1 \
+			RTPENGINE_VERSION="$pkgver"
+	done
+}
+
+package() {
+	local kabi="${_kver/_rc/-rc}-$_krel-$_flavor"
+	install -Dm644 "$srcdir/$_flavor"/kernel-module/xt_RTPENGINE.ko \
+		"$pkgdir/lib/modules/$kabi/extra/xt_RTPENGINE.ko"
+}
+
+_extra() {
+	flavor=${subpkgname##*-}
+	# shellcheck disable=SC2154
+	depends="linux-$flavor=$_kpkgver"
+	install_if="rtpengine linux-$flavor=$_kpkgver"
+	pkgdesc="$flavor kernel modules for rtpengine"
+	local kabi="${_kver/_rc/-rc}-$_krel-$flavor"
+	install -Dm644 "$srcdir"/virt/kernel-module/xt_RTPENGINE.ko \
+		"$subpkgdir/lib/modules/$kabi/extra/xt_RTPENGINE.ko"
+}
+
+sha512sums="
+af09ddb34ac1f0412d17d0e0a786830b5e3227d57d0bdd759240241d50a29e2712125d369b41889c61607034f8c08f0a85d7a55a028404b4df999771f0e13c92  rtpengine-lts-13.0.1.10.tar.gz
+cfa01d25f848a9fedfba44116adc8d6984a7ed85edaa5e82cef0563e7995806a50b04ad05a93e26ef46beb90b8f722cba5f00b6fd431ce7156c69a056c400336  kernel-6.18.patch
+"

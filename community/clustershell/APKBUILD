@@ -1,0 +1,38 @@
+# Contributor: omni <omni+alpine@hack.org>
+# Maintainer: omni <omni+alpine@hack.org>
+pkgname=clustershell
+pkgver=1.10.1
+pkgrel=0
+pkgdesc="Scalable cluster administration Python framework"
+url="https://clustershell.readthedocs.io/en/latest/"
+arch="noarch"
+license="LGPL-2.1-or-later"
+depends="py3-yaml py3-$pkgname=$pkgver-r$pkgrel"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+subpackages="$pkgname-doc
+	py3-$pkgname-pyc
+	py3-$pkgname:_py3
+	"
+options="!check" # TODO
+source="$pkgname-$pkgver.tar.gz::https://github.com/cea-hpc/clustershell/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+
+	mv "$pkgdir"/usr/etc "$pkgdir"/etc
+}
+
+_py3() {
+	depends="python3"
+	pkgdesc="$pkgname python3 bindings"
+
+	amove usr/lib/python3*
+}
+
+sha512sums="
+38af60aff31740cfd340dab0c3ad51c00ea41e85353ef87f233d2f302b5adb39892c56d475c7512343b0ae2a778396b909cad9f5f975b707554c6d0ddb3e48f3  clustershell-1.10.1.tar.gz
+"

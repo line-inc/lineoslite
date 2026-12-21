@@ -1,0 +1,30 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=postgresql-login_hook
+_projname=login_hook
+pkgver=1.9
+pkgrel=0
+pkgdesc="PostgreSQL database extension to mimic a logon trigger"
+url="https://github.com/splendiddata/login_hook"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="postgresql-dev"
+subpackages="$pkgname-doc"
+install="$pkgname.post-install"
+source="https://github.com/splendiddata/login_hook/archive/Version_$pkgver/postgresql-login_hook-$pkgver.tar.gz"
+builddir="$srcdir/$_projname-Version_$pkgver"
+options="!check"  # XXX: tests require running PostgreSQL
+
+build() {
+	make
+}
+
+package() {
+	depends="postgresql$(pg_config --major-version)"
+
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+e3936118fe71604f0e3c5a447cf74ca06cb881b1b2f74be1cefab755f78808bf258f2ca6cdccd9d0cb35ef550cb90f0de2214343b9a5ec8ee3ae48c54f22bdb1  postgresql-login_hook-1.9.tar.gz
+"

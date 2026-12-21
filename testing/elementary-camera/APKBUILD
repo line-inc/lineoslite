@@ -1,0 +1,40 @@
+# Contributor: Angelo Verlain <hey@vixalien.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=elementary-camera
+pkgver=9.0.0
+pkgrel=0
+pkgdesc="Camera app designed for elementary OS"
+url="https://github.com/elementary/camera"
+arch="all"
+license="GPL-3.0-or-later"
+depends="gst-plugins-rs-gtk4"
+makedepends="
+	libcanberra-dev
+	granite7-dev
+	gstreamer-dev
+	gst-plugins-base-dev
+	gtk4.0-dev
+	meson
+	vala
+	"
+subpackages="$pkgname-lang"
+source="$pkgname-$pkgver.tar.gz::https://github.com/elementary/camera/archive/refs/tags/$pkgver.tar.gz"
+
+builddir="$srcdir/camera-$pkgver"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+f1b664db02fd4eff7662628082d5cc2c796470393241835c09e23afefad0267c1ac3404631f7b70f79d2d9faa44207c9904e2da0c2f5b3bdb76b8c3c69715f60  elementary-camera-9.0.0.tar.gz
+"

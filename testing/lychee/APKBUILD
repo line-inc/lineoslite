@@ -1,0 +1,70 @@
+# Contributor: Orhun Parmaksız <orhunparmaksiz@gmail.com>
+# Maintainer: Orhun Parmaksız <orhunparmaksiz@gmail.com>
+pkgname=lychee
+pkgver=0.24.2
+pkgrel=0
+# Fix 32-bit builds; remove after a quanta release containing this upstream fix:
+# https://github.com/metrics-rs/quanta/pull/121
+_quantaver=0.12.6
+pkgdesc="Fast, async, resource-friendly link checker written in Rust"
+url="https://lychee.cli.rs"
+arch="all"
+license="MIT OR Apache-2.0"
+makedepends="
+	cargo
+	cargo-auditable
+	pkgconf
+	"
+subpackages="$pkgname-doc"
+options="net"
+source="$pkgname-$pkgver.tar.gz::https://github.com/lycheeverse/lychee/archive/lychee-v$pkgver/lychee-$pkgver.tar.gz
+	quanta-$_quantaver.tar.gz::https://static.crates.io/crates/quanta/quanta-$_quantaver.crate
+	quanta-time64.patch
+	"
+builddir="$srcdir/$pkgname-$pkgname-v$pkgver"
+
+prepare() {
+	mv "$srcdir/quanta-$_quantaver" vendored-quanta
+	default_prepare
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	# fix `rustc-LLVM ERROR: out of memory` and `std::bad_alloc` on 32-bit archs
+	case "$CARCH" in
+		x86|armhf|armv7)
+			export CARGO_PROFILE_RELEASE_LTO=thin
+			export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+			;;
+	esac
+	cargo auditable build --frozen --release
+}
+
+check() {
+	# example.com uses distrusted root certificates, causing these tests to fail
+	# https://github.com/lycheeverse/lychee/issues/2061
+	local _skip="
+		--skip client::tests::test_require_https
+		--skip collector::tests::test_url_without_extension_is_html"
+
+	# Test fails on some archs because it incorrectly assumes x86_64 chunking in html5ever
+	case "$CARCH" in
+		armhf|armv7|loongarch64|riscv64|s390x|ppc64le) _skip="$_skip
+		--skip extract::html::html5ever::tests::test_include_verbatim" ;;
+	esac
+
+	# shellcheck disable=SC2086
+	cargo test -- --test-threads 1 $_skip
+}
+
+package() {
+	install -Dm 755 "target/release/$pkgname" -t "$pkgdir/usr/bin"
+	install -Dm 644 README.md -t "$pkgdir/usr/share/doc/$pkgname"
+	install -Dm 644 LICENSE-MIT -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+
+sha512sums="
+53b8f571cf54252723183d5c5edcd20355aefc404c6690f014d126f4015cf4f4704caf2febc5a12f1fc5d51a145d59fb758830a3184dd7a4bef4667e436cb7da  lychee-0.24.2.tar.gz
+fe57cc7b6d05b569dc634db7ade3bd4593f4f4a6c3991a0f140e7ab3b0b4988005cb322c3a426fe418981072dba0a30b040b640478603779146528a88c3a3765  quanta-0.12.6.tar.gz
+df23826dadf9e9f24e513114b66b691625902b32ee9710908e064953ae09d2da990c3f16e9342c0b57acc700ef80c61fb57c0f0333bfb9055ab502e8421e823c  quanta-time64.patch
+"

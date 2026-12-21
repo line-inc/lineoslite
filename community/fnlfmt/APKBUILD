@@ -1,0 +1,41 @@
+# Contributor: Will Sinatra <wpsinatra@gmail.com>
+# Maintainer: Will Sinatra <wpsinatra@gmail.com>
+pkgname=fnlfmt
+pkgver=0.4.0
+pkgrel=0
+pkgdesc="A formatter for Fennel code"
+url="https://git.sr.ht/~technomancy/fnlfmt"
+arch="noarch"
+license="MIT"
+depends="lua5.4 fennel-lua"
+makedepends="fennel5.4"
+subpackages="$pkgname-doc $pkgname-lua:_lua"
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~technomancy/fnlfmt/archive/$pkgver.tar.gz"
+
+build() {
+	FENNEL=/usr/bin/fennel5.4 make fnlfmt
+	FENNEL=/usr/bin/fennel5.4 make fnlfmt.lua
+}
+
+check() {
+	FENNEL=/usr/bin/fennel5.4 make test
+}
+
+package() {
+	install -Dm755 "$builddir"/fnlfmt "$pkgdir"/usr/bin/fnlfmt
+
+	install -Dm644 "$builddir"/fnlfmt.1 "$pkgdir"/usr/share/man/man1/fnlfmt.1
+	install -Dm644 "$builddir"/LICENSE "$pkgdir"/usr/share/licenses/fnlfmt/LICENSE
+}
+
+_lua() {
+	local dir="$subpkgdir"/usr/share/lua/common
+	local rockdir="$subpkgdir"/usr/lib/luarocks/rocks-common/"$pkgname"/"$pkgver-1"
+	mkdir -p "$dir" "$rockdir"
+	cp "$builddir"/fnlfmt.lua "$dir"
+	echo 'rock_manifest = {}' > "$rockdir"/rock_manifest
+}
+
+sha512sums="
+bc9cc9db158825caa80c76f5ed9c3732bad72149552473478b73b32a28db00b68d6f70bb2312e349f7000f997a393a2eaac5f5894198ababd21b866520be7ea5  fnlfmt-0.4.0.tar.gz
+"

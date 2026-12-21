@@ -1,0 +1,40 @@
+# Contributor: Guy Taylor <thebigguy.co.uk@gmail.com>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Erik Ekman <erik+alpine@kryo.se>
+pkgname=iodine
+pkgver=0.9.1
+pkgrel=0
+pkgdesc="IP over DNS tunnel"
+url="https://code.kryo.se/iodine/"
+arch="all"
+license="ISC"
+makedepends="
+	libcap-ng-dev
+	linux-headers
+	meson
+	zlib-dev
+	"
+checkdepends="check-dev"
+subpackages="$pkgname-doc"
+source="https://code.kryo.se/iodine/iodine-$pkgver.tar.gz"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dlibcapng=enabled \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+
+sha512sums="
+a773fe28e67c7023c180527ad15789fc24e133635e0773a1ccb4a5c619e94102e21a0d2ecb4aae70167782a1e30d36743555c3a26a6796aaf6d6b4912881f6cf  iodine-0.9.1.tar.gz
+"

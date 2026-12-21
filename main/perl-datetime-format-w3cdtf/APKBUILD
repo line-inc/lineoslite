@@ -1,0 +1,30 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=perl-datetime-format-w3cdtf
+pkgver=0.09
+pkgrel=0
+pkgdesc="DateTime::Format::W3CDTF perl module"
+url="https://metacpan.org/release/DateTime-Format-W3CDTF/"
+arch="noarch"
+license="Artistic-1.0-Perl OR GPL-1.0-or-later"
+depends="perl perl-datetime"
+subpackages="$pkgname-doc"
+source="https://cpan.metacpan.org/authors/id/G/GW/GWILLIAMS/DateTime-Format-W3CDTF-$pkgver.tar.gz"
+builddir="$srcdir"/DateTime-Format-W3CDTF-$pkgver
+
+build() {
+	PERL_MM_USE_DEFAULT=1 perl Makefile.PL INSTALLDIRS=vendor
+	make
+}
+
+check() {
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	find "$pkgdir" \( -name perllocal.pod -o -name .packlist \) -delete
+}
+
+sha512sums="
+bde6fcbc1b4e0eeb1d49526f2e2fe6d9601b9a98e70e546be112e5a9241713c9aeefc98ac555b6ccffa2dc1d0b2111f53bb3f182195e552e0d0fb24b8f2dc85f  DateTime-Format-W3CDTF-0.09.tar.gz
+"

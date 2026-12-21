@@ -1,0 +1,46 @@
+# Contributor: Andy Hawkins <andy@gently.org.uk>
+# Maintainer: Andy Hawkins <andy@gently.org.uk>
+pkgname=py3-quantiphy
+pkgver=2.23
+pkgrel=0
+pkgdesc="Physical Quantities"
+url="https://quantiphy.readthedocs.io/"
+arch="noarch"
+license="MIT"
+depends="
+	python3
+	"
+makedepends="
+	py3-gpep517
+	py3-flit-core>=2
+	"
+checkdepends="
+	py3-pytest
+	py3-pytest-cov
+	py3-inform
+	py3-parametrize-from-file
+	py3-voluptuous
+	"
+subpackages="$pkgname-pyc"
+source="https://github.com/KenKundert/quantiphy/archive/v$pkgver/quantiphy-v$pkgver.tar.gz"
+builddir="$srcdir/quantiphy-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	# Exclude manual tests as they create a circular dependency with py3-quantiphy_eval
+	PYTHONPATH="$PWD/build/lib" pytest -k 'not test_manual'
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/quantiphy-$pkgver*.whl
+}
+
+sha512sums="
+d0af3e6eb0ee89f371aa175654fb0cce9384f24d2d18a69513ff787eeb79effb6b6af4fb4ef1d2825b436d20f7e6b6c0c99d3e46d59bf3e0e344aac9742d10f3  quantiphy-v2.23.tar.gz
+"

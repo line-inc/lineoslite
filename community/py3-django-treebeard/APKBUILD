@@ -1,0 +1,44 @@
+# Contributor: Kaarle Ritvanen <kunkku@alpinelinux.org>
+# Maintainer: Kaarle Ritvanen <kunkku@alpinelinux.org>
+pkgname=py3-django-treebeard
+pkgver=7.0.3
+pkgrel=0
+pkgdesc="Efficient tree implementations for Django"
+url="https://github.com/django-treebeard/django-treebeard"
+arch="noarch"
+license="Apache-2.0"
+depends="py3-django"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest py3-pytest-django"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/django-treebeard/django-treebeard/archive/$pkgver.tar.gz
+	test-ltree-utils-increase-time-assertion.patch
+	"
+
+builddir="$srcdir/django-treebeard-$pkgver"
+
+replaces="py-django-treebeard" # Backwards compatibility
+provides="py-django-treebeard=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+	rm -rf "$pkgdir"/usr/lib/python3*/site-packages/treebeard/tests
+}
+
+sha512sums="
+cf7ebf742198e23614ede1910ecf65032c2444a01b96552d04d8f5fcc4b6bf3761f2092b3e7ff96fffdc2f9b36e1e455838dff8f17efb4fda8f3bda30ad5f353  py3-django-treebeard-7.0.3.tar.gz
+36ecec9cd50a78efb5778cb8a8db180669c66366e69ece7af8fc20b32b87cb452a8cf7196240f5b4512460d32cdf9262fb93f5071ab8c9e06bf2de272eb2b0d3  test-ltree-utils-increase-time-assertion.patch
+"

@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+# LineOS - Copyright (c) Line Inc. License: GPL-3.0-only. - https://lineinc.ro
+#
+# Line Account: sign in to your Line account from LineOS itself (no browser),
+# see every device on the account and sign them out, and report a problem to
+# Line Inc. (with a LINE-XXXX crash code attached).
+#
+#   line-account                      the window
+#   line-account --report [CODE]      straight to "Report a problem"
+#   line-account status               signed-in account, for scripts
+import os
+import sys
+import threading
+import time
+import webbrowser
+
+sys.path.insert(0, "/usr/lib/line-account")
+import lineaccount as la  # noqa: E402
+
+if len(sys.argv) > 1 and sys.argv[1] == "status":
+    a = la.load()
+    if a:
+        la.fix_label()  # signed in during LineOS Setup: this computer's own name
+    print(f"signed in: {a['email']}" if a else "signed out")
+    sys.exit(0 if a else 1)
+
+import gi  # noqa: E402
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gtk  # noqa: E402
+
+import accountui  # noqa: E402
+from accountui import CSS, t  # noqa: E402
+
+
+class Window(Gtk.ApplicationWindow):
+    def __init__(self, app, report_code=None):
+        super().__init__(application=app, title=t("title"))
+        self.set_default_size(640, 760)
+        self.set_icon_name("line-account")
+        self.set_titlebar(Gtk.HeaderBar(title=t("title"), show_close_button=True))
+        self.add(accountui.AccountView(report_code))
+
+
+class App(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="ro.lineinc.LineAccount")
+        self.report = None
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    def do_activate(self):
+        win = self.get_active_window() or Window(self, self.report)
+        win.show_all()
+        win.present()
+
+
+if __name__ == "__main__":
+    app = App()
+    args = sys.argv[1:]
+    if args and args[0] == "--report":
+        app.report = args[1] if len(args) > 1 else ""
+        args = []
+    sys.exit(app.run([sys.argv[0]] + args))

@@ -1,0 +1,66 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=rage
+pkgver=0.12.1
+pkgrel=0
+pkgdesc="Simple, modern and secure encryption tool"
+url="https://github.com/str4d/rage"
+license="MIT OR Apache-2.0"
+arch="all !s390x" # fails to build nix crate
+makedepends="cargo cargo-auditable bzip2-dev fuse3-dev zstd-dev"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/str4d/rage/archive/v$pkgver/rage-$pkgver.tar.gz
+	rustix.patch
+	"
+options="net" # cargo fetch
+
+prepare() {
+	default_prepare
+
+	# Rust target triple
+	local target="$(rustc -vV | sed -n 's/host: //p')"
+
+	# Build against system-provided libraries
+	mkdir -p .cargo
+	cat >>.cargo/config.toml <<-EOF
+		[target.$target]
+		bzip2 = { rustc-link-lib = ["bz2"] }
+		zstd = { rustc-link-lib = ["zstd"] }
+	EOF
+
+	cargo fetch --locked
+}
+
+build() {
+	cargo auditable build --frozen --release --features mount
+}
+
+check() {
+	cargo test --frozen --features mount
+}
+
+package() {
+	cd target/release
+
+	for cmd in rage rage-keygen rage-mount; do
+		install -Dm755 $cmd -t "$pkgdir"/usr/bin
+
+		install -Dm644 build/manpages/man1/$cmd.1.gz -t "$pkgdir"/usr/share/man/man1
+
+		install -Dm644 build/completions/$cmd.bash \
+			"$pkgdir"/usr/share/bash-completion/completions/$cmd
+		install -Dm644 build/completions/$cmd.fish \
+			"$pkgdir"/usr/share/fish/vendor_completions.d/$cmd.fish
+		install -Dm644 build/completions/_$cmd \
+			"$pkgdir"/usr/share/zsh/site-functions/_$cmd
+	done
+}
+
+sha512sums="
+580fb64105bd8410471c1c30282955e9d26d1daf448a7f4671a9be1c454880b1556aaf93359e3eb1de53c1f0237a963b17d53e7c807caa1e34339ec72e5bb628  rage-0.12.1.tar.gz
+f1a2720f2e15372e1f2114a72e9b6a4fceccfd85f4568d8b68de4179840bf74cc45da46df47aae7fc742f25dbbb1a01e370684759b1af30b6086d6a20356834b  rustix.patch
+"

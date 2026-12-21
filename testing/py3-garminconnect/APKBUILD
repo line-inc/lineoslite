@@ -1,0 +1,43 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=py3-garminconnect
+pkgver=0.3.21
+pkgrel=0
+pkgdesc="API wrapper for Garmin Connect to get statistics and set activities"
+url="https://github.com/cyberjunky/python-garminconnect"
+arch="noarch"
+license="MIT"
+depends="
+	py3-cffi
+	py3-pydantic
+	py3-requests
+	"
+makedepends="
+	py3-gpep517
+	py3-pdm-backend
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="py3-pytest"
+subpackages="$pkgname-doc $pkgname-pyc"
+source="https://github.com/cyberjunky/python-garminconnect/archive/$pkgver/python-garminconnect-$pkgver.tar.gz"
+builddir="$srcdir/python-garminconnect-$pkgver"
+options="!check" # integration-tests with garmin api can be bogus
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+	install -Dm644 demo.py example.py -t "$pkgdir"/usr/share/doc/$pkgname/
+}
+
+sha512sums="
+f321da5185acfa2dd44bd57b81fea9e73d0cb484c8525ae006cdeaebf8ce91865ec5dd72280a57e67edc73fdff0d38b93ddab1426512c2018ac1ee7c7a03a477  python-garminconnect-0.3.21.tar.gz
+"

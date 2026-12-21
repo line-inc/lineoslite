@@ -1,0 +1,72 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=uvicorn
+pkgver=0.55.0
+pkgrel=0
+pkgdesc="Lightning-fast ASGI server"
+url="https://www.uvicorn.dev/"
+license="BSD-3-Clause"
+arch="noarch"
+depends="py3-click py3-h11"
+makedepends="py3-gpep517 py3-hatchling"
+checkdepends="
+	py3-a2wsgi
+	py3-dotenv
+	py3-httptools
+	py3-pytest
+	py3-pytest-codspeed
+	py3-pytest-mock
+	py3-pytest-xdist
+	py3-trustme
+	py3-typing-extensions
+	py3-watchfiles
+	py3-websockets
+	py3-wsproto
+	py3-yaml
+	"
+subpackages="$pkgname-pyc"
+source="https://github.com/Kludex/uvicorn/archive/$pkgver/uvicorn-$pkgver.tar.gz
+	version-placeholder.patch
+	"
+
+prepare() {
+	default_prepare
+
+	# set module version
+	sed "s/@VERSION@/$pkgver/" -i uvicorn/__init__.py
+}
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+
+	# Exclude integration tests requiring httpx2 which depends on uvicorn.
+	.testenv/bin/python3 -m pytest -vv \
+		--ignore tests/middleware/test_logging.py \
+		--ignore tests/middleware/test_message_logger.py \
+		--ignore tests/middleware/test_proxy_headers.py \
+		--ignore tests/middleware/test_wsgi.py \
+		--ignore tests/protocols/test_http2.py \
+		--ignore tests/protocols/test_websocket.py \
+		--ignore tests/supervisors/test_signal.py \
+		--ignore tests/test_default_headers.py \
+		--ignore tests/test_main.py \
+		--ignore tests/test_server.py \
+		--ignore tests/test_ssl.py \
+		tests/
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/uvicorn-$pkgver-py3-none-any.whl
+}
+
+sha512sums="
+844387ae8cdeb47802639ed4634e53a6979890df3b72660f5dd9290b6d7354caae0439eac79b399a97f489d7d1c98bad1510ed5822ef256aaa035cf756b16aea  uvicorn-0.55.0.tar.gz
+23dfcf92f31dde6ac77d77df10d55621824ac28114dbe4ab3e402c6683547092b0e3032d5975c1c2e8b2be91c215a54597ca072e1db7fdd0eeb29b70bff24b80  version-placeholder.patch
+"

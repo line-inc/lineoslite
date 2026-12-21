@@ -1,0 +1,47 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=kontainer
+pkgver=1.7.0
+pkgrel=0
+pkgdesc="Qt-based Distrobox GUI"
+url="https://github.com/DenysMb/Kontainer"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+license="GPL-2.0-only"
+depends="distrobox"
+makedepends="
+	extra-cmake-modules
+	kcoreaddons-dev
+	ki18n-dev
+	kiconthemes-dev
+	kio-dev
+	kirigami-addons-dev
+	kirigami-dev
+	qqc2-desktop-style-dev
+	qt6-qtbase
+	qt6-qtdeclarative-dev
+	samurai
+	"
+subpackages="$pkgname-lang"
+source="$pkgname-$pkgver.tar.gz::https://github.com/DenysMb/Kontainer/archive/refs/tags/$pkgver.tar.gz"
+options="!check" # No tests
+builddir="$srcdir/Kontainer-$pkgver"
+
+build() {
+	cmake -B build \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+602cc17642a3e427d5d0c05717e6db402e6b05135084534a6dfdb43f19a08dfda7e22b11ee7b3e9c73c1337e347220ebbf6b874dc6a0091cdc4163a73473f36f  kontainer-1.7.0.tar.gz
+"

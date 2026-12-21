@@ -1,0 +1,60 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-activesupport
+_gemname=activesupport
+pkgver=8.1.4.1
+pkgrel=0
+pkgdesc="Utility classes and Ruby extensions from Rails"
+url="https://rubyonrails.org/"
+arch="noarch"
+license="MIT"
+depends="
+	ruby
+	ruby-base64
+	ruby-bigdecimal
+	ruby-connection_pool
+	ruby-concurrent-ruby
+	ruby-drb
+	ruby-i18n
+	ruby-logger
+	ruby-minitest
+	ruby-minitest-mock
+	ruby-tzinfo
+	"
+checkdepends="ruby-rake"
+source="https://github.com/rails/rails/archive/v$pkgver/ruby-activesupport-$pkgver.tar.gz"
+builddir="$srcdir/rails-$pkgver/activesupport"
+options="!check"  # FIXME
+
+# secfixes:
+#   7.0.4.3-r0:
+#     - CVE-2023-28120
+#     - CVE-2023-22796
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	rake test
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Remove unnecessary files and rubbish...
+	cd "$gemdir"
+	rm -r cache build_info doc extensions
+	rmdir plugins || true
+}
+
+sha512sums="
+b9197d2c2fa03c70091f786591bd109aaa2e6a07e1420c769caad86a2df09bfb5074073ea5147d8a4e80f7c14718cfdadfe0071ee3a39451d7b6ce77bf24c5be  ruby-activesupport-8.1.4.1.tar.gz
+"

@@ -1,0 +1,27 @@
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -1,6 +1,7 @@
+ cargo_options = [
+   '--manifest-path', meson.project_source_root() / 'Cargo.toml',
+   '--target-dir', meson.project_build_root() / 'src',
++  '--frozen',
+ ]
+ 
+ if profile == 'debug'
+@@ -13,7 +14,6 @@ else
+ endif
+ 
+ cargo_env = environment()
+-cargo_env.set('CARGO_HOME', meson.project_build_root() / 'cargo-home')
+ cargo_env.prepend('RUSTFLAGS', '-L', (meson.project_build_root() / 'subprojects' / 'libgnome-games-support' / 'games'), '-lgnome-games-support-3', separator : ' ')
+ cargo_env.set('PACKAGE', meson.project_name())
+ cargo_env.set('VERSION', meson.project_version())
+@@ -29,7 +29,7 @@ cargo_target_dep = custom_target(
+   console: true,
+   env: cargo_env,
+   command: [
+-    cargo, 'build', cargo_options,
++    cargo, 'auditable', 'build', cargo_options,
+   ]
+ )
+ 

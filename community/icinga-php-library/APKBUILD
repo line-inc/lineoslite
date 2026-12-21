@@ -1,0 +1,22 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=icinga-php-library
+pkgver=1.2.1
+pkgrel=0
+pkgdesc="Bundle for all Icinga PHP libraries"
+url="https://github.com/Icinga/icinga-php-library"
+arch="noarch"
+license="MIT"
+options="!check"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/Icinga/icinga-php-library/archive/refs/tags/v$pkgver.tar.gz"
+
+package() {
+	install -dm755 "$pkgdir"/usr/share/icinga-php
+	cp -rT . "$pkgdir"/usr/share/icinga-php/ipl
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+5c6691474c783f5251b4c746fae7cef13a8186a2b7c736c22d9d5b85e452bfb403c921167073531feee5a2765804e1289401d0f79d2c3ac2400e9d726bbcd611  icinga-php-library-1.2.1.tar.gz
+"

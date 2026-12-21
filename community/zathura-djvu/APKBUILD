@@ -1,0 +1,32 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=zathura-djvu
+pkgver=2026.07.18
+pkgrel=1
+pkgdesc="DjVu plugin for zathura"
+url="https://pwmt.org/projects/zathura-djvu/"
+arch="all"
+license="Zlib"
+options="!check" # no tests
+depends="zathura"
+makedepends="
+	djvulibre-dev
+	muon
+	zathura-dev
+	"
+source="https://pwmt.org/projects/zathura-djvu/download/zathura-djvu-$pkgver.tar.xz"
+
+build() {
+	abuild-muon \
+		build .
+	ninja -C build
+}
+
+package() {
+	DESTDIR="$pkgdir" muon -C build install
+}
+
+sha512sums="
+debd4eba1f303e509628ccbaba499cba46cdc145778d4705927b21e89773ad7f5a61f6a047d17a6dee7b835037b4e2ba9af8ee1d118cccb8a6b5e25062d3222e  zathura-djvu-2026.07.18.tar.xz
+"

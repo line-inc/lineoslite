@@ -1,0 +1,60 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-typeprof
+_gemname=typeprof
+# Keep version in sync with "Bundled gems" (https://stdgems.org) for the
+# packaged Ruby version.
+pkgver=0.31.1
+pkgrel=0
+pkgdesc="A type analysis tool for Ruby code based on abstract interpretation"
+url="https://github.com/ruby/typeprof"
+arch="noarch"
+license="MIT"
+depends="ruby ruby-rbs"
+makedepends="ruby-rdoc"
+checkdepends="
+	ruby-bundler
+	ruby-rake
+	ruby-test-unit
+	"
+subpackages="$pkgname-doc"
+source="https://github.com/ruby/typeprof/archive/v$pkgver/$_gemname-$pkgver.tar.gz
+	gemspec.patch
+	"
+builddir="$srcdir/$_gemname-$pkgver"
+options="!check"  # FIXME
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	rake test
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--document ri \
+		--verbose \
+		$_gemname
+
+	# Remove unnessecary files
+	cd "$gemdir"
+	rm -r build_info cache extensions
+	rmdir plugins || true
+}
+
+doc() {
+	pkgdesc="$pkgdesc (ri docs)"
+
+	amove "$(ruby -e 'puts Gem.default_dir')"/doc
+}
+
+sha512sums="
+dd10cd5db6a236fc636469539508dd1bd808d8222a8ecaee5e16f2de187468e1ddc4f059b6c81fc158547674cb143530328c763dfefc1676b6d311a3d00ee91b  typeprof-0.31.1.tar.gz
+a8465698e29a9f403a1a42d18514b2b4cfb5439e1ae34d2a44c55aeec8368a60118bf6cc9bdbc70c5171c8914a35b79f067eff999cdad6924ca957c21cc4b5f5  gemspec.patch
+"

@@ -1,0 +1,68 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kmail-account-wizard
+pkgver=26.08.3
+pkgrel=0
+# armhf blocked by qt6-qtdeclarative
+# x86, s390x, riscv64 and armv7 blocked by qt6-qtwebengine -> kmailtransport
+arch="all !armhf !x86 !s390x !riscv64 !armv7"
+url="https://kontact.kde.org/"
+pkgdesc="KMail account wizard"
+license="GPL-2.0-or-later AND LGPL-2.0-or-later AND GFDL-1.2-only"
+makedepends="
+	akonadi-dev
+	akonadi-mime-dev
+	extra-cmake-modules
+	gpgme-dev
+	kcmutils-dev
+	kcodecs-dev
+	kconfig-dev
+	kcrash-dev
+	kdbusaddons-dev
+	kdoctools-dev
+	kidentitymanagement-dev
+	kimap-dev
+	kldap-dev
+	kmailtransport-dev
+	knewstuff-dev
+	knotifications-dev
+	knotifyconfig-dev
+	kservice-dev
+	ktexteditor-dev
+	kwallet-dev
+	libkdepim-dev
+	libkleo-dev
+	pimcommon-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-private-dev
+	samurai
+	shared-mime-info
+	"
+checkdepends="
+	dbus
+	xwayland-run
+	"
+subpackages="$pkgname-lang"
+_repo_url="https://invent.kde.org/pim/kmail-account-wizard.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/kmail-account-wizard-$pkgver.tar.xz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	dbus-run-session wlheadless-run -- ctest --test-dir build -E "akonadi-(mysql|sqlite)-accountconfigurationtest"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+4643197a3757faa0fe34b014acdeb5352c98b948be84b844a27fd7e6e0d0905e77bbe6f2567b9c961f35724081c21248989cd644086fe0559097440d9ffd6965  kmail-account-wizard-26.08.3.tar.xz
+"

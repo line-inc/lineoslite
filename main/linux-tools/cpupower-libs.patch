@@ -1,0 +1,19 @@
+--- a/tools/power/cpupower/Makefile
++++ b/tools/power/cpupower/Makefile
+@@ -42,6 +42,7 @@
+ 
+ # Prefix to the directories we're installing to
+ DESTDIR ?=
++LIBINTL_LIBS ?=
+ 
+ # --- CONFIGURATION END ---
+ 
+@@ -238,7 +239,7 @@
+ ifeq ($(strip $(STATIC)),true)
+ 	$(QUIET) $(CC) $(CFLAGS) $(LDFLAGS) $(UTIL_OBJS) -lm -lrt -lpci -L$(OUTPUT) -o $@
+ else
+-	$(QUIET) $(CC) $(CFLAGS) $(LDFLAGS) $(UTIL_OBJS) -lm -lcpupower -lrt -lpci -L$(OUTPUT) -o $@
++	$(QUIET) $(CC) $(CFLAGS) $(LDFLAGS) $(UTIL_OBJS) $(LIBINTL_LIBS) -lm -lcpupower -lrt -lpci -L$(OUTPUT) -o $@
+ endif
+ 	$(QUIET) $(STRIPCMD) $@
+ 

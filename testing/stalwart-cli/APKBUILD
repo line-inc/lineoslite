@@ -1,0 +1,43 @@
+# Maintainer: Romain Isnel <alpine@frmg.eu>
+pkgname=stalwart-cli
+pkgver=2.0.1
+pkgrel=0
+pkgdesc="Stalwart Command Line Interface"
+url="https://github.com/stalwartlabs/cli"
+arch="all"
+license="AGPL-3.0-or-later"
+makedepends="
+	cargo
+	cargo-auditable
+	clang22-dev
+	linux-headers
+	protoc
+"
+builddir="$srcdir/cli-$pkgver"
+source="
+	https://github.com/stalwartlabs/cli/archive/v$pkgver/cli-$pkgver.tar.gz
+"
+options="net" # cargo crates
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release --no-default-features -p stalwart-cli
+}
+
+check() {
+	cargo test --frozen -p stalwart-cli
+}
+
+
+package() {
+	install -Dm 755 "$builddir"/target/release/stalwart-cli \
+		"$pkgdir"/usr/bin/stalwart-cli
+}
+
+sha512sums="
+46373f5a2aa46495c9669ec425e7bd1f10e32d19eff6bea8ed7bcd4c5ec33d687b8c53b3ca873b349c63cb2ca42ed0654448d024842f4d12bcc804eceae2507f  cli-2.0.1.tar.gz
+"

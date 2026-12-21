@@ -1,0 +1,377 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+
+_flavor=${FLAVOR:-lts}
+pkgname=linux-$_flavor
+pkgver=7.3.8
+_kernver=${pkgver%.*}
+pkgrel=0
+pkgdesc="Linux lts kernel"
+url="https://www.kernel.org"
+depends="initramfs-generator"
+_depends_dev="perl gmp-dev mpc1-dev mpfr-dev elfutils-dev bash flex bison zstd"
+makedepends="$_depends_dev sed installkernel bc linux-headers linux-firmware-any openssl-dev>3 mawk
+	diffutils elfutils findutils grep zstd pahole python3 gcc>=13.1.1_git20230624 bpftool"
+options="!strip !check"
+source="https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$_kernver.tar.xz
+	0002-x86-Compress-vmlinux-with-zstd-19-instead-of-22.patch
+	0003-kexec-add-kexec_load_disabled-boot-option.patch
+	0004-objtool-respect-AWK-setting.patch
+	0005-powerpc-config-defang-gcc-check-for-stack-protector-.patch
+	0001-x86-CPU-AMD-avoid-printing-reset-reasons-on-Xen-domU.patch
+	0006-FROMLIST-x86-tools-Scope-uapi-include-dirs-to-vdso2c.patch
+	0007-FROMLIST-resolve_btfids-preserve-tag-and-parameter-n.patch
+	spacemit-k1-bpi-f3-usb-power.patch
+
+	lts.aarch64.config
+	lts.armv7.config
+	lts.loongarch64.config
+	lts.ppc64le.config
+	lts.riscv64.config
+	lts.s390x.config
+	lts.x86.config
+	lts.x86_64.config
+
+	virt.aarch64.config
+	virt.armv7.config
+	virt.ppc64le.config
+	virt.x86.config
+	virt.x86_64.config
+	"
+
+# Allow adding custom flavor config via FLAVOR var
+# The config file should be named ${FLAVOR}.${CARCH}.config
+if [ -n "$FLAVOR" ]; then
+	source="$source
+	${FLAVOR}.${CARCH}.config"
+fi
+
+subpackages="$pkgname-dev:_dev:$CBUILD_ARCH $pkgname-doc"
+for _i in $source; do
+	case $_i in
+	*.$CARCH.config)
+		_f=${_i%."$CARCH".config}
+		if [ -n "$FLAVOR" ] && [ "$_f" != "$FLAVOR" ]; then
+			# skip flavors that don't match
+			continue
+		fi
+		_flavors="$_flavors $_f"
+		if [ "linux-$_f" != "$pkgname" ]; then
+			subpackages="$subpackages linux-$_f::$CBUILD_ARCH linux-$_f-dev:_dev:$CBUILD_ARCH"
+		fi
+		;;
+	esac
+done
+builddir="$srcdir"/linux-$_kernver
+
+if [ "${pkgver%.0}" = "$pkgver" ]; then
+	# Prepend to apply first
+	source="patch-$pkgver.patch.xz::https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/patch-$pkgver.xz $source"
+fi
+arch="all !armhf"
+license="GPL-2.0-only"
+
+# secfixes are not tracked
+# https://gitlab.alpinelinux.org/alpine/aports/-/work_items/18194
+
+prepare() {
+	default_prepare
+
+	# remove localversion from patch if any
+	rm -f localversion*
+}
+
+_kernelarch() {
+	local arch="$1"
+	case "$arch" in
+		aarch64*) arch="arm64" ;;
+		arm*) arch="arm" ;;
+		ppc*) arch="powerpc" ;;
+		s390*) arch="s390" ;;
+		riscv*) arch="riscv" ;;
+		loongarch64) arch="loongarch" ;;
+	esac
+	echo "$arch"
+}
+
+_prepareconfig() {
+	local _flavor="$1"
+	local _arch="$2"
+	local _config=$_flavor.$_arch.config
+	local _builddir="$srcdir"/build-$_flavor.$_arch
+	mkdir -p "$_builddir"
+	echo "-$pkgrel-$_flavor" > "$_builddir"/localversion-alpine
+
+	cp "$srcdir"/$_config "$_builddir"/.config
+	msg "Configuring $_flavor kernel ($_arch)"
+	make -C "$builddir" \
+		O="$_builddir" \
+		ARCH="$(_kernelarch $_arch)" \
+		olddefconfig
+
+	if grep "CONFIG_MODULE_SIG=y" "$_builddir"/.config >/dev/null; then
+		if [ -f "$KERNEL_SIGNING_KEY" ]; then
+			sed -i -e "s:^CONFIG_MODULE_SIG_KEY=.*:CONFIG_MODULE_SIG_KEY=\"$KERNEL_SIGNING_KEY\":" \
+				"$_builddir"/.config
+			msg "Using $KERNEL_SIGNING_KEY to sign $_flavor kernel ($_arch) modules"
+		else
+			warning "KERNEL_SIGNING_KEY was not set. A signing key will be generated, but 3rd"
+			warning "party modules can not be signed"
+		fi
+	fi
+}
+
+listconfigs() {
+	for i in $source; do
+		case "$i" in
+			*.config) echo $i;;
+		esac
+	done
+}
+
+prepareconfigs() {
+	for _config in $(listconfigs); do
+		local _flavor=${_config%%.*}
+		local _arch=${_config%.config}
+		_arch=${_arch#*.}
+		local _builddir="$srcdir"/build-$_flavor.$_arch
+		_prepareconfig "$_flavor" "$_arch"
+	done
+}
+
+# this is supposed to be run before version is bumped so we can compare
+# what new kernel config knobs are introduced
+prepareupdate() {
+	clean && fetch && unpack && prepare && deps
+	prepareconfigs
+	rm -r "$builddir"
+}
+
+updateconfigs() {
+	if ! [ -d "$builddir" ]; then
+		deps && fetch && unpack && prepare
+	fi
+	for _config in ${CONFIGS:-$(listconfigs)}; do
+		msg "updating $_config"
+		local _flavor=${_config%%.*}
+		local _arch=${_config%.config}
+		_arch=${_arch#*.}
+		local _builddir="$srcdir"/build-$_flavor.$_arch
+		mkdir -p "$_builddir"
+		echo "-$pkgrel-$_flavor" > "$_builddir"/localversion-alpine
+		local actions="listnewconfig oldconfig"
+		if ! [ -f "$_builddir"/.config ]; then
+			cp "$srcdir"/$_config "$_builddir"/.config
+			actions="olddefconfig"
+		fi
+		env | grep ^CONFIG_ >> "$_builddir"/.config || true
+		make -j1 -C "$builddir" \
+			O="$_builddir" \
+			ARCH="$(_kernelarch $_arch)" \
+			$actions savedefconfig
+
+		cp "$_builddir"/defconfig "$startdir"/$_config
+	done
+}
+
+set_kbuild_timestamp() {
+	# KBUILD_BUILD_TIMESTAMP needs to be parsable by busybox date
+	export KBUILD_BUILD_TIMESTAMP="$(date '+%Y-%m-%d %H:%M:%S' -u${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})"
+}
+
+build() {
+	unset LDFLAGS
+	# for some reason these sometimes leak into the kernel build,
+	# -Werror=format-security breaks some stuff
+	unset CFLAGS CPPFLAGS CXXFLAGS
+	set_kbuild_timestamp
+	for i in $_flavors; do
+		_prepareconfig "$i" "$CARCH"
+	done
+	for i in $_flavors; do
+		msg "Building $i kernel"
+		cd "$srcdir"/build-$i.$CARCH
+
+		# set org in cert for modules signing
+		# https://www.kernel.org/doc/html/v6.1/admin-guide/module-signing.html#generating-signing-keys
+		mkdir -p certs
+		sed -e 's/#O = Unspecified company/O = alpinelinux.org/' \
+			"$builddir"/certs/default_x509.genkey \
+			> certs/x509.genkey
+
+		make ARCH="$(_kernelarch $CARCH)" \
+			CC="${CC:-gcc}" \
+			AWK="${AWK:-mawk}" \
+			KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-Alpine"
+
+		if grep -q '^CONFIG_DEBUG_INFO_BTF=y' .config; then
+			# Generate vmlinux.h
+			bpftool btf dump file vmlinux format c > vmlinux.h
+
+			if [ "$CARCH" = "ppc64le" ]; then
+				# ppc64le installs the uncompressed vmlinux, which is extremely
+				# large with BTF debuginfo unless stripped
+				eu-strip --remove-comment vmlinux
+			fi
+		fi
+	done
+}
+
+_package() {
+	local _buildflavor="$1" _outdir="$2"
+	set_kbuild_timestamp
+
+	cd "$srcdir"/build-$_buildflavor.$CARCH
+	local _abi_release="$(make -s kernelrelease)"
+	# modules_install seems to regenerate a defect Modules.symvers on s390x. Work
+	# around it by backing it up and restore it after modules_install
+	cp Module.symvers Module.symvers.backup
+
+	mkdir -p "$_outdir"/boot "$_outdir"/lib/modules
+
+	local _install
+	case "$CARCH" in
+		arm*|aarch64|riscv*) _install="zinstall dtbs_install";;
+		*) _install=install;;
+	esac
+
+	make modules_install $_install \
+		ARCH="$(_kernelarch $CARCH)" \
+		INSTALL_MOD_PATH="$_outdir" \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_PATH="$_outdir"/boot \
+		INSTALL_DTBS_PATH="$_outdir/boot/dtbs-$_buildflavor"
+
+	cp Module.symvers.backup Module.symvers
+
+	rm -f "$_outdir"/lib/modules/"$_abi_release"/build \
+		"$_outdir"/lib/modules/"$_abi_release"/source
+	rm -rf "$_outdir"/lib/firmware
+
+	install -D -m644 include/config/kernel.release \
+		"$_outdir"/usr/share/kernel/$_buildflavor/kernel.release
+
+	ln -sf /boot/vmlinuz-"$_buildflavor" \
+		"$_outdir"/lib/modules/"$_abi_release"/vmlinuz
+}
+
+# main flavor installs in $pkgdir
+package() {
+	depends="$depends linux-firmware-any"
+
+	_package "$_flavor" "$pkgdir"
+
+	# copy files for linux-lts-doc sub package
+	mkdir -p "$pkgdir"/usr/share/doc
+	cp -r "$builddir"/Documentation \
+		"$pkgdir"/usr/share/doc/linux-doc-"$pkgver"/
+	# remove files that aren't part of the documentation itself
+	for nondoc in \
+		.gitignore conf.py docutils.conf \
+		Kconfig Makefile
+	do
+		rm "$pkgdir"/usr/share/doc/linux-doc-"$pkgver"/"$nondoc"
+	done
+	# create /usr/share/doc/linux-doc symlink
+	cd "$pkgdir"/usr/share/doc; ln -s linux-doc-"$pkgver" linux-doc
+}
+
+# subflavors install in $subpkgdir
+virt() {
+	_package virt "$subpkgdir"
+}
+
+_dev() {
+	local _flavor=$(echo $subpkgname | sed -E 's/(^linux-|-dev$)//g')
+	local _builddir="$srcdir"/build-$_flavor.$CARCH
+	local _abi_release="$(make -C "$_builddir" -s kernelrelease)"
+	local _karch="$(_kernelarch $CARCH | sed 's/x86_64/x86/')"
+	# copy the only the parts that we really need for build 3rd party
+	# kernel modules and install those as /usr/src/linux-headers,
+	# simlar to what ubuntu does
+	#
+	# this way you dont need to install the 300-400 kernel sources to
+	# build a tiny kernel module
+	#
+	pkgdesc="Headers and script for third party modules for $_flavor kernel"
+	depends="$_depends_dev"
+	local dir="$subpkgdir"/usr/src/linux-headers-"$_abi_release"
+	set_kbuild_timestamp
+
+	# first we import config, run prepare to set up for building
+	# external modules, and create the scripts
+	mkdir -p "$dir"
+	cp -a "$_builddir"/.config "$_builddir"/localversion-alpine \
+		"$dir"/
+
+	install -D -t "$dir"/certs "$_builddir"/certs/signing_key.x509 || :
+
+	# Install vmlinux.h
+	if grep -q '^CONFIG_DEBUG_INFO_BTF=y' "$_builddir"/.config; then
+		install -Dm644 "$_builddir"/vmlinux.h -t "$dir/"
+	fi
+
+	make -C "$builddir" \
+		O="$dir" \
+		ARCH="$(_kernelarch $CARCH)" \
+		AWK="${AWK:-mawk}" \
+		prepare modules_prepare scripts
+
+	# remove the stuff that points to real sources. we want 3rd party
+	# modules to believe this is the sources
+	rm "$dir"/Makefile "$dir"/source
+
+	# copy the needed stuff from real sources
+	#
+	# this is taken from ubuntu kernel build script
+	# http://kernel.ubuntu.com/git/ubuntu/ubuntu-zesty.git/tree/debian/rules.d/3-binary-indep.mk
+	cd "$builddir"
+	find .  -path './include/*' -prune \
+		-o -path './scripts/*' -prune -o -type f \
+		\( -name 'Makefile*' -o -name 'Kconfig*' -o -name 'Kbuild*' -o \
+		   -name '*.sh' -o -name '*.pl' -o -name '*.lds' -o -name 'Platform' \) \
+		-print | cpio -pdm "$dir"
+
+	cp -a scripts include "$dir"
+
+	find "arch/$_karch" "tools/include" "tools/arch/$_karch" -type f -path '*/include/*' \
+		-print | cpio -pdm "$dir"
+
+	install -Dm644 "$srcdir"/build-$_flavor.$CARCH/Module.symvers \
+		"$dir"/Module.symvers
+
+	# remove unneeded things
+	msg "Removing documentation..."
+	rm -r "$dir"/Documentation
+	sed -i -e '/Documentation/d' "$dir"/Kconfig
+	find "$dir" -type f \( -name '*.o' -o -name '*.cmd' \) -exec rm -v -- {} +
+
+	mkdir -p "$subpkgdir"/lib/modules/"$_abi_release"
+	ln -sf /usr/src/linux-headers-"$_abi_release" \
+		"$subpkgdir"/lib/modules/"$_abi_release"/build
+}
+
+sha512sums="
+c0f77e62fbc83d6e68231b20d13c5a75eecb0f951107a96e0787ef7dc676843c0e8f2f3e7b580be1d5569ce0a9e3a36c5c5dcdf5435dd39bd88719222e5834a3  patch-7.3.8.patch.xz
+14b99ea7cc2adc0798a183ac5f3e184587f2496c3b2d1d53b625574389891c69e8be375b5d03875fe859b09ac9314aa15da604087274ba815671135bd6a0e590  linux-7.3.tar.xz
+13de75abaf01ff80be191f80af647f55af6056068aa8e9557de4a3b45d2c6669d7c9c8d3bf5ee67254839988ddf8674a203555fd4d41f56eb3bfabb1a230b8f5  0002-x86-Compress-vmlinux-with-zstd-19-instead-of-22.patch
+72a61f9d24d61948e040b7ff3982e9895d6b3cff92bd8c67bfef74507f8178b863365f6dcdad4e083ca6aae173f02da4df75857269c01ecb7724390e081222cd  0003-kexec-add-kexec_load_disabled-boot-option.patch
+38f1947531389a83fd41d7827c10b1bc563f219331f3dd65df8df1ad5f7323f79415bba481e5a2bbd80ff0edb4699c6cfc612f6447061801c5a0993a74167875  0004-objtool-respect-AWK-setting.patch
+bdde4341c92d24419136c7acfaf5d88672b38d19ca910a8db6deb816fd61a24efddc4109425c7766b6b5b0c49c78cd47d8e3ac7eef2e5d140fff5739bf1c75d2  0005-powerpc-config-defang-gcc-check-for-stack-protector-.patch
+4e72af8e77a555d2a850837b64a525a51d5d118048584dc3ea0d0e8620bb56bf56b69a94aa67dac879b841c9ba033e33d94610da0028fde7b6602ad2fe63f02f  0001-x86-CPU-AMD-avoid-printing-reset-reasons-on-Xen-domU.patch
+55f0045f3dfb3ea71c32cde95e219ae41674219dee677d19841a509ace5337919b974feb2ae47c89b4f3de769bf35eef3a7c13364ecf37c693db8d0702259312  0006-FROMLIST-x86-tools-Scope-uapi-include-dirs-to-vdso2c.patch
+84df2d6df9524925a973f401e2a27faf23533bf9f99445570d925936bbbc3d54cf7f5673724a1c7e19b4e89ba765dd1bf06e0a972f1b7032c2f37a846ca598da  0007-FROMLIST-resolve_btfids-preserve-tag-and-parameter-n.patch
+bb0a76d15311762a414e48740c43a003a074bead1b26161ffac2e45cfa947465e2430e3adf2201aef78dd31daef3a9d2b21a1534be664a064d79d01bb8d86197  spacemit-k1-bpi-f3-usb-power.patch
+4027eb9e8fac570539f320c769520457326152fc2a8c25edfd76c4e4761f79cfe8173157d2cd72c8f10555aaee31d1e1138007b388d3ace7e9ede588176a4596  lts.aarch64.config
+5c380028871367caa069bd1fd47b2b482ba79e7419389b991dbb113c550614b8cc7f11684f2565f62ba614a2a4f584ecb838092ea1daf51f8b4dd4715c16da53  lts.armv7.config
+be5d15b2b9e2794036b1fb6ab40b05e84813eb3fcd551b19c0cc0d88c39009c052bf2f9a0bea76f311f50008b379dd5c7d868ce2a97e94f6bda54534f297e6c7  lts.loongarch64.config
+2a2f26163f9998e1d70ec9de183bbcfad86f76782f75a1380b38a80e7769f1264979b98260faa4b3359d4a9db77f380863d728328cfa83db373436c1ba0a1a56  lts.ppc64le.config
+273e42b6edde52420e73580e5f4fee4fa5c43abfc79778acb24798df89e02e20069d98b56278ec37707944b8dfa13da4bbc788871725e34b67437b6bb6804163  lts.riscv64.config
+f67942a699df602b84da5b26feed16acd803884cc34afd9bcc9bb8c2056c101538df634d7ce1898a4e09653a6a78a49569c175b7ce6ac3df56725e5b42b19e37  lts.s390x.config
+627f827bcb8db94e546639445053a81434fafdbce533ae3f60369442fa7734a2474ba59777d259f9d2d5a9dd6afe300097f97c6b9cea89c4e732a5b1823a2e44  lts.x86.config
+b7e145d527476cedc49c021a91c256f7edc30a297ba58deb5d1b54896a879d9168f55fb5c0f32a109d0bcd5e5371b87564906ff87519b14b7ade9aa9edab602b  lts.x86_64.config
+b496120dac39c0c73640678785c4b254b3da7eb70f5217aacf48df31c3351468bb97f0374dc7518847a671ae34787affcf4b87a2d2480808cd414f0a22609358  virt.aarch64.config
+bff5b6ac65d31da6748616d257945aab72909fa98c51a403725b0e379df3496d7ce1ba7696a5f173406a8114cadf97e9236d30ab616073746929c85f66968c34  virt.armv7.config
+5faf638c60c2792adb6cb806858a6dfae9f1530c6245ce765c915a302147fc0ffd2061402aa6e31dbd0f4cb0605b87f484ce31390d1deb92c3a3ba4274c521e1  virt.ppc64le.config
+b00016340c4630e78db5d3702f78c1ccd9eae116eedf778aa40db4265c80fe42981017e70d5279dfb18b27d14cca0c9900733466503bfe31fd1ea94ccec4487b  virt.x86.config
+f6a2d94882f6823436f82f627cad3b4f6fda6dcd6e33a67a375210a3266480775da305c127de8dc3887ff05c2e66b2adc84b864911ce42ebe940f6f3618232b1  virt.x86_64.config
+"

@@ -1,0 +1,44 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=py3-rope
+pkgver=1.16.0
+pkgrel=0
+pkgdesc="Python refactoring library"
+url="https://github.com/python-rope/rope"
+arch="noarch"
+license="LGPL-3.0-only"
+depends="py3-pytoolconfig py3-setuptools"
+makedepends="
+	py3-gpep517
+	py3-wheel
+	"
+checkdepends="
+	py3-build
+	py3-pip
+	py3-pytest
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/python-rope/rope/archive/refs/tags/$pkgver.tar.gz"
+options="net" # required for tests
+builddir="$srcdir/rope-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	# test_search_submodule fails to find env from py3-build
+	.testenv/bin/python3 -m pytest -k 'not test_search_submodule'
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+9988db6e03c6540750121b8dafebf28486021388d2ae023416c27056460df28189e5edfb7e0d9c445f1be9df463162e49bb55efae46e1e10f4d4729f5cd971b7  py3-rope-1.16.0.tar.gz
+"

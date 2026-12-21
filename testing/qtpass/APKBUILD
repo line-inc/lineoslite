@@ -1,0 +1,39 @@
+# Contributor: Thomas Kienlen <kommander@laposte.net>
+# Maintainer: Thomas Kienlen <kommander@laposte.net>
+pkgname=qtpass
+_pkgname=QtPass
+pkgver=1.8.0
+pkgrel=0
+pkgdesc="Multi-platform GUI for pass"
+url="https://qtpass.org/"
+arch="all"
+license="GPL-3.0-or-later"
+depends="gnupg pwgen"
+makedepends="
+	qt6-qtsvg-dev
+	qt6-qttools-dev
+	"
+source="https://github.com/IJHack/QtPass/releases/download/v$pkgver/QtPass-$pkgver.tar.gz"
+subpackages="$pkgname-doc"
+
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	qmake6
+	make
+}
+
+check() {
+	QT_QPA_PLATFORM=offscreen make check
+}
+
+package() {
+	install -D -m0755 main/qtpass "$pkgdir/usr/bin/$pkgname"
+	install -D -m0644 artwork/icon.png "$pkgdir/usr/share/pixmaps/$pkgname.png"
+	install -D -m0644 $pkgname.desktop "$pkgdir/usr/share/applications/$pkgname.desktop"
+	install -D -m0644 $pkgname.1 "$pkgdir/usr/share/man/man1/$pkgname.1"
+}
+
+sha512sums="
+4a1556194851d83b13bf13f01bb4c33a5284f6b894cc1fd3a140bd4ebe8747ddd648ea256f957dbf095cc50f7b5e5e06a18b83d6600b5fd49dcaa6d4a8a0bffa  QtPass-1.8.0.tar.gz
+"

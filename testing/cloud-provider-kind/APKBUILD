@@ -1,0 +1,30 @@
+# Contributor: Jonas <3426-spameier@users.gitlab.alpinelinux.org>
+# Maintainer: Jonas <3426-spameier@users.gitlab.alpinelinux.org>
+pkgname=cloud-provider-kind
+pkgver=0.12.0
+pkgrel=1
+pkgdesc="Cloud provider for KIND clusters"
+url="https://github.com/kubernetes-sigs/cloud-provider-kind"
+arch="all"
+license="Apache-2.0"
+makedepends="go"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/kubernetes-sigs/cloud-provider-kind/archive/refs/tags/v$pkgver.tar.gz"
+options="net"
+
+build() {
+	go build -v
+}
+
+check() {
+	go test -v ./...
+}
+
+package() {
+	install -Dm755 cloud-provider-kind -t "$pkgdir/usr/bin/"
+	install -Dm644 "LICENSE" -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
+
+sha512sums="
+da700208a153df9c3feec2f9690adccf0da511ab92284fe3b042b8676d497dd26a9a08a976e9f4fd97b349117290bbbaaf2a2dd47c725f4aba2239e83afa4a45  cloud-provider-kind-0.12.0.tar.gz
+"

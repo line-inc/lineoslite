@@ -1,0 +1,44 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer:
+pkgname=verilator
+pkgver=5.054
+pkgrel=0
+pkgdesc="Convert Verilog and SystemVerilog to C++ or SystemC"
+url="https://verilator.org"
+arch="all"
+license="LGPL-3.0-only"
+depends="perl"
+makedepends="autoconf automake python3 systemc-dev flex flex-dev bison lsb-release help2man"
+checkdepends="py3-distro bash"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/verilator/verilator/archive/refs/tags/v$pkgver/verilator-$pkgver.tar.gz
+	fix-check-on-32bit.patch"
+
+prepare() {
+	default_prepare
+	autoconf
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+b189bc27ff5bac78d3b5fa00a1060fefd46ea750150c383f7157ef7817b5e9bae825146081234c3129aafbb6e5ccba28cb3d69af51a02b39af92e5e9a7e87c6c  verilator-5.054.tar.gz
+774a7aad4f9988336091a76c2a7f57297da88c452fe5b2157bfea80f9df3f216d7d168f310861b3ac4920cc36c9035bc8d35ec5d942f7e17f671d1f4ba3ea52c  fix-check-on-32bit.patch
+"

@@ -1,0 +1,58 @@
+# Contributor: ScrumpyJack <scrumpyjack@st.ilet.to>
+# Maintainer: Leon White <badfunkstripe@gmail.com>
+pkgname=virtualgl
+pkgver=3.1.5
+pkgrel=0
+pkgdesc="Toolkit to run remote OpenGL applications with full 3D hardware acceleration"
+url="https://virtualgl.org/"
+arch="all"
+license="LGPL-2.1-or-later"
+makedepends="
+	cmake
+	fltk-dev
+	glu-dev
+	libjpeg-turbo-dev
+	libx11-dev
+	libxtst-dev
+	libxv-dev
+	mesa-dev
+	opencl-dev
+	openssl-dev
+	samurai
+	xcb-util-keysyms-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/VirtualGL/virtualgl/releases/download/$pkgver/VirtualGL-$pkgver.tar.gz
+	install.patch
+	non-glvnd-mesa.patch
+	"
+builddir="$srcdir/VirtualGL-$pkgver"
+
+build() {
+	export CFLAGS="$CFLAGS -DCL_TARGET_OPENCL_VERSION=300"
+	export CXXFLAGS="$CXXFLAGS -DCL_TARGET_OPENCL_VERSION=300"
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_DOCDIR=/usr/share/doc/$pkgname \
+		-DVGL_FAKEXCB=ON \
+		-DVGL_FAKEOPENCL=ON \
+		-DVGL_SYSTEMFLTK=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	# conflicts with mesa-utils
+	mv "$pkgdir"/usr/bin/eglinfo "$pkgdir"/usr/bin/virtualgl-eglinfo
+	mv "$pkgdir"/usr/bin/glxinfo "$pkgdir"/usr/bin/virtualgl-glxinfo
+
+	# not required
+	rm -f "$pkgdir"/usr/bin/.vglrun.vars64
+}
+
+sha512sums="
+c9b138b1c7f979548f07c66025cbde7592d21ea23da2415ed6a715708d44fc290c052fe484cd521b3a277e7c6d0fcadecff0cea3ec7716b6f65cff6c3c1ba5d0  VirtualGL-3.1.5.tar.gz
+acd348b3005840869baf3f51b0e66bcfbbc93bab2630460a6801a972a13cf428bfe6bee1fac409fe927f0a9d9f6a498ab08c36c4b892b073511503ab81557089  install.patch
+cae0311103ec25dc209b834baa83f8bd21477b77dbdd7cdd76dc5031dd84945b89305d3352de65e253f6ea99d8b631ee113a33a00f9c4290904cd6953b22e5af  non-glvnd-mesa.patch
+"

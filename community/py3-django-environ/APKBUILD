@@ -1,0 +1,48 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-django-environ
+_pyname=django-environ
+pkgver=0.14.0
+_gittag=v$pkgver
+pkgrel=0
+arch="noarch"
+pkgdesc="A package that allows you to utilize 12factor inspired environment variables to configure your Django application."
+url="https://pypi.python.org/project/django-environ"
+license="MIT"
+depends="
+	py3-django
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="
+	py3-pytest
+	"
+source="$pkgname-$_gittag.tar.gz::https://github.com/joke2k/django-environ/archive/$_gittag.tar.gz
+	fix-ipv6.patch"
+builddir="$srcdir"/$_pyname-${_gittag/v}
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -v
+}
+
+package() {
+	python3 -m installer -d="$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+e84c8fe3106f58c195076b37d8c18240363e019e861e5719ddbc0cae80fd420ab301d8470d9dfdb33672f436f0df429258cc67dd8c096ad22f5fea94784567c7  py3-django-environ-v0.14.0.tar.gz
+44dc2e6f545d5cd810b576875fea82abde74264717950efedc7d99a1977e4975e095c1bbe015a0e440015cfb807cf4fea48a113e7319a3fe20d3c27e26e4a640  fix-ipv6.patch
+"

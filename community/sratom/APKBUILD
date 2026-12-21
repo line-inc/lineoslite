@@ -1,0 +1,34 @@
+# Contributor: David Demelier <markand@malikania.fr>
+# Maintainer: David Demelier <markand@malikania.fr>
+pkgname=sratom
+pkgver=0.6.22
+pkgrel=0
+pkgdesc="library for serialising LV2 atoms to and from RDF"
+url="https://drobilla.net/software/sratom"
+arch="all"
+license="ISC"
+makedepends="
+	meson
+	serd-dev
+	sord-dev
+	lv2-dev
+	"
+subpackages="$pkgname-dev"
+source="https://download.drobilla.net/sratom-$pkgver.tar.xz"
+
+build() {
+	abuild-meson -Db_lto=true . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+bb3a46e88faf1596d2f10ac9d22f063e52f7c068a0712b0234168346727f179ea236280dae89e4136e97c243d0815444af1dcc6b86d70b99f5f88008481288b0  sratom-0.6.22.tar.xz
+"

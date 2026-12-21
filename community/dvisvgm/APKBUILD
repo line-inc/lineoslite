@@ -1,0 +1,42 @@
+# Contributor: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+# Contributor: Struan Robertson <contact@struanrobertson.co.uk>
+# Maintainer: John Vogel <jvogel@stygian.me>
+maintainer="John Vogel <jvogel@stygian.me>"
+pkgname=dvisvgm
+pkgver=3.6.1
+pkgrel=0
+pkgdesc="A fast DVI, EPS, and PDF to SVG converter"
+url="https://github.com/mgieseki/dvisvgm"
+# s390x: limited by texlive
+arch="all !s390x"
+license="GPL-3.0-or-later"
+makedepends="
+	brotli-dev
+	freetype-dev
+	ghostscript-dev
+	potrace-dev
+	python3
+	texlive-dev
+	woff2-dev
+	xxhash-dev
+	zlib-dev
+	"
+subpackages="$pkgname-doc"
+source="https://github.com/mgieseki/dvisvgm/releases/download/$pkgver/dvisvgm-$pkgver.tar.gz"
+
+build() {
+	./configure --prefix=/usr
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+151bc6d30f3cdc8c7794ed8dd59490c9def2b8dd59b3a8f721e65ed2af19adca03fa0812603a266152a5a2094070a1a6a53d5a1166e2a9e4c48df62d2c2ed6a6  dvisvgm-3.6.1.tar.gz
+"

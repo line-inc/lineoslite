@@ -1,0 +1,11 @@
+#!/bin/sh
+# LineOS Lite in VirtualBox - Copyright (c) Line Inc. License: GPL-3.0-only.
+# https://lineinc.ro
+#
+# The desktop part of the guest tools. Not VBoxClient-all: it also shows a
+# message at every start when VirtualBox is newer than the tools of Alpine.
+[ -c /dev/vboxguest ] || exit 0   # not in VirtualBox
+rm -f "$HOME"/.vboxclient-*.pid
+for part in clipboard seamless draganddrop vmsvga-session; do
+	/usr/sbin/VBoxClient --$part
+done

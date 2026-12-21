@@ -1,0 +1,39 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: David Newham <david@newh.am>
+pkgname=rsgain
+pkgver=3.8
+pkgrel=0
+pkgdesc="Simple, but powerful ReplayGain 2.0 tagging utility"
+url="https://github.com/complexlogic/rsgain"
+arch="all"
+license="BSD-2-Clause"
+makedepends="
+	cmake
+	ffmpeg-dev
+	fmt-dev
+	inih-dev
+	libebur128-dev
+	samurai
+	taglib-dev
+	zlib-dev
+	"
+source="https://github.com/complexlogic/rsgain/releases/download/v$pkgver/rsgain-$pkgver-source.tar.xz"
+# does not contain any tests
+options="!check"
+
+build() {
+	CXXFLAGS="${CXXFLAGS//-Os/-O2} -flto=auto" \
+	CFLAGS="${CFLAGS//-Os/-O2} -flto=auto" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+9ad4928ce84edb285992a9435ab8aa444dce2c470027f3ecf5a95e9de345af115ba20f227df5f042ef66a00f3f507cc074f60ac0af1e253401815cada84fc7b3  rsgain-3.8-source.tar.xz
+"

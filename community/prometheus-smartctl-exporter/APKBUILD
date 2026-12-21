@@ -1,0 +1,44 @@
+# Contributor: Guy Godfroy <guy.godfroy@gugod.fr>
+# Maintainer: Guy Godfroy <guy.godfroy@gugod.fr>
+pkgname=prometheus-smartctl-exporter
+_pkgname=smartctl_exporter
+pkgver=0.15.0
+pkgrel=1
+pkgdesc="Prometheus smartctl exporter"
+url="https://github.com/prometheus-community/smartctl_exporter"
+arch="all"
+license="Apache-2.0"
+depends="smartmontools jq"
+makedepends="go"
+install="$pkgname.pre-install"
+subpackages="$pkgname-openrc"
+source="$_pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz
+	smartctl-exporter.initd
+	smartctl-exporter.confd
+	"
+builddir="$srcdir/$_pkgname-$pkgver"
+options="net"
+
+build() {
+	GOLDFLAGS="-X main.Version=$pkgver"
+	go build \
+		-tags netgo \
+		-ldflags "$GOLDFLAGS" \
+		-o smartctl-exporter
+}
+
+check() {
+	go test -cover ./...
+}
+
+package() {
+	install -Dm755 smartctl-exporter "$pkgdir"/usr/bin/smartctl-exporter
+	install -Dm755 "$srcdir"/smartctl-exporter.initd "$pkgdir"/etc/init.d/smartctl-exporter
+	install -Dm644 "$srcdir"/smartctl-exporter.confd "$pkgdir"/etc/conf.d/smartctl-exporter
+}
+
+sha512sums="
+1f9fcacbfad4c11b368b30c4d7febbbc7583b10a4b1197f951f528302ce532e80e6b836449ec2df3fc8d2008ed68287d94d1cac0aafb4eec25de2b08a35f814f  smartctl_exporter-0.15.0.tar.gz
+605e753b3f90bf20c035798af9702f60d7f39d600e96a5d5b6cc8909334c2e6adb8fae6f6f3a7cfb4b097e2ceeb90257d9041d41aefa891e25aabf7cc2cac9e2  smartctl-exporter.initd
+c182cd0e871159de7c87e181a1b34231225807141daae684f009d1592c7d78742fb4c57d973e91aa724a46d5496961ab8ef7ba9d084760963c1816821efc2dce  smartctl-exporter.confd
+"

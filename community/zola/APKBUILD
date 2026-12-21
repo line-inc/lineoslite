@@ -1,0 +1,64 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Contributor: Will Sinatra <wpsinatra@gmail.com>
+# Maintainer: Erwan Rouchet <lucidiot@brainshit.fr>
+pkgname=zola
+pkgver=0.23.6
+pkgrel=0
+pkgdesc="Opionated static site generator"
+url="https://github.com/getzola/zola"
+arch="all"
+license="MIT"
+makedepends="
+	cargo
+	cargo-auditable
+	libsass-dev
+	oniguruma-dev
+	openssl-dev>3
+	"
+subpackages="
+	$pkgname-zsh-completion
+	$pkgname-fish-completion
+	$pkgname-bash-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/getzola/zola/archive/v$pkgver.tar.gz
+	minimize-size.patch
+	rustix-1.1.5.patch
+	"
+options="net" # fetch dependencies
+
+export RUSTONIG_SYSTEM_LIBONIG=1 # Link against system liboniguruma
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+
+	mkdir -p completions
+	target/release/zola completion bash > completions/zola.bash
+	target/release/zola completion zsh > completions/_zola
+	target/release/zola completion fish > completions/zola.fish
+}
+
+check() {
+	cargo test all --frozen
+}
+
+package() {
+	install -Dm0755 target/release/zola "$pkgdir"/usr/bin/zola
+
+	install -Dm644 "$builddir"/completions/zola.bash \
+			"$pkgdir"/usr/share/bash-completion/completions/zola
+	install -Dm644 "$builddir"/completions/_zola \
+			"$pkgdir"/usr/share/zsh/site-functions/_zola
+	install -Dm644 "$builddir"/completions/zola.fish \
+			"$pkgdir"/usr/share/fish/vendor_completions.d/zola.fish
+}
+
+sha512sums="
+eb50568ca734b956623d1587f86ee385ea959f537a6fce87c4a06deafca5fd8ec7fe97fa10d8a433643ba99f7c243f7d93cf8f90ac252ae699526d7e680e2f8e  zola-0.23.6.tar.gz
+35ff6626a0c495fd908a3a7f4ec3b95293b4553f195d3cec3627aa279f26920cf2212fce04ff2834a1fe3eaa64e794cc804118c39a0fdfdd571cf62fbe3bbe2e  minimize-size.patch
+65325018dd4ac75297636314736067299a4913d803d1c255c86e09742c1928a6f093a85638206f51ced5d129347148ae54907af187ffa9041496c6c983993f60  rustix-1.1.5.patch
+"

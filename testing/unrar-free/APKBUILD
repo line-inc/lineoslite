@@ -1,0 +1,39 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=unrar-free
+pkgver=0.8.0
+pkgrel=0
+pkgdesc="Extract files from RAR archives"
+url="https://gitlab.com/bgermann/unrar-free"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="
+	autoconf
+	automake
+	libtool
+	libarchive-dev
+	argp-standalone
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-dev
+	$pkgname-static
+	$pkgname-libs
+"
+provides="unrar"
+source="https://gitlab.com/bgermann/unrar-free/-/archive/$pkgver/unrar-free-$pkgver.tar.gz"
+
+build() {
+	autoreconf -fvi
+	./configure --prefix=/usr
+	make LIBS="-largp"
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -Dm644 README "$pkgdir/usr/share/doc/$pkgname/README"
+	ln -s unrar-free "$pkgdir/usr/bin/unrar"
+}
+
+sha512sums="
+f91b4e3367912fe47608f8a3633263b5f4f2cf85a9064f97f6ed40fb79e810a417bd32cd2958dec6cf1d13051e6ff5f08098363867be8a2a9bc154b564ee1ebf  unrar-free-0.8.0.tar.gz
+"

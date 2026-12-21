@@ -1,0 +1,29 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=protoc-gen-go
+pkgver=1.36.12
+pkgrel=1
+pkgdesc="Protocol Buffers Go generator"
+url="https://github.com/protocolbuffers/protobuf-go"
+arch="all"
+license="BSD-3-Clause"
+depends="protoc"
+makedepends="go"
+source="$pkgname-$pkgver.tar.gz::https://github.com/protocolbuffers/protobuf-go/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/protobuf-go-$pkgver"
+options="net" # download Go modules
+
+build() {
+	go build -v ./cmd/protoc-gen-go/
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 protoc-gen-go -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+06f40f3df04170bb3f9faf9624dfb11b6297c04c362dcceb8a2db95c60cbd067d31146ccdddc85be60c49c6a17408553c37cb7c3ecbbacfa004e73f346dabfaa  protoc-gen-go-1.36.12.tar.gz
+"

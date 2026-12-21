@@ -1,0 +1,19 @@
+# Contributor: Timo Teräs <timo.teras@iki.fi>
+# Maintainer: Timo Teräs <timo.teras@iki.fi>
+pkgname=fortify-headers
+pkgver=3.0.2
+pkgrel=0
+pkgdesc="standalone fortify source implementation"
+url="https://github.com/jvoisin/fortify-headers"
+arch="noarch"
+options="!check"  # No runnable test suite.
+license="0BSD"
+source="$pkgname-$pkgver.tar.gz::https://github.com/jvoisin/fortify-headers/archive/refs/tags/$pkgver.tar.gz"
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr install
+}
+
+sha512sums="
+032c1944d1e566f9c035bd66de2354da135889ce112a4aa457fcc5b26a9ca424d609efa2f189cb3bf5ec981621986a8030067027e6c61dab011360072e9ed1fe  fortify-headers-3.0.2.tar.gz
+"

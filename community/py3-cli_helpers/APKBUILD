@@ -1,0 +1,35 @@
+# Contributor: Thomas Boerger <thomas@webhippie.de>
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=py3-cli_helpers
+_pkgname=cli_helpers
+pkgver=2.15.1
+pkgrel=0
+pkgdesc="A helper library for command-line interfaces"
+url="https://pypi.org/project/cli-helpers"
+arch="noarch"
+license="BSD-3-Clause"
+depends="py3-tabulate py3-configobj"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest py3-wcwidth"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/dbcli/cli_helpers/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+16a0e0d959b3332ea238d0abe2036edcd70ff8bb117996a7e97efe722773a96ae5e7bafa59806ade48442ee6f0c92ae322ebef28babf6fdc1c3dfed525d8aae4  py3-cli_helpers-2.15.1.tar.gz
+"

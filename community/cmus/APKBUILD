@@ -1,0 +1,58 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Contributor: Bartłomiej Piotrowski <nospam@bpiotrowski.pl>
+# Maintainer: Bartłomiej Piotrowski <nospam@bpiotrowski.pl>
+pkgname=cmus
+pkgver=2.13.0
+pkgrel=0
+pkgdesc="feature-rich ncurses-based music player"
+url="https://cmus.github.io/"
+arch="all"
+license="GPL-2.0-or-later"
+options="!check" # No test suite
+makedepends="
+	alsa-lib-dev
+	elogind-dev
+	faad2-dev
+	ffmpeg-dev
+	flac-dev
+	libmad-dev
+	libogg-dev
+	libvorbis-dev
+	linux-headers
+	ncurses-dev
+	opusfile-dev
+	pulseaudio-dev
+	wavpack-dev
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-zsh-completion
+	$pkgname-bash-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/cmus/cmus/archive/v$pkgver.tar.gz
+	cmus.desktop
+	"
+
+build() {
+	export CFLAGS="$CFLAGS -flto=auto"
+	./configure prefix=/usr
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -Dm644 AUTHORS README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+
+	install -Dm644 contrib/$pkgname.bash-completion \
+		"$pkgdir"/usr/share/bash-completion/completions/$pkgname
+	install -Dm644 contrib/_$pkgname \
+		"$pkgdir"/usr/share/zsh/site-functions/_$pkgname
+	install -Dm644 "$srcdir"/cmus.desktop \
+		"$pkgdir"/usr/share/applications/$pkgname.desktop
+}
+
+sha512sums="
+c749f5330a8dc7911da1962e3a778c3937de34d4fb5358e9701a748efff5e007f0eea39f1da0b98d1e88f725dbfd7441c794e7c3eb7102933a36700945171a3e  cmus-2.13.0.tar.gz
+1adaaab23d9e74ac086ad74ecb8cac335c966b8321abf164d424148920f072020ea23406b0577f109f8bcf41dd27ce2b66f00a050a7341745df98559bb384725  cmus.desktop
+"

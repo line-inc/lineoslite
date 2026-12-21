@@ -1,0 +1,25 @@
+maintainer="Runxi Yu <me@runxiyu.org>"
+pkgname=acmeleaf
+pkgver=0.8.2
+pkgrel=0
+pkgdesc="Simple DNS-01 ACME client"
+url="https://codeberg.org/lindenii/acmeleaf"
+arch="all"
+license="BSD-2-Clause"
+makedepends="go"
+subpackages="$pkgname-doc"
+source="acmeleaf-$pkgver.tar.gz::https://codeberg.org/lindenii/acmeleaf/archive/v$pkgver.tar.gz"
+builddir="$srcdir/acmeleaf"
+options="net !check" # no tests
+
+build() {
+	make PREFIX=/usr all
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr install
+}
+
+sha512sums="
+c259fca1ce2b936a04bca50056a323dae133766d0b70a362bafdea5c1d6979561a0ec94eee3179c5c151e622430be0a2a90ca9bb7c073a196e9149aaf0530591  acmeleaf-0.8.2.tar.gz
+"

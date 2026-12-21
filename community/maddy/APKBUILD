@@ -1,0 +1,68 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=maddy
+pkgver=0.9.8
+pkgrel=1
+pkgdesc="Composable all-in-one mail server"
+url="https://maddy.email/"
+license="GPL-3.0-or-later"
+arch="all"
+makedepends="go scdoc linux-pam-dev sqlite-dev"
+subpackages="$pkgname-openrc $pkgname-doc $pkgname-vim::noarch"
+pkgusers="$pkgname"
+pkggroups="$pkgname"
+install="$pkgname.pre-install"
+source="https://github.com/foxcpp/maddy/archive/v$pkgver/maddy-$pkgver.tar.gz
+	$pkgname.initd
+	use-syslog.patch
+	x-sys-ppc64le-pie-fix.patch
+	"
+options="net" # go
+
+# secfixes:
+#   0.9.3-r0:
+#     - CVE-2026-40193
+#   0.6.3-r0:
+#     - CVE-2023-27582
+
+build() {
+	ldflags="-extldflags \"$LDFLAGS\"
+		-X github.com/foxcpp/maddy.Version=$pkgver
+		"
+
+	go build -ldflags="$ldflags" -trimpath -tags=libsqlite3 \
+		-o bin/maddy ./cmd/maddy
+
+	scdoc <docs/man/maddy.1.scd >maddy.1
+}
+
+check() {
+	# disable failing remote_test
+	# pam-helper fails to build due to strict-prototypes; "int run()" w/o prototype invalid
+	go test $(go list ./... | grep -Ev '(internal/target/remote|maddy-pam-helper)')
+}
+
+package() {
+	install -Dm755 bin/maddy -t "$pkgdir"/usr/bin/
+
+	install -Dm644 maddy.conf "$pkgdir"/etc/maddy/maddy.conf
+
+	install -Dm755 "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+
+	install -Dm644 maddy.1 -t "$pkgdir"/usr/share/man/man1/
+}
+
+vim() {
+	pkgdesc="$pkgdesc (vim syntax)"
+	depends=""
+	install_if="vim $pkgname=$pkgver-r$pkgrel"
+
+	mkdir -p "$subpkgdir"/usr/share/vim
+	cp -r "$builddir"/dist/vim "$subpkgdir"/usr/share/vim/vimfiles
+}
+
+sha512sums="
+75ffa39b52a254bda89343d0558664250fe6d8fb0128887aeb74316d19fd9908e9ea702096fe5697c8dccc027d63ab5b79c26f47aea5b90e42e6ec3b6b0fea0b  maddy-0.9.8.tar.gz
+988b3de57042560e1e970e5e5dbc5b23e0f561d567d8e3d7519835b25f947d8adfe10d7e06de61adbb03a35e486465e8f05f5fe80c0364404b9d62f74d7da5d3  maddy.initd
+76dbb8d7f4b389f2fc1e4e9ecbf93bd7e9a002a8520d93067e39b7a8d35e74e92af7151c116d38aa9d7548747cdd107b38392204f7d3a8944914aee236f7934e  use-syslog.patch
+f26018ff0b50667f4e97489f086b837267bf91dba55da34fcfcf284d9098948eee4f8c4da4ea0d24c8fd603ba29dd675550f2b9f64bb914c067a54909c2fd92b  x-sys-ppc64le-pie-fix.patch
+"

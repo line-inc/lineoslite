@@ -1,0 +1,42 @@
+maintainer="team/gnome <achill@achill.org>"
+pkgname=showtime
+pkgver=50.1.1
+pkgrel=0
+pkgdesc="Watch without distraction"
+url="https://gitlab.gnome.org/GNOME/showtime"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="
+	gst-plugins-rs-gtk4
+	py3-cryptography
+	py3-gettext
+	py3-gobject3
+	python3
+	"
+makedepends="
+	blueprint-compiler-dev
+	desktop-file-utils
+	gtk4.0-dev
+	libadwaita-dev
+	meson
+	"
+subpackages="$pkgname-lang $pkgname-pyc"
+source="https://download.gnome.org/sources/showtime/${pkgver%%.*}/showtime-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+c8f46f1b7aa7324d3bf50d57a16d6dd3260fe1a717201e326b11ed1757416bc0fa45feb5a846eb731b2481ee10cadacc342ef8538050d60086940f13d4f9dd94  showtime-50.1.1.tar.xz
+"

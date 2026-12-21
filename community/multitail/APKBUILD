@@ -1,0 +1,31 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=multitail
+pkgver=7.1.6
+pkgrel=0
+pkgdesc="MultiTail lets you view one or multiple files like the original tail program"
+arch="all"
+url="http://www.vanheusden.com/multitail"
+license="Apache-2.0"
+depends="ncurses coreutils"
+makedepends="ncurses-dev cmake ninja"
+checkdepends="cppcheck"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/folkertvanheusden/multitail/archive/refs/tags/$pkgver.tar.gz"
+options="!check" # no tests provided
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCURSES_INCLUDE_PATH=/usr/include .
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+cf5d9a83b57f93aa9934ff0724d92ed77e402a8cc09ba44f620a3289f2cc2476fb6480478abf455568199e5d44f69348384006cd4cd7e96e74a797a7eae30332  multitail-7.1.6.tar.gz
+"

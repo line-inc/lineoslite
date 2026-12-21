@@ -1,0 +1,46 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+# Maintainer: Wen Heping <wenhepingalpine@sohu.com>
+pkgname=py3-opytimizer
+_pkgorig=opytimizer
+pkgver=5.0.2
+pkgrel=0
+pkgdesc="A Python library consisting of nature-inspired meta-heuristic optimization algorithms"
+url="https://github.com/gugarosa/opytimizer"
+arch="noarch"
+license="Apache-2.0"
+depends="
+	python3
+	py3-dill
+	py3-matplotlib
+	py3-networkx
+	py3-numpy
+	py3-opytimark
+	py3-tqdm
+	"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest-xdist xvfb-run"
+subpackages="$pkgname-pyc"
+source="https://github.com/gugarosa/opytimizer/archive/v$pkgver/$_pkgorig-$pkgver.tar.gz
+	"
+builddir="$srcdir/$_pkgorig-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	xvfb-run -a python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -n auto -k 'not plot and not test_opytimizer_load and not test_cdo'
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+851a5dd6f88c09c0b3690c0d8cc6fd86164e508fa689b9790657e80a7218ad83a1854aed1ec79c9b10678e5ae90ae0c742af244797ac2468f5f871894ebe576c  opytimizer-5.0.2.tar.gz
+"

@@ -1,0 +1,45 @@
+# Contributor: Leonardo Arena <rnalrd@alpinelinux.org>
+# Contributor: Justin Berthault <justin.berthault@zaclys.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-django-crispy-forms
+pkgver=2.7
+pkgrel=0
+pkgdesc="Dry Django forms"
+url="https://github.com/django-crispy-forms/django-crispy-forms"
+arch="noarch"
+license="MIT"
+depends="py3-django"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="py3-pytest py3-crispy-bootstrap3 py3-crispy-bootstrap4"
+options="!check" # circular dependencies with py3-crispy-bootstrap{3,4}
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/django-crispy-forms/django-crispy-forms/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir"/django-crispy-forms-$pkgver
+
+replaces="py-django-crispy-forms" # Backwards compatibility
+provides="py-django-crispy-forms=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -v
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+77f662422b412b9cb10a9b9726e63064679c3772031051fd6a1e23e98a5740b13e7198f8068e780b2b4d2eecc470ac4247e80a57be4a81937d3e11d1528f5dc5  py3-django-crispy-forms-2.7.tar.gz
+"

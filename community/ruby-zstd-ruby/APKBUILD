@@ -1,0 +1,71 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-zstd-ruby
+_gemname=zstd-ruby
+pkgver=2.0.10
+pkgrel=0
+pkgdesc="Ruby bindings for Zstd (without skippable frames)"
+url="https://github.com/SpringMT/zstd-ruby"
+# armhf,armv7,x86: one spec fails due to 'long' size
+arch="all !armhf !armv7 !x86"
+license="BSD-3-Clause"
+makedepends="
+	ruby-dev
+	zstd-dev
+	"
+checkdepends="ruby-rspec"
+source="https://github.com/SpringMT/zstd-ruby/archive/v$pkgver/ruby-zstd-ruby-$pkgver.tar.gz
+	gemspec.patch
+	spec-remove-unnecessary-deps.patch
+	shared-libzstd.patch
+	"
+builddir="$srcdir/zstd-ruby-$pkgver"
+
+prepare() {
+	default_prepare
+
+	# Remove bundled libzstd.
+	rm -rf ext/zstdruby/libzstd
+
+	# See shared-libzstd.patch.
+	rm ext/zstdruby/skippable_frame.c
+	rm spec/zstd-skippable_frame_spec.rb
+}
+
+build() {
+	gem build $_gemname.gemspec
+	gem install \
+		--local \
+		--build-root dist \
+		--no-document \
+		--verbose \
+		$_gemname
+}
+
+check() {
+	GEM_PATH="dist$(ruby -e 'puts Gem.default_dir')" \
+	rspec spec
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	mkdir -p "$pkgdir"
+	cp -r dist/* "$pkgdir"/
+
+	# Remove unnecessary files...
+	cd "$gemdir"
+	rm -r build_info cache doc
+	rmdir plugins || true
+	find extensions/ -name mkmf.log -delete
+
+	cd gems/$_gemname-$pkgver
+	rm -r ext/
+}
+
+sha512sums="
+60460a878320061392171df4cb5f047fbab06d5b05098b43cfb9f0b1d040837eea51b14d87bb112a88fac384e24a31cf04b078f5155ec4c183567821d85a6614  ruby-zstd-ruby-2.0.10.tar.gz
+f2d7d7def6259d87f62b1cc39346baac77a3c5328f59b6d6b51c67a55daa7cd070b52b9262ab9968e473fabef53520e94dc1054fe39699ac523ffa3dc2dc6d2b  gemspec.patch
+372c67cf7eb7c652d9c280ac8cfa81e50ea52ed79ccafc78245e8c51c0cb5ea41a82153892b304867b4486d3732dba889b679fe0d07d8513fccd06cdc201f777  spec-remove-unnecessary-deps.patch
+ab4a3283e02a0aa58596948e57a2a977a43a17644f50f4dd8ac736a253910ec8a98645ec3ff7f3215114adae362beac3479dda46117a51926807d23165942933  shared-libzstd.patch
+"

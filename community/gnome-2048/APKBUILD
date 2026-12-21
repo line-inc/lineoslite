@@ -1,0 +1,51 @@
+# Contributor: Bart Ribbers <bribbers@disroot.org>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=gnome-2048
+pkgver=50.2
+pkgrel=1
+pkgdesc="Obtain the 2048 tile"
+url="https://gitlab.gnome.org/GNOME/gnome-2048"
+license="GPL-3.0-or-later"
+arch="all"
+makedepends="
+	cargo-auditable
+	glib-dev
+	gtk4.0-dev
+	itstool
+	libadwaita-dev
+	libgnome-games-support-dev
+	meson
+	vala
+	"
+checkdepends="appstream desktop-file-utils"
+subpackages="$pkgname-doc $pkgname-lang"
+source="https://download.gnome.org/sources/gnome-2048/${pkgver%.*}/gnome-2048-$pkgver.tar.xz
+	cargo.patch
+	rustix-1.1.6.patch
+	"
+options="net"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test -t 10 --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+066755deecc07fa4c78fb6fb5c13e291f89097d826693d84cbc9f8baff8e273ca495dc6d03b2f2c82ba8b38a9d398d0f5091278f4954c169767fffde5a1ac306  gnome-2048-50.2.tar.xz
+3e7914b2123f9ddaa67015ed795ff36ce20c750e1be99fb5aad1ac77541fa3160fd3b2b794065d539023d0aa4147d877fa1ff03b2f816df322a3a35bd162bf50  cargo.patch
+770d4bd91c25ed24372287c50672fb0b467a6d1505fa985328a4d60a9836a8682084f907078830457d3e280562598d4e316240c1157b4128320d05eab90f13a2  rustix-1.1.6.patch
+"

@@ -1,0 +1,40 @@
+# Contributor: Adam Jensen <adam@acj.sh>
+# Maintainer: Adam Jensen <adam@acj.sh>
+pkgname=blazesym
+pkgver=0.1.11
+pkgrel=0
+_reltag=capi-v$pkgver
+pkgdesc="A library for address symbolization and related tasks"
+url="https://github.com/libbpf/blazesym"
+arch="all"
+options="!check net" # tests need privileged access, cargo requires network
+license="BSD-3-Clause"
+makedepends="cargo cargo-auditable elfutils-dev libelf linux-headers openssl-dev zlib-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/libbpf/blazesym/archive/$_reltag.tar.gz
+	cargo-lock.patch
+	"
+subpackages="$pkgname-static $pkgname-dev"
+builddir="$srcdir/blazesym-$_reltag"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen \
+		--package blazesym-c \
+		--package blazecli
+}
+
+package() {
+	install -Dm755 "$builddir"/capi/include/blazesym.h -t "$pkgdir"/usr/include/
+	install -Dm755 "$builddir"/target/release/libblazesym_c.so -t "$pkgdir"/usr/lib/
+	install -Dm755 "$builddir"/target/release/libblazesym_c.a -t "$pkgdir"/usr/lib/
+	install -Dm755 "$builddir"/target/release/blazecli -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+ae22e6dab0e1da1da5bce951ffafcddd04c232b4cdf8c53e55eb00596aa3af74e517244171c7ca866f0f9c65d7935f511dc850c08412eb8b06b46dd8d06c8d53  blazesym-0.1.11.tar.gz
+6679988fb56b1f647ea414e2028c8acb2a48ef3f67f83d5a1c9025b4becf34494fa089baf7f5c131bf0fae6c8e07575a6c49072fa4461c038c0a1cfb5ddc5584  cargo-lock.patch
+"

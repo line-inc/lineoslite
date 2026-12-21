@@ -1,0 +1,49 @@
+# Contributor: Newbyte <newbyte@postmarketos.org>
+maintainer="team/gnome <newbyte@postmarketos.org>"
+pkgname=loupe
+pkgver=51.2
+pkgrel=0
+pkgdesc="Image viewer application written with GTK 4 and Rust"
+url="https://gitlab.gnome.org/GNOME/loupe"
+arch="all !s390x" # glycin needs nix bump
+license="GPL-3.0-or-later"
+depends="glycin-image-rs"
+makedepends="
+	cargo
+	desktop-file-utils
+	glib-dev
+	gtk4.0-dev
+	itstool
+	lcms2-dev
+	libadwaita-dev
+	libgweather4-dev
+	libseccomp-dev
+	meson
+	"
+checkdepends="appstream-glib desktop-file-utils"
+subpackages="$pkgname-lang"
+source="https://gitlab.gnome.org/GNOME/loupe/-/archive/$pkgver/loupe-$pkgver.tar.gz
+	rustix.patch
+	libgweather-disable-broken-moonphases-api.patch
+	"
+options="net" # cargo fetch
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	# riscv is slow
+	meson test -t 2 --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+ef9a6bb0e352fb90bf7bf3cfe0eb7eaca11eefa545217cee8f10d210dca8d86a2a0d26174ed88b3ebf7cd4684c8d763e6352be5042ac5be5dbd4e4fa2ef3e5c7  loupe-51.2.tar.gz
+4815daca737f1296a5d11119bdc61789d30f277fdb2160192151dcbb7336126ae2c331ed0ae4fdb43cc1f58a86287224f5e221fa92a45f84d36d7034c078a151  rustix.patch
+427fa9dba88ccd25a955f67934d1104e8c8ac846a25d311104484f0fbc3abb605db6b9e715dec469af327b694eef3f666948effec81d040ae348b2126b2774a6  libgweather-disable-broken-moonphases-api.patch
+"

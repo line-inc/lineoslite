@@ -1,0 +1,43 @@
+# Contributor: Luca Weiss <luca@lucaweiss.eu>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=lpa-gtk
+pkgver=0.4
+pkgrel=0
+pkgdesc="Download and manage eSIM profiles"
+url="https://codeberg.org/lucaweiss/lpa-gtk"
+license="GPL-3.0-only"
+arch="noarch"
+depends="
+	gtk4.0
+	libadwaita
+	lpac
+	py3-gobject3
+	"
+checkdepends="appstream"
+makedepends="
+	blueprint-compiler
+	desktop-file-utils
+	gtk4.0-dev
+	libadwaita-dev
+	meson
+	"
+source="$pkgname-$pkgver.tar.gz::https://codeberg.org/lucaweiss/lpa-gtk/archive/$pkgver.tar.gz"
+subpackages="$pkgname-pyc"
+builddir="$srcdir/$pkgname"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install -C output
+}
+
+sha512sums="
+c23b060c69670f2cb3fa42ed100f8476ce0a48523d007cbb8e14429e2c156663441f7847d599d8590293e14ecf22a9b65a9fc7ca390cc3812a62272708f88dda  lpa-gtk-0.4.tar.gz
+"

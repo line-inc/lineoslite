@@ -1,0 +1,37 @@
+# Contributor: Saijin-Naib <Saijin-Naib_package-maintenance@outlook.com>
+# Maintainer: Saijin-Naib <Saijin-Naib_package-maintenance@outlook.com>
+pkgname=kew
+pkgver=4.2.7
+pkgrel=0
+pkgdesc="A terminal music player with album art & visualizer"
+url="https://codeberg.org/ravachol/kew"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="
+	chafa-dev
+	faad2-dev
+	fftw-dev
+	glib-dev
+	gobject-introspection-dev
+	libogg-dev
+	libvorbis-dev
+	opus-dev
+	opusfile-dev
+	taglib-dev
+"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://codeberg.org/ravachol/kew/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname/"
+options="!check" # No upstream testsuite defined
+
+build() {
+	make all USE_DBUS=1
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr install
+}
+
+sha512sums="
+204908fea9226b085591fe48086a2e474cd87ec17b457ceb50776bce268e89079e8af814a17a892fc0aeba1cb5886b5e8543f6a458652dac494dd21ed483fbc0  kew-4.2.7.tar.gz
+"

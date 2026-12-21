@@ -1,0 +1,59 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=cmctl
+pkgver=2.6.2
+pkgrel=0
+pkgdesc="Command-line tool for interacting with cert-manager"
+url="https://cert-manager.io/"
+license="Apache-2.0"
+arch="all"
+makedepends="go"
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	kubectl-cert-manager:kubectl_plugin:noarch
+	"
+source="https://github.com/cert-manager/cmctl/archive/v$pkgver/cmctl-$pkgver.tar.gz
+	x-sys-ppc64le-pie-fix.patch
+	"
+options="net" # download Go modules
+
+build() {
+	go build \
+		-ldflags "-X github.com/cert-manager/cert-manager/pkg/util.AppVersion=v$pkgver"
+
+	./cmctl completion bash >$pkgname.bash
+	./cmctl completion fish >$pkgname.fish
+	./cmctl completion zsh >$pkgname.zsh
+}
+
+check() {
+	# run unit tests
+	go test ./cmd/... ./internal/... ./pkg/...
+}
+
+package() {
+	install -Dm755 cmctl -t "$pkgdir"/usr/bin/
+
+	install -Dm644 $pkgname.bash "$pkgdir"/usr/share/bash-completion/completions/$pkgname
+	install -Dm644 $pkgname.fish "$pkgdir"/usr/share/fish/vendor_completions.d/$pkgname.fish
+	install -Dm644 $pkgname.zsh "$pkgdir"/usr/share/zsh/site-functions/_$pkgname
+}
+
+kubectl_plugin() {
+	pkgdesc="Use cmctl as a kubectl plugin"
+	depends="kubectl"
+
+	mkdir -p "$subpkgdir"/usr/bin
+	ln -s cmctl "$subpkgdir"/usr/bin/kubectl-cert_manager
+
+	install -Dm755 /dev/stdin "$subpkgdir"/usr/bin/kubectl_complete-cert_manager <<-'EOF'
+		#!/bin/sh
+		kubectl cert-manager __complete "$@"
+	EOF
+}
+
+sha512sums="
+6f019e06bdefb4803248726fb989311869c38cdb01ac968c340158b216aeb74773a7176c5e35ee75d8913591d3731c303a9af7e6a37854ee968681350ffd7175  cmctl-2.6.2.tar.gz
+42a9fe5858fa7f540f3efee6e38bb5875293a556c7976c93c6f0ccfb9649705f269dbef666fda454ef8e11fa4b01e4dffcefdfb45c7f9e055fe4c553a224a7cf  x-sys-ppc64le-pie-fix.patch
+"

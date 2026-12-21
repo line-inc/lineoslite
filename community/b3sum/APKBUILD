@@ -1,0 +1,67 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Maintainer: Jingyun Hua <huajingyun@loongson.cn>
+maintainer="Jingyun Hua <huajingyun@loongson.cn>"
+pkgname=b3sum
+pkgver=1.8.9
+pkgrel=0
+pkgdesc="BLAKE3 hash function"
+url="https://github.com/BLAKE3-team/BLAKE3"
+arch="all"
+license="CC0-1.0 OR Apache-2.0"
+makedepends="
+	cargo
+	cargo-auditable
+	cmake
+	samurai
+	onetbb-dev
+	"
+subpackages="blake3-libs blake3-dev"
+source="https://github.com/BLAKE3-team/BLAKE3/archive/refs/tags/$pkgver/BLAKE3-$pkgver.tar.gz"
+options="net" # cargo
+builddir="$srcdir/BLAKE3-$pkgver/b3sum"
+
+case "$CARCH" in
+armhf)
+	# hang forever, probably due to non-native hardware
+	options="$options !check"
+	;;
+aarch64|armv7)
+	_features="neon"
+	;;
+esac
+
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen \
+		${_features:+--features $_features}
+
+	cmake -S ../c/ -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None \
+		-DBLAKE3_USE_TBB=ON
+	cmake --build build
+}
+
+check() {
+	cargo test --frozen ${_features:+--features $_features}
+}
+
+package() {
+	pkgdesc="Command line implementation of the BLAKE3 hash function"
+
+	install -Dm755 target/release/b3sum -t "$pkgdir"/usr/bin/
+
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+7054e5a0ad16c50c35f979a348b237a55d09121300884d9fff5eade5935ae9aa343db32606e993f72e752e8a1eafe87aa3b99ea9bf8d5b9b35f3f45432e6c0d1  BLAKE3-1.8.9.tar.gz
+"

@@ -1,0 +1,64 @@
+# Contributor: Duncan Bellamy <dunk@denkimushi.com>
+# Maintainer: Duncan Bellamy <dunk@denkimushi.com>
+pkgname=genimage
+pkgver=20
+pkgrel=0
+pkgdesc="tool to generate multiple filesystem and flash images from a tree"
+url="https://github.com/pengutronix/genimage"
+arch="all"
+license="GPL-2.0-only"
+makedepends="autoconf automake confuse-dev linux-headers"
+checkdepends="
+	bash
+	cdrkit
+	coreutils
+	cramfs
+	dosfstools
+	dtc
+	findutils
+	genext2fs
+	mtd-utils-ubi
+	mtools
+	qemu-img
+	squashfs-tools
+	util-linux-misc
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/pengutronix/genimage/archive/refs/tags/v$pkgver.tar.gz
+	test.patch"
+
+# s390x fails one test, not sure why
+case "$CARCH" in
+	ppc64le|loongarch64) checkdepends="$checkdepends mtd-utils-jffs sfdisk" ;;
+	s390x) options="!check" ;;
+	*) checkdepends="$checkdepends android-tools mtd-utils-jffs sfdisk u-boot-tools" ;;
+esac
+
+prepare() {
+	default_prepare
+	autoreconf -vif
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc
+	make
+}
+
+check() {
+	# ext2/3/4 tests fail with incorrect output
+	# android-tools and u-boot-tools missing on ppc64le, s390x and loongarch64
+	# first hdimage test and jfs test fails on s390x
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+57ddc5f605b5bfdc408633df20f06328a90bcbba326fe3571f282a050b61d36871400fbe9cdcd3de6e06f2cc43d4d2380df2013d3f8d2109542cf623d0f8d75a  genimage-20.tar.gz
+a0300369ccd817ae9671d3447a92201ef993308ffb029934d8f3be53a2af719506e19dd829e18c0f390340d9da2f2b4cc3af276492ac1756cbfcc415248577bd  test.patch
+"

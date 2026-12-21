@@ -1,0 +1,51 @@
+# Contributor: Noel Kuntze <noel.kuntze@thermi.consulting>
+# Maintainer: Miguel da Silva <midas@contauro.com>
+pkgname=py3-spnego
+_pkgname=pyspnego
+pkgver=0.13.0
+pkgrel=0
+pkgdesc="SPNEGO Authentication library"
+url="https://github.com/jborean93/pyspnego"
+arch="noarch"
+license="MIT"
+depends="python3 py3-cryptography"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	python3-dev
+	"
+checkdepends="
+	cython
+	py3-krb5
+	py3-pytest
+	py3-pytest-cov
+	py3-pytest-mock
+	py3-pytest-xdist
+	py3-python-gssapi
+	py3-ruamel.yaml
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/jborean93/pyspnego/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -n auto
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+c043f9820657ba679416e478d6e97f65b578fa6ad9ef6a8433b20eb515235eceb8085ed1e1b38d78946b3fe52d79ceae4cb1ec87b3aceffbb666b5c687a091f1  py3-spnego-0.13.0.tar.gz
+"

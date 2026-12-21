@@ -1,0 +1,30 @@
+# Contributor: <xmingske@gmail.com>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+_pkgname=django-simple-captcha
+pkgname=py3-$_pkgname
+pkgver=0.7.0
+pkgrel=0
+pkgdesc="simple, yet highly customizable Django application to add captcha images to any Django"
+url="https://github.com/mbi/django-simple-captcha"
+arch="noarch"
+license="MIT"
+depends="python3 py3-django py3-pillow" # Missing django-ranged-response
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+subpackages="$pkgname-pyc"
+source="$_pkgname-$pkgver.tar.gz::https://github.com/mbi/django-simple-captcha/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	gpep517 install-wheel --destdir "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+3a52cd4996e6d3ce149853acaf99f62d3fd7981c1ba3400fd034fe8d9008ebaa905df55b483ea738a25d364fa7ef1425ea71b2e9751f2b6411b916dc1469756b  django-simple-captcha-0.7.0.tar.gz
+"

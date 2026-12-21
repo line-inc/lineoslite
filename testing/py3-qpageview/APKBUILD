@@ -1,0 +1,39 @@
+# Maintainer: Krystian Chachuła <krystian@krystianch.com>
+pkgname=py3-qpageview
+_pkgname=qpageview
+pkgver=1.0.5
+pkgrel=0
+pkgdesc="Page-based viewer widget for PyQt6"
+url="https://qpageview.org"
+# blocked by py3-qpageview
+arch="noarch !armhf"
+license="GPL-3.0-or-later"
+depends="py3-qt6"
+makedepends="py3-gpep517 py3-hatchling py3-wheel py3-sphinx"
+subpackages="$pkgname-pyc $pkgname-doc"
+source="$_pkgname-$pkgver.tar.gz::https://github.com/frescobaldi/qpageview/archive/refs/tags/v$pkgver.tar.gz
+	mdinclude.patch
+	"
+builddir="$srcdir/$_pkgname-$pkgver"
+options="!check" # no tests
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir dist \
+		--output-fd 3 3>&1 >&2
+
+	sphinx-build -b man docs/source/ docs/build/man/
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		dist/*.whl
+
+	install -m 644 -D docs/build/man/qpageview.1 \
+		"$pkgdir"/usr/share/man/man1/qpageview.1
+}
+
+sha512sums="
+55839e9cc7fc9f1082adcd03db54e27a15a6a54d80315e0c307489b98e416fe2a294b45f5ec5fdc13133ecc6c2e0b42025088387bd70d45461650f6ad201fad6  qpageview-1.0.5.tar.gz
+19cd3fecefb2f319a8525732766e72c5258cc1179cb435dfaf676a6c7749554bda7806e29b17435abe1955bae62e052b62073761e493e570a7ffb17c28e0c52f  mdinclude.patch
+"

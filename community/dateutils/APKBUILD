@@ -1,0 +1,43 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=dateutils
+pkgver=0.4.12
+pkgrel=0
+pkgdesc="Utilities for fast date-time calculations and conversion"
+url="https://www.fresse.org/dateutils/"
+arch="all"
+license="BSD-3-Clause"
+makedepends="m4 texinfo automake autoconf linux-headers"
+checkdepends="diffutils tzdata"
+subpackages="$pkgname-doc"
+source="https://github.com/hroptatyr/dateutils/releases/download/v$pkgver/dateutils-$pkgver.tar.xz
+	tests.patch
+	"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--enable-static=no
+	make
+}
+
+check() {
+	make check || {
+		cat test/test-suite.log
+		return 1
+	}
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+f953a2dc9bf2cddb1f7f8bde8f2bc4318f7485d26ae64a8b637ef18571b23c1a83c45d92a5537957dc2662da67db8f8586e588bc2bf926ce9276c599d9e96c13  dateutils-0.4.12.tar.xz
+7ddddf73313bda36409805d2cb74375004e716561cb9b42fd395c40c273b67a14af450642400c664561f2d0507e4c391ea015c0f26f9555f2e9d624a334b8feb  tests.patch
+"

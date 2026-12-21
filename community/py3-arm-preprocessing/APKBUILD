@@ -1,0 +1,38 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+# Maintainer: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+pkgname=py3-arm-preprocessing
+pkgver=0.3.0
+pkgrel=0
+pkgdesc="Implementation of preprocessing techniques for association rule mining"
+url="https://github.com/firefly-cpp/arm-preprocessing"
+arch="noarch"
+license="MIT"
+depends="python3 py3-niaarm py3-pandas py3-scikit-learn py3-sport-activities-features"
+makedepends="py3-gpep517 py3-poetry-core"
+checkdepends="py3-pytest-xdist"
+subpackages="$pkgname-doc $pkgname-pyc"
+source="https://github.com/firefly-cpp/arm-preprocessing/archive/$pkgver/arm-preprocessing-$pkgver.tar.gz"
+builddir="$srcdir/arm-preprocessing-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/$pkgname
+}
+
+sha512sums="
+2222e2989570d05da815eb56e2d96754ef6a4efbaf85a0990eb5c23a105dd06e632c7a3b7a02a402f4021604048d03637981db16ccd479d12e81900eada1a1ed  arm-preprocessing-0.3.0.tar.gz
+"

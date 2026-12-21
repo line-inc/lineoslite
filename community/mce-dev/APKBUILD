@@ -1,0 +1,30 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=mce-dev
+pkgver=1.33.0
+pkgrel=0
+pkgdesc="Mers mce-dev"
+url="https://github.com/sailfishos/mce-dev"
+arch="noarch"
+license="LGPL-2.1-or-later"
+makedepends="doxygen"
+subpackages="$pkgname-doc"
+source="https://github.com/sailfishos/mce-dev/archive/$pkgver/mce-dev-$pkgver.tar.gz"
+options="!check" # No test suite available
+
+build() {
+	make
+	make doc
+}
+
+package() {
+	DESTDIR="$pkgdir" make install
+}
+
+doc() {
+	install -dm755 "$subpkgdir"/usr/share/doc/$pkgname
+	mv "$builddir"/doc/html "$subpkgdir"/usr/share/doc/$pkgname/
+}
+
+sha512sums="
+2c41cf2f7e47ed97cab09ae88469cc667a681268f48cbec97ec3a07cda4e64e65b29abf10d7e2bc84c7aea5d48388e03875c75688ff01141ebbd798fdd4e365c  mce-dev-1.33.0.tar.gz
+"

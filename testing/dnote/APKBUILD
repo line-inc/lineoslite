@@ -1,0 +1,49 @@
+# Contributor: qaqland <qaq@qaq.land>
+# Maintainer: qaqland <qaq@qaq.land>
+pkgname=dnote
+pkgver=0.20.0
+pkgrel=0
+pkgdesc="A simple command line notebook for programmers (cli)"
+url="https://www.getdnote.com/"
+arch="all !armhf !armv7 !x86" # no 32 support
+license="Apache-2.0"
+makedepends="go"
+checkdepends="bash"
+options="net"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/dnote/dnote/archive/refs/tags/cli-v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-cli-v$pkgver"
+
+# upstream's makefile is made for github release, only need build here
+build() {
+	local ldflags="-X main.apiEndpoint=https://api.getdnote.com \
+		-X main.versionTag=$pkgver"
+	go build \
+		-ldflags "$ldflags" \
+		-tags "fts5" \
+		-o build/cli \
+		./pkg/cli
+}
+
+check() {
+	make test-cli
+}
+
+package() {
+	install -Dm755 build/cli "$pkgdir"/usr/bin/dnote
+
+	install -Dm644 README.md LICENSE -t "$pkgdir"/usr/share/doc/dnote/
+
+	install -Dm644 pkg/cli/dnote-completion.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/dnote
+	install -Dm644 pkg/cli/dnote-completion.zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_dnote
+}
+
+sha512sums="
+cbb6114c5164adcdef882408ada22da0001e2015a7f8b2b473893b34f6d3436905040beb8cb751e86459632c2034ac651dfff367100e380011bb966dca088866  dnote-0.20.0.tar.gz
+"

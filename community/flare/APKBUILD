@@ -1,0 +1,51 @@
+maintainer="Krassy Boykinov <kboykinov@teamcentrixx.com>"
+pkgname=flare
+pkgver=0.22.8
+pkgrel=0
+pkgdesc="Unofficial Signal GTK client"
+url="https://gitlab.com/schmiddi-on-mobile/flare"
+arch="all"
+license="AGPL-3.0-only"
+makedepends="
+	blueprint-compiler
+	cargo-auditable
+	desktop-file-utils
+	gettext-dev
+	gtk4.0-dev
+	gtksourceview5-dev
+	libadwaita-dev
+	libsecret-dev
+	libspelling-dev
+	meson
+	openssl-dev
+	protobuf-dev
+	"
+subpackages="$pkgname-lang"
+source="https://gitlab.com/schmiddi-on-mobile/flare/-/archive/$pkgver/flare-$pkgver.tar.gz
+	0001-no-cargo-home.patch
+	0002-use-cargo-auditable.patch
+	"
+# no tests
+options="!check net"
+
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+ac101dcc78283a67d1ca3863bf6017bce72316b0c6fc18bb94af743fa952cbd2d1cdea390d4b480c6f04bcfea056eceb72f7c3f5041bfcdd9ebc6842724611b7  flare-0.22.8.tar.gz
+3feb1a99cbdca84af773e7814768dd845fdcce5259977c15dab6679bcf9e9e027e514da58ae2f79b67e8c68075543a7fab7d42021afea0d5332eeb6ae9a8ea59  0001-no-cargo-home.patch
+f0910de673c97c042e48c8b33fcb89e8127ae3aec26f229fcc6714d72f00a2138600eda4296dff41ea380251bab6c264bf912de13c352b672f6fc76f0b48dff4  0002-use-cargo-auditable.patch
+"

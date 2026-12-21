@@ -1,0 +1,24 @@
+# Maintainer: Ariadne Conill <ariadne@dereferenced.org>
+pkgname=batctl
+pkgver=2026.3
+pkgrel=0
+pkgdesc="B.A.T.M.A.N. advanced control and management tool"
+url="https://www.open-mesh.org/"
+arch="all"
+license="GPL-2.0-only AND MIT"
+makedepends="libnl3-dev linux-headers"
+subpackages="$pkgname-doc"
+source="https://downloads.open-mesh.org/batman/releases/batman-adv-$pkgver/batctl-$pkgver.tar.gz"
+options="!check" # No test suite.
+
+build() {
+	make PREFIX=/usr
+}
+
+package() {
+	make PREFIX=/usr DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+799fb798ce266e524a8159e889ca58cfe48a2b8c946b9dc23cf788fb9f1783cf73d8c697537c9589af571a1749ef40a70ac7a955debdb5f5c5f01858e3ebebc7  batctl-2026.3.tar.gz
+"

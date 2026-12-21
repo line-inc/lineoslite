@@ -1,0 +1,53 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Robert Mongold <rtmongold@gmail.com>
+pkgname=bear
+pkgver=4.3.0
+pkgrel=0
+pkgdesc="Tool that generates a compilation database for clang tooling"
+url="https://github.com/rizsotto/Bear"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="
+	cargo
+	cargo-auditable
+	lld
+	"
+subpackages="$pkgname-doc"
+source="https://github.com/rizsotto/Bear/archive/$pkgver/bear-$pkgver.tar.gz
+	"
+builddir="$srcdir/Bear-$pkgver"
+options="net" # cargo fetch
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo build --frozen
+
+	# signal teardown budgets (<2s) are flaky under abuild / on slow arches
+	cargo test --frozen -p integration-tests --test integration -- \
+		--skip cases::exit_codes::signal_tears_down_build_process_tree \
+		--skip cases::exit_codes::signal_lets_a_trapping_build_run_its_trap \
+		--skip cases::exit_codes::forwards_the_exact_signal_received \
+		--skip cases::exit_codes::signal_escalates_when_build_ignores_it \
+		--skip cases::exit_codes::signal_tears_down_nested_wrapper_supervision
+}
+
+package() {
+	DESTDIR="$pkgdir" PREFIX=/usr SRCDIR="$builddir/target/release" \
+		"$builddir/scripts/install.sh"
+	rm "$pkgdir/usr/share/doc/bear/COPYING"
+
+	install -Dm644 "$builddir/COPYING" -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
+
+sha512sums="
+cb218d913d8b2b202362411cfe0873060c022445a01f18805c8dd2ca99f587878e0d6459dca0f4e7db34c4005047febbbe2ca37bd251301466bbe85bb1f1c6bf  bear-4.3.0.tar.gz
+"

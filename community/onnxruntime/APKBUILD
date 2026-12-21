@@ -1,0 +1,127 @@
+maintainer="leso-kn <info@lesosoftware.com>"
+pkgname=onnxruntime
+pkgver=1.30.0
+pkgrel=0
+pkgdesc="Cross-platform, high performance ML inferencing and training accelerator"
+url="https://onnxruntime.ai/"
+# s390x, x86: build fails
+arch="all !s390x !x86"
+license="MIT"
+makedepends="
+	abseil-cpp-dev
+	bash
+	cmake
+	gtest-dev
+	icu-dev
+	linux-headers
+	nlohmann-json
+	protobuf-dev
+	py3-numpy-dev
+	py3-protobuf
+	py3-pybind11-dev
+	py3-setuptools
+	py3-wheel
+	python3-dev
+	re2-dev
+	samurai
+	zlib-dev
+	"
+subpackages="$pkgname-dev py3-$pkgname-pyc py3-$pkgname:py3"
+source="$pkgname-$pkgver.tar.gz::https://github.com/microsoft/onnxruntime/archive/refs/tags/v$pkgver.tar.gz
+	flatbuffers-locale.patch.noauto
+	system.patch
+	0001-Remove-MATH_NO_EXCEPT-macro.patch
+	upb-fix.patch
+	26187_disable-hascpudevice-test.patch.noauto
+	skip-matmul_8bits_test-unavailable-kernel.patch
+	"
+options="net"
+
+# tests fail on arm 32 bit, see https://github.com/microsoft/onnxruntime/issues/16387
+case "$CARCH" in
+armhf|armv7) options="!check $options"; _extra_cxxflags="-Wno-overflow";;
+esac
+
+# still affects aarch64: https://github.com/microsoft/onnxruntime/pull/19382#issuecomment-3346660511
+case "$CARCH" in
+aarch64) _extra_cmake_flags="-Donnxruntime_USE_NEURAL_SPEED=OFF";;
+esac
+
+# MatMulNBits.Float32_4b_Accuracy* tests fail on loongarch64 due to not meeting precision threshold
+case "$CARCH" in
+loongarch64) options="!check";;
+esac
+
+prepare() {
+	default_prepare
+
+	# https://github.com/microsoft/onnxruntime/issues/26187
+	case "$CARCH" in
+	aarch64|loongarch64|ppc64le|riscv64) patch -p1 < "$srcdir"/26187_disable-hascpudevice-test.patch.noauto;;
+	esac
+}
+
+build() {
+	# to build with backtrace support see https://gitlab.alpinelinux.org/alpine/aports/-/merge_requests/104971#note_629141
+	CFLAGS="$CFLAGS -O2 -flto=auto" \
+	CXXFLAGS="$CXXFLAGS $_extra_cxxflags -O2 -Wno-deprecated-declarations -Wno-error=template-id-cdtor -flto=auto -U_FORTIFY_SOURCE" \
+	LDFLAGS="$LDFLAGS -Wl,--copy-dt-needed-entries" \
+	cmake -S cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+		-DBUILD_ONNX_PYTHON=ON \
+		-Donnxruntime_BUILD_SHARED_LIB=ON \
+		-Donnxruntime_BUILD_UNIT_TESTS="$(want_check && echo ON || echo OFF)" \
+		-Donnxruntime_ENABLE_PYTHON=ON \
+		$_extra_cmake_flags
+
+	# from testing/flutter/shared-libcxx.patch.engine
+	patch -p1 < ../flatbuffers-locale.patch.noauto
+
+	cmake --build build
+
+	cd build
+	msg "building python module"
+	python3 ../setup.py build
+}
+
+check() {
+	# musl does not guarantee that dlclose unmaps DSOs, so RTLD_NOLOAD
+	# cannot validate this refcount regression test.
+	GTEST_FILTER="-OrtEpLibrary.RegisterUnregisterDoesNotLeakLibraryHandle" \
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	cd build
+	python3 ../setup.py install --skip-build --root="$pkgdir"
+
+	cd "$pkgdir"/usr/lib/python3*/site-packages/onnxruntime/capi
+	ln -sfv ../../../../libonnxruntime_providers_shared.so ../../../../libonnxruntime.so.* .
+}
+
+py3() {
+	pkgdesc="$pkgname (python3 bindings)"
+	depends="
+		py3-coloredlogs
+		py3-flatbuffers
+		py3-numpy
+		py3-packaging
+		py3-sympy
+		"
+
+	amove usr/lib/python3*
+}
+
+sha512sums="
+10045518738889ec63e3a490d248f8cfc342775ce54b134f2996c7e47f744d1bf7332a5d57b3b3072aed5ef4dfeffd0de2593954735c5ce898048f1380b2c91c  onnxruntime-1.30.0.tar.gz
+cfda501cc07a3997854de331f7461e04a060ef5fe70684e63a209322faa6132f9f6ec9c40cd7d9c1c4c2c192f85ecc0e572029096e0d7d01cfa1a27a32bcd99d  flatbuffers-locale.patch.noauto
+997c5774357968e354eae5d7f3f80cfe1f64ce856e9abb73cc3674dc84bc1fa28c8a57dc101bdf9510028234daed4e2f73cec04377e720851f9390da0c83f4a1  system.patch
+ef83842435986d92d6f56f2c619acdf6a79a6125c0478928dfc8823bb9468762864bc74fed6463838d0135a999e21bdb6cf51838a68329e9c47401f1f4130f5d  0001-Remove-MATH_NO_EXCEPT-macro.patch
+75836660ebd2a68479701a58d5442e1e9d0f18916b28f6ac5142877b73bf17e42ecede4968826beb8a49f356b056b5829573dc8f169bff46750017f3c0543fc2  upb-fix.patch
+cd609901023bfa1a5d186da7ade8a046741b4a4827b8c1286106843c0517edfb783d3703b36f43a6f68c645e2d393e2f5cba6bbb1640fbdd656d33f46007671c  26187_disable-hascpudevice-test.patch.noauto
+07e9ca8155cf77d13ad450c7545de7895663f440b482be444e70ac37c482af97a35c0749cfc9aab18590c531cd0a191b2669c5539dfa402d7eaea44fe6581f83  skip-matmul_8bits_test-unavailable-kernel.patch
+"

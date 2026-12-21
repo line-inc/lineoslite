@@ -1,0 +1,36 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=cargo-generate
+pkgver=0.26.0
+pkgrel=0
+pkgdesc="Use pre-existing git repositories as templates"
+url="https://github.com/cargo-generate/cargo-generate"
+license="MIT OR Apache-2.0"
+arch="all !s390x" # FTBFS
+makedepends="cargo cargo-auditable libgit2-dev openssl-dev"
+checkdepends="rustfmt"
+source="https://github.com/cargo-generate/cargo-generate/archive/v$pkgver/cargo-generate-$pkgver.tar.gz"
+options="net" # fetch dependencies
+
+export LIBGIT2_NO_VENDOR=1 # use system libgit2
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release --no-default-features
+}
+
+check() {
+	cargo test --frozen --lib --no-default-features
+}
+
+package() {
+	install -Dm755 target/release/$pkgname -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+1d6523f780855295f71027723ed8b23a1df5258320f12df09c8344ce474b792bbd5f210cd830fbaa1800d7e50b1f79d74e93784f083e53bb2fe957df1ded6638  cargo-generate-0.26.0.tar.gz
+"

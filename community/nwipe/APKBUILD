@@ -1,0 +1,41 @@
+# Contributor: Chad Dougherty <crd477@icloud.com>
+# Maintainer: Chad Dougherty <crd477@icloud.com>
+pkgname=nwipe
+pkgver=0.43.1
+pkgrel=0
+pkgdesc="nwipe is a program that will securely erase the entire contents of hard disks"
+url="https://github.com/martijnvanbrummelen/nwipe"
+arch="all"
+license="GPL-2.0-only"
+depends="hdparm smartmontools dmidecode"
+makedepends="
+	bash
+	autoconf
+	automake
+	libconfig-dev
+	ncurses-dev
+	parted-dev
+	linux-headers
+	libnvme-dev
+	"
+subpackages="$pkgname-doc"
+source="https://github.com/martijnvanbrummelen/nwipe/archive/v$pkgver/nwipe-v$pkgver.tar.gz"
+options="!check" # No tests.
+
+build() {
+	./autogen.sh
+	./configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix=/usr
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+
+sha512sums="
+71e8c7eb1d164154518c5810d406133aa6d0b8b5e2327c38058cd614621387d0c23889556b930045aed976f0d6ea55bf6263dde745241ba0ec75e9efc5691ac1  nwipe-v0.43.1.tar.gz
+"

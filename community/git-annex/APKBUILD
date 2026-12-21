@@ -1,0 +1,124 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=git-annex
+pkgver=10.20261113
+pkgrel=1
+pkgdesc="Manage files with git, without checking their contents into git"
+url="http://git-annex.branchable.com"
+arch="x86_64 aarch64" # limited by ghc
+license="AGPL-3.0-or-later"
+options="net"
+depends="
+	curl
+	git
+	rsync
+	"
+makedepends="
+	alex
+	botan3-dev
+	cabal
+	dbus-dev
+	file-dev
+	ghc
+	gmp-dev
+	gnutls-dev
+	happy
+	libffi-dev
+	libgsasl-dev
+	libxml2-dev
+	ncurses-dev
+	zlib-dev
+	"
+checkdepends="gpg"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/con/git-annex/archive/refs/tags/$pkgver.tar.gz
+	https://ayakael.net/api/packages/mirrors/generic/git-annex/$pkgver/git-annex-$pkgver-edge.cabal
+	fix-makefile.patch
+	ghc-9.14.patch
+	git-annex.desktop
+	git-annex-autostart.desktop
+	rollback-mans-utility-process-dependency.patch
+	"
+subpackages="$pkgname-doc $pkgname-bash-completion $pkgname-fish-completion $pkgname-zsh-completion"
+
+# secfixes:
+#   10.20261026-r0:
+#     - CVE-2026-112818
+
+_feature_flags="+assistant +webapp +pairing +production +torrentparser +magicmime +benchmark -debuglocks +dbus +networkbsd +gitlfs +httpclientrestricted +botan +xxh3"
+
+# Cabal seems to be built without sandbox, moving the cabal-dir into src
+export CABAL_DIR="$srcdir/.cabal"
+
+cabal_update() {
+	cd "$builddir"
+
+	cabal update
+	(
+		cabal v2-freeze \
+			--strong-flags \
+			--shadow-installed-packages \
+			--flags="$_feature_flags"
+
+		mv cabal.project.freeze "$startdir/git-annex-$pkgver.config"
+	)
+}
+
+prepare() {
+	cp -L "$srcdir"/git-annex-*.cabal "$builddir"/cabal.project.freeze
+
+	# use crypton version that does not depend on ram
+	# TODO: remove when https://github.com/yesodweb/yesod/issues/1917 fixed
+	sed 's|crypton,|crypton (<=1.0.6),|' -i git-annex.cabal
+
+	# ensure that botan-bindings is newest
+	# TODO: remove when botan-low always uses latest botan-bindings
+	sed 's|botan-low (< 0.3)|botan-low (< 0.3),\n      botan-bindings (>= 0.3)|' -i git-annex.cabal
+
+	# botan-bindings requires pkg-config to find botan headers
+	sed 's|botan-bindings -pkg-config|botan-bindings +pkg-config|' -i cabal.project.freeze
+
+	default_prepare
+}
+
+build() {
+	cabal v2-update
+	cabal v2-build git-annex:exes \
+		--jobs=${JOBS:-1} \
+		--prefix=/usr \
+		--docdir=/usr/share/doc/$pkgname \
+		--sysconfdir=/etc \
+		--flags="$_feature_flags"
+
+	# Avoid invoking ghc(1) in install() function.
+ 	make mans
+
+	# Prepare executable for the tests and make install.
+	local executable="$(cabal list-bin git-annex:exes)"
+	cp "$executable" .
+	ln -s git-annex git-annex-shell
+	ln -s git-annex git-remote-annex
+}
+
+check() {
+	"$builddir"/git-annex test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -Dm644 "$srcdir"/git-annex.desktop "$pkgdir"/usr/share/applications/git-annex.desktop
+	install -Dm644 "$srcdir"/git-annex-autostart.desktop "$pkgdir"/etc/xdg/autostart/git-annex.desktop
+	install -Dm644 "$builddir"/doc/logo.svg "$pkgdir"/usr/share/icons/hicolor/scalable/apps/git-annex.svg
+	install -Dm644 "$builddir"/doc/logo_16x16.png  "$pkgdir"/usr/share/icons/hicolor/16x16/apps/git-annex.png
+}
+
+sha512sums="
+d11f9a4813ae3a4d6c4b9b97bba3c0c50e371fa50ab7fb34395275a8e3dac60ac0e373aa79cf745a375a03fd5d8cc8e297105826697d8c4e93c709ef627df7c4  git-annex-10.20261113.tar.gz
+6ae1df9655098d3b0d42b0297dbcb1804e9035acac5132c24c763cad7c9e5bb2f81fafd0477eb45ed08a94d70809d2345cd62bd36ace85d7db225308be760511  git-annex-10.20261113-edge.cabal
+5204d418b2e4c58338e21dc3d7193b48afcbb61255dac2e6e92584ad363af5ef5d93aed513037dc775aa80a313a052ddd837a7ec01398cc451a3febb4219f36e  fix-makefile.patch
+3605782a3aeba9087353939deb57fe5e1d4e1289e46ad23f5812a002abe041d82224d7b53626852528fd41563b768bcac5f70c2210f2ff5cd4b90d0907afb5f7  ghc-9.14.patch
+1c16197c00a6fd8dcdc3e1ddc8ac3b874301d435b3cde68cb28b3122443da2c511ca05d4ac23fe20ae16a3544e4b3dae154aece49164b28989aeafe473903919  git-annex.desktop
+fc1326dcadffdc70d8a2d19b9f4892e0ee58ca46cac30a8553750504402d695602c466aae38bf6c04b9f63a212fc6eb58096176c7cdb33920fa3c8e610aa112c  git-annex-autostart.desktop
+ea46c0c946681f348f319483780c6841f315e152e40aa16c0c27832f905240142553eccedfc156e54eab8672ed92f6c47a3444dfc59d2a8c3a9da790d8d111c1  rollback-mans-utility-process-dependency.patch
+"

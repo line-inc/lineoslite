@@ -1,0 +1,61 @@
+# Maintainer: Antoni Aloy <aaloytorrens@gmail.com>
+pkgname=xgalaga
+pkgver=2.1.1.0_git20220103
+pkgrel=2
+# No tagged release
+_commit=76a415f617df756e70074f2b4273bfbb6d0d482a
+pkgdesc="Clone of the classic game Galaga (SDL port)"
+url="https://github.com/frank-zago/xgalaga-sdl"
+arch="all"
+license="GPL-2.0-only"
+makedepends="
+	autoconf
+	automake
+	sdl2-compat-dev
+	sdl2_gfx-dev
+	sdl2_image-dev
+	sdl2_mixer-dev
+	sdl2_ttf-dev
+	"
+subpackages="$pkgname-doc"
+options="!check" # No testsuite
+source="$pkgname-$_commit.tar.gz::https://github.com/frank-zago/xgalaga-sdl/archive/$_commit.tar.gz
+	xgalaga.desktop
+	xgalaga-icon.xpm
+	"
+builddir="$srcdir/xgalaga-sdl-$_commit"
+
+prepare() {
+	default_prepare
+	autoreconf -fi
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--datadir=/usr/share/xgalaga \
+		--enable-sdl2
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	mv "$pkgdir"/usr/bin/xgalaga-sdl "$pkgdir"/usr/bin/xgalaga
+
+	mv "$pkgdir"/usr/share/man/man6/xgalaga-sdl.6x \
+		"$pkgdir"/usr/share/man/man6/xgalaga.6x
+
+	install -Dm644 "$srcdir"/xgalaga.desktop \
+		"$pkgdir"/usr/share/applications/xgalaga.desktop
+	install -Dm644 "$srcdir"/xgalaga-icon.xpm \
+		"$pkgdir"/usr/share/pixmaps/xgalaga-icon.xpm
+}
+
+sha512sums="
+13c46a384fe51eb516e6ec79241455ef3088c1ba72c0fcbf7a51500c193b826ae8a4826ff670e63a04d78014b057639e557f8e2f3554d1e544694a1bae625812  xgalaga-76a415f617df756e70074f2b4273bfbb6d0d482a.tar.gz
+03abc0b497fd85f71b5b65b841c3d4443007be98bb8195ac1a27e75e0e3ad767247739629fb8e979cef1d37f554e4cf522f8cc3892f2f021e9cbc53833f4d563  xgalaga.desktop
+dea30501caaff5001cb012cdad8f58f1854ec5c45f2a68266f5a25c63120defb91ea77a98a7fa21a145c32af3a693a0c604fc3cb838d1f06da43231acbc67b4a  xgalaga-icon.xpm
+"

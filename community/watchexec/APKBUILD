@@ -1,0 +1,53 @@
+# Contributor: Chloe Kudryavtsev <code@toast.bunkerlabs.net>
+# Maintainer: Jingyun Hua <huajingyun@loongson.cn>
+maintainer="Jingyun Hua <huajingyun@loongson.cn>"
+pkgname=watchexec
+pkgver=2.8.0
+pkgrel=0
+pkgdesc="Executes commands in response to file modifications"
+url="https://github.com/watchexec/watchexec"
+arch="all"
+license="Apache-2.0"
+makedepends="cargo cargo-auditable dbus-dev"
+checkdepends="bash"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/watchexec/watchexec/archive/refs/tags/v$pkgver.tar.gz
+	system-dbus.patch
+	"
+options="net"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test --all --frozen
+}
+
+package() {
+	install -Dm755 target/release/watchexec -t "$pkgdir"/usr/bin/
+	install -Dm644 doc/watchexec.1 -t "$pkgdir"/usr/share/man/man1/
+
+	install -Dm644 completions/bash \
+		"$pkgdir"/usr/share/bash-completion/completions/watchexec
+	install -Dm644 completions/fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/watchexec.fish
+	install -Dm644 completions/zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_watchexec
+}
+
+sha512sums="
+eec6fc69e75ff4a54391863fe43587ba24abd4adc0a2054b1064674b95dd4b3598d7a5f43e6afe5aef1c9293789fab220f216c99bb5b6e08c6b2eedd25a59028  watchexec-2.8.0.tar.gz
+8f04aee7a302f29f1980eeec9e022298ef31602fe32c05004478c25f166aabf4050e3c39a4ce2b4239bd479b6721091b634c2ca56af2607e3a31581c5f16af5e  system-dbus.patch
+"

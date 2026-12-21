@@ -1,0 +1,36 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=darkreader
+pkgver=4.9.134
+pkgrel=1
+pkgdesc="Dark Reader Firefox extension"
+url="https://darkreader.org/"
+arch="noarch"
+license="MIT"
+makedepends="git npm rollup unrs-resolver"
+source="dark-reader-$pkgver.tar.gz::https://github.com/darkreader/darkreader/archive/refs/tags/v$pkgver.tar.gz"
+options="net" # fetch dependencies
+
+prepare() {
+	default_prepare
+	npm ci
+	rm -rf node_modules/rollup node_modules/@rollup/rollup-*
+	ln -s /usr/share/node_modules/rollup node_modules/rollup
+	rm -rf node_modules/unrs-resolver node_modules/@unrs/resolver-binding-*
+	ln -s /usr/share/node_modules/unrs-resolver node_modules/unrs-resolver
+}
+
+build() {
+	npm run build
+}
+
+check() {
+	npm test
+}
+
+package() {
+	install -Dm644 build/release/darkreader-firefox.xpi "$pkgdir/usr/lib/firefox/browser/extensions/addon@darkreader.org.xpi"
+}
+
+sha512sums="
+98cb8ed82e1096a87bf9f134503cbf5a4e9a7dbf1e7fa58fea25e4e90c9cf6c3f5cc13724c43f486fd3c12192e51ad4c42758bb25b8e33c848fca793d86433d8  dark-reader-4.9.134.tar.gz
+"

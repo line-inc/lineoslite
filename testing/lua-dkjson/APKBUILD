@@ -1,0 +1,32 @@
+# Contributor: Francois Perrad <francois.perrad@gadz.org>
+# Maintainer: Francois Perrad <francois.perrad@gadz.org>
+pkgname=lua-dkjson
+_rockname=dkjson
+pkgver=2.11
+pkgrel=0
+pkgdesc="David Kolf's JSON module for Lua"
+url="https://dkolf.de/dkjson-lua"
+arch="noarch"
+license="MIT"
+depends="lua"
+source="https://dkolf.de/dkjson-lua/dkjson-$pkgver.tar.gz"
+builddir="$srcdir/dkjson-$pkgver"
+options="!check"
+
+_luaversions="5.1 5.2 5.3 5.4 5.5"
+for _v in $_luaversions; do
+	provides="$provides lua$_v-${pkgname#lua-}=$pkgver-r$pkgrel"  # for backward compatibility
+done
+
+package() {
+	local rockdir="$pkgdir/usr/lib/luarocks/rocks-common/$_rockname/$pkgver-1"
+
+	install -D -m 644 dkjson.lua "$pkgdir"/usr/share/lua/common/dkjson.lua
+
+	mkdir -p "$rockdir"
+	echo 'rock_manifest = {}' > "$rockdir"/rock_manifest
+}
+
+sha512sums="
+8aab050902d115858a1cbf29e037869e1df42a4e578ab4d08788d0791f9f1db1e76624736511ae9a5caa11ecbffe3327b14d1f99de899679869c8d773643bf61  dkjson-2.11.tar.gz
+"

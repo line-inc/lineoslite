@@ -1,0 +1,31 @@
+# Maintainer: Will Sinatra <wpsinatra@gmail.com>
+pkgname=font-spleen
+pkgver=2.3.0
+pkgrel=0
+pkgdesc="Monospaced bitmap font"
+url="https://github.com/fcambus/spleen"
+arch="noarch"
+license="BSD-2-Clause"
+subpackages="consolefont-spleen:_consolefont"
+source="https://github.com/fcambus/spleen/releases/download/$pkgver/spleen-$pkgver.tar.gz"
+builddir="$srcdir/spleen-$pkgver"
+options="!check" # font
+
+build() {
+	gzip -9n ./*.psfu
+}
+
+package() {
+	install -Dm644 ./*.psfu.gz \
+		-t "$pkgdir"/usr/share/consolefonts/
+	install -Dm644 ./*.otb fonts.alias \
+		-t "$pkgdir"/usr/share/fonts/spleen/
+}
+
+_consolefont() {
+	amove usr/share/consolefonts
+}
+
+sha512sums="
+68dd4fdff0c8d435365264f2bdc4a67b5949cbfc9b9ab3c680ddcc806190211657bfc62b66614a91ad20b396383463d424c9bbb19d1aa84c22b7425e119ef7e5  spleen-2.3.0.tar.gz
+"

@@ -1,0 +1,31 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=py3-tomli
+pkgver=2.5.0
+pkgrel=0
+pkgdesc="A lil' TOML parser"
+url="https://github.com/hukkin/tomli"
+license="MIT"
+arch="noarch"
+makedepends="py3-gpep517 py3-flit-core"
+subpackages="$pkgname-pyc"
+source="https://github.com/hukkin/tomli/archive/$pkgver/py3-tomli-$pkgver.tar.gz"
+builddir="$srcdir/tomli-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	PYTHONPATH=src python3 -m unittest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/tomli-$pkgver-py3-none-any.whl
+}
+
+sha512sums="
+f8246d37908e9754295f53499e832804de23213d0b4e73716e6ccf2cc4d119cb3a7e643e6c8cae7eeadf3f31265684b29b06f7b18c721d5dba5763571cb732d5  py3-tomli-2.5.0.tar.gz
+"

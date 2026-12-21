@@ -1,0 +1,72 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=eventviews
+pkgver=26.08.3
+pkgrel=0
+pkgdesc="Library for creating events"
+# armhf blocked by qt6-qtdeclarative -> ki18n
+# x86, armv7 s390x and riscv64 blocked by qt6-qtwebengine -> akonadi
+arch="all !armhf !x86 !armv7 !s390x !riscv64"
+url="https://kontact.kde.org/"
+license="GPL-2.0-or-later"
+depends_dev="
+	akonadi-calendar-dev
+	akonadi-dev
+	calendarsupport-dev
+	kcalendarcore-dev
+	kcalutils-dev
+	kcodecs-dev
+	kcompletion-dev
+	kdiagram-dev
+	kguiaddons-dev
+	kholidays-dev
+	ki18n-dev
+	kiconthemes-dev
+	kmime-dev
+	kservice-dev
+	libkdepim-dev
+	qt6-qtbase-dev
+	"
+checkdepends="xwayland-run"
+makedepends="$depends_dev
+	doxygen
+	extra-cmake-modules
+	graphviz
+	kde-qdoc-common
+	samurai
+	"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-lang
+	"
+_repo_url="https://invent.kde.org/pim/eventviews.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/eventviews-$pkgver.tar.xz"
+
+build() {
+	export KDE_DOCS=/usr/share/kde/documentation
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+
+	cmake --build build --target prepare_docs
+	cmake --build build --target generate_docs
+	cmake --build build --target generate_qch
+}
+
+check() {
+	wlheadless-run -- ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	DESTDIR="$pkgdir" cmake --build build --target install_html_docs
+	DESTDIR="$pkgdir" cmake --build build --target install_qch_docs
+}
+sha512sums="
+0ed2f1a1056738ddaabfc3138c030d15a3bef16a9b60b3afee266475578860eafc339231be240d3fc651beaba73349f23dd0070984bb7fdb85fde9a6de327541  eventviews-26.08.3.tar.xz
+"

@@ -1,0 +1,55 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=freetube
+pkgver=0.26.0
+pkgrel=0
+pkgdesc="An open source desktop YouTube player built with privacy in mind."
+arch="x86_64 aarch64" # blocked by electron
+license="AGPL-3.0-only"
+depends="
+	electron
+	font-roboto
+	"
+makedepends="
+	electron-tasje
+	nodejs
+	pnpm
+	yarn
+	"
+url="https://freetubeapp.io"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/FreeTubeApp/FreeTube/archive/v$pkgver-beta.tar.gz
+	freetube.sh
+	"
+options="net !check" # No testsuite
+builddir="$srcdir"/FreeTube-$pkgver-beta
+
+export npm_config_nodedir=/usr/include/electron/node_headers
+export npm_config_build_from_source=true
+
+prepare() {
+	default_prepare
+
+	yarn --cache-folder "$srcdir"/yarn-cache install --frozen-lockfile --ignore-scripts
+}
+
+build() {
+	yarn --cache-folder "$srcdir"/yarn-cache run pack
+
+	tasje --config _scripts/ebuilder.config.mjs pack
+}
+
+package() {
+	# directory creation + program copy
+	install -Dm755 build/resources/app.asar -t "$pkgdir"/usr/lib/$pkgname/
+
+	# link binaries + other items
+	install -Dm755 "$srcdir"/freetube.sh "$pkgdir"/usr/bin/$pkgname
+	install -Dm644 "$builddir"/_icons/icon.svg "$pkgdir"/usr/share/icons/hicolor/scalable/$pkgname.svg
+	install -Dm644 build/freetube.desktop "$pkgdir"/usr/share/applications/$pkgname.desktop
+}
+
+sha512sums="
+4271c93b4b46db937a8ed3a15e72e472fd6ad37b448fd9753edf94d06c073d4dd6d7d30d929247ad68abffa4dd4384f20550c93a4ad9d6098efa0943be3db0c3  freetube-0.26.0.tar.gz
+2ce2effc794bb663789cefe968b5899122127983dbfa1b240aa33a2be383720b18204e6d01b4a550df72956f02b6636b79c93a58f470a970b09b770f5b8f2fc4  freetube.sh
+"

@@ -1,0 +1,150 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+# Contributor: Valery Kartel <valery.kartel@gmail.com>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=glib
+pkgver=2.90.2
+_gi_version=1.86.0
+pkgrel=0
+# NOTE: Upgrade only to even-numbered versions (e.g. 1.18.x, 1.20.x)!
+pkgdesc="Low-level core library that forms the basis for projects such as GTK and GNOME"
+url="https://developer.gnome.org/glib/"
+arch="all"
+license="LGPL-2.1-or-later"
+triggers="$pkgname.trigger=/usr/share/glib-2.0/schemas:/usr/lib/gio/modules:/usr/lib/gtk-4.0"
+depends_dev="
+	bzip2-dev
+	docbook-xml
+	docbook-xsl
+	gettext-dev
+	libxml2-utils
+	libxslt
+	python3
+	py3-packaging
+	"
+makedepends="$depends_dev
+	bash
+	bison
+	flex
+	libffi-dev
+	meson
+	pcre2-dev
+	py3-setuptools
+	python3-dev
+	util-linux-dev
+	zlib-dev
+	py3-docutils
+	"
+subpackages="
+	$pkgname-dbg
+	$pkgname-doc
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-lang
+	$pkgname-bash-completion
+	"
+source="https://download.gnome.org/sources/glib/${pkgver%.*}/glib-$pkgver.tar.xz
+	https://download.gnome.org/sources/gobject-introspection/${_gi_version%.*}/gobject-introspection-$_gi_version.tar.xz
+	tests-machine-id.patch
+	flaky-tests.patch
+	"
+
+# 2.80 moves gir here
+replaces="gobject-introspection<1.80.0"
+
+[ "$CARCH" = "ppc64le" ] && options="$options !check" # https://gitlab.gnome.org/GNOME/glib/-/issues/3474
+[ "$CARCH" = "riscv64" ] && options="$options !check" # fails on builder because of SIGABRT/SIGTRAP, but not on CI
+
+# secfixes:
+#   2.80.1-r0:
+#     - CVE-2024-34397
+#   2.66.6-r0:
+#     - CVE-2021-27219 GHSL-2021-045
+#   2.62.5-r0:
+#     - CVE-2020-6750
+#   2.60.4-r0:
+#     - CVE-2019-12450
+
+build() {
+	export CFLAGS="$CFLAGS -ffat-lto-objects -O2"
+	export CXXFLAGS="$CXXFLAGS -O2"
+	export CPPFLAGS="$CPPFLAGS -O2"
+	local _prefix="$PWD/boostrap-glib"
+
+	msg "build bootstrap glib"
+	meson setup \
+		--default-library=shared \
+		--prefix="$_prefix" \
+		-Dman-pages=disabled \
+		-Dlibmount=disabled \
+		-Dtests=false \
+		-Dintrospection=disabled \
+		-Dnls=disabled \
+		. output
+	meson compile -C output
+	meson install --no-rebuild -C output
+
+	msg "build bootstrap gobject-introspection"
+	meson setup \
+		--pkg-config-path="$_prefix"/lib/pkgconfig \
+		--prefix="$_prefix" \
+		-Dbuild_introspection_data=false \
+		-Dcairo=disabled \
+		-Ddoctool=disabled \
+		"$srcdir"/gobject-introspection-$_gi_version \
+		gioutput
+	meson compile -C gioutput
+	meson install --no-rebuild -C gioutput
+
+	msg "re-build glib with introspection"
+	PATH="$_prefix/bin:$PATH" LD_LIBRARY_PATH="$_prefix/lib" \
+		abuild-meson \
+		--reconfigure \
+		--pkg-config-path="$_prefix"/lib/pkgconfig \
+		--default-library=both \
+		-Dman-pages=enabled \
+		-Dlibmount=enabled \
+		-Dtests="$(want_check && echo true || echo false)" \
+		-Dintrospection=enabled \
+		-Dnls=enabled \
+		-Dglib_debug=disabled \
+		. output
+	PATH="$_prefix/bin:$PATH" LD_LIBRARY_PATH="$_prefix/lib" \
+		meson compile -C output
+}
+
+check() {
+	# riscv64 and armhf may time out with the standard timeout
+	meson test --timeout-multiplier 10 --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+dev() {
+	# 2.80 moves gir here
+	replaces="gobject-introspection-dev<1.80.0"
+	default_dev
+	mkdir -p "$subpkgdir"/usr/bin "$subpkgdir"/usr/share
+	find "$pkgdir"/usr/bin ! -name "glib-compile-schemas" -a \( \
+		-name "gdbus-codegen" -o \
+		-name "gobject-query" -o \
+		-name "gresource" -o \
+		-name "gtester*" -o \
+		-name "glib-*" \) \
+		-exec mv {} "$subpkgdir"/usr/bin \;
+
+	amove usr/share/gdb usr/share/glib-2.0
+}
+
+static() {
+	default_static
+	depends="gettext-static"
+}
+
+sha512sums="
+a696dff41555d67fba4dd9f9105253886394852b2f4f654e016da87d3c0986592c6994dee3ba6c788c73769814dc5a22fec507145d54612298215144f3397dbf  glib-2.90.2.tar.xz
+a9d2edbe1cea710e10ef1ea8059a45cf5689bace43b5d2a6861809e863a6de7114b4763db8df3916ad6202c9967f48f7997acd0810a86e5e88dea7e0be88b585  gobject-introspection-1.86.0.tar.xz
+64e252e8116b7e849bc9255424fec4f2aeb21d54a3701919f0e960636f217a178aa36e23f73ce738af51e149ff303e1b39236a0e8d9f22e8f84c97c1233c2330  tests-machine-id.patch
+677c4f36debe070c765666339330b5b2e5cff88bed7385c13fa53a9c0759d7e02309430b1641c9b945831e685e3161cd7c07a71402347cdd460b5b5b9f86369b  flaky-tests.patch
+"

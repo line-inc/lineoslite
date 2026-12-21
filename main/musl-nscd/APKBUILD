@@ -1,0 +1,46 @@
+# Contributor: Michael Aldridge <maldridge@voidlinux.org>
+# Maintainer: Miguel da Silva <midas@contauro.com>
+pkgname=musl-nscd
+pkgver=1.2.1
+pkgrel=0
+pkgdesc="Implementation of nscd for nsswitch modules for musl"
+url="https://github.com/pikhq/musl-nscd"
+arch="all"
+options="!check" # no test suite
+license="MIT"
+depends_dev="bison flex"
+makedepends="$depends_dev"
+install="$pkgname.pre-install"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-openrc"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/pikhq/musl-nscd/archive/v$pkgver.tar.gz
+	musl-nscd.initd
+	musl-nscd.confd
+	"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -Dm644 COPYRIGHT \
+		"$pkgdir"/usr/share/licenses/$pkgname/COPYRIGHT
+
+	install -Dm755 "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/nscd
+	install -Dm644 "$srcdir"/$pkgname.confd "$pkgdir"/etc/conf.d/nscd
+}
+
+sha512sums="
+e5956c94ac4d78a205f6e03f9eed8647be9cac2b28edef59a58d5f709fe3de5c9ace9f124986062bde561c3451aea5edca9a4f921fd0af212ca0f74c7fbcf504  musl-nscd-1.2.1.tar.gz
+7bf9997538f210a904477f22bb1d2d805286bc57ddfc7573504a660ffae0fc03ab113b71de231cfc965551396505827a16bbebf28fdadc8a84ef7445093b5260  musl-nscd.initd
+d02268318d5502d747bfb0a705d2474c165e78249c6f2c03740e603c48f2b728ccab2b9492eeb381f84c2b63698fb39413edee16766be5313a3633dcfd06d1f2  musl-nscd.confd
+"

@@ -1,0 +1,55 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-kramdown
+_gemname=kramdown
+pkgver=2.6.1
+_pkgver="REL_${pkgver//./_}"
+pkgrel=0
+pkgdesc="A fast, pure Ruby Markdown superset converter"
+url="https://kramdown.gettalong.org/"
+arch="noarch"
+license="MIT"
+depends="ruby ruby-rexml"
+checkdepends="ruby-minitest ruby-rouge"
+makedepends="ruby-rake"
+source="https://github.com/gettalong/kramdown/archive/$_pkgver/ruby-kramdown-$pkgver.tar.gz
+	gemspec.patch
+	"
+builddir="$srcdir/$_gemname-$_pkgver"
+
+prepare() {
+	default_prepare
+
+	# Remove tests that require gem "stringex" (we don't have it in aports yet).
+	rm test/testcases/block/04_header/with_auto_ids.*
+}
+
+build() {
+	rake gemspec
+	gem build $_gemname.gemspec
+}
+
+check() {
+	rake test
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Remove unnecessary files and rubbish...
+	cd "$gemdir"
+	rm -r cache build_info doc extensions
+	rmdir plugins || true
+}
+
+sha512sums="
+68802f247af546eca75b8218e31f77a6773a611f33744dd9ec582bb58ca8423eef6168bc5dd27cb68d3070077a554eb4c841a7a0e1a87a30b394afce4c50201b  ruby-kramdown-2.6.1.tar.gz
+97376cf32a01bd6e0c267364a071de8e1a9145df624906db5164a733a31c0961c698207df699a20a25baae20fbb26d7fee1b5e00fa7d5ddca365265697cd6ae8  gemspec.patch
+"

@@ -1,0 +1,42 @@
+# Contributor: Eivind Uggedal <eu@eju.no>
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=py3-jwt
+pkgver=2.15.1
+pkgrel=0
+pkgdesc="Python3 JSON Web Token implementation"
+url="https://github.com/jpadilla/pyjwt"
+license="MIT"
+arch="noarch"
+makedepends="py3-gpep517 py3-installer py3-setuptools py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://github.com/jpadilla/pyjwt/archive/$pkgver/py3-jwt-$pkgver.tar.gz"
+builddir="$srcdir/pyjwt-$pkgver"
+
+replaces="py-jwt" # Backwards compatibility
+provides="py-jwt=$pkgver-r$pkgrel" # Backwards compatibility
+
+# secfixes:
+#   2.4.0-r0:
+#     - CVE-2022-29217
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/pyjwt-$pkgver-py3-none-any.whl
+}
+
+sha512sums="
+c78d94e0e72717779dc8e565d322092b293e640a37076a47e9deef007aecc339cb6b2af9135afdc0a661f1c54b4a5da1843892ff99fbc352230811ee215d5c64  py3-jwt-2.15.1.tar.gz
+"

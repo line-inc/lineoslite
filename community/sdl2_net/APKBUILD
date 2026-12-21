@@ -1,0 +1,31 @@
+# Contributor: Alex Raschi <raschi.alex@gmail.com>
+# Maintainer: Clayton Craft <clayton@craftyguy.net>
+pkgname=sdl2_net
+pkgver=2.4.0
+pkgrel=0
+pkgdesc="A small sample cross-platform networking library"
+url="https://github.com/libsdl-org/SDL_net"
+arch="all"
+license="Zlib"
+makedepends="cmake samurai sdl2-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check" # no test suite
+source="https://github.com/libsdl-org/SDL_net/releases/download/release-$pkgver/SDL2_net-$pkgver.tar.gz"
+builddir="$srcdir/SDL2_net-$pkgver"
+
+build() {
+	cmake -B build -G Ninja \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr
+
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+c7bd86ac20750057828da85e74401a0d69d76353e0122667cd883bbfc5157e39640eeed5f9825a3079c29022bbec71f14c7d75ca677c2aca17773e707ca24822  SDL2_net-2.4.0.tar.gz
+"

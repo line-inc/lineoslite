@@ -1,0 +1,65 @@
+# Contributor: Milan P. Stanić <mps@arvanta.net>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Wen Heping <wenhepingalpine@sohu.com>
+pkgname=poke
+pkgver=5.0
+pkgrel=0
+pkgdesc="Extensible editor for binary data"
+url="https://www.jemarch.net/poke.html"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="
+	dejagnu-dev
+	gc-dev
+	gettext-dev
+	help2man
+	readline-dev
+	"
+checkdepends="dejagnu"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-emacs::noarch
+	$pkgname-libs
+	$pkgname-vim::noarch
+	"
+source="https://ftp.gnu.org/gnu/poke/poke-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	make -k check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+emacs() {
+	pkgdesc="Emacs mode for $pkgname"
+	depends=
+	install_if="$pkgname=$pkgver-r$pkgrel cmd:emacs"
+
+	amove usr/share/emacs/site-lisp
+}
+
+vim() {
+	pkgdesc="Vim syntax for $pkgname"
+	depends=
+	install_if="$pkgname=$pkgver-r$pkgrel vim"
+
+	amove usr/share/vim/vimfiles
+}
+
+sha512sums="
+fec7df04729a21de15c9cdfba256291581dad660fc2e0a76c2e605f1505f5687043c032ad73e47a5ece591d6f14c72f5ddc9d480c764291cb5d06bedbcd3d339  poke-5.0.tar.gz
+"

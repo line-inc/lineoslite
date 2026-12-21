@@ -1,0 +1,40 @@
+# Contributor: Jakub Panek <me@panekj.dev>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=reproc
+pkgver=14.2.7
+pkgrel=0
+pkgdesc="Cross-platform (C99/C++11) process library"
+url="https://github.com/DaanDeMeyer/reproc"
+arch="all"
+license="MIT"
+makedepends="cmake samurai"
+subpackages="$pkgname-dev"
+source="https://github.com/DaanDeMeyer/reproc/archive/v$pkgver/reproc-$pkgver.tar.gz"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DREPROC++=ON \
+		-DREPROC_TEST=ON \
+		$CMAKE_CROSSOPTS .
+	cmake --build build
+}
+
+check() {
+	cd build
+	ctest
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+9a3af907ac8d8870022fbc2f172acb3a3cc5b5ec5c68a2882390ab1a0cd8a2ad354d4357180f86ba93af55caa12645c6ec28d549b6599be986ffa2d649d0da19  reproc-14.2.7.tar.gz
+"

@@ -1,0 +1,55 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=wl-screenrec
+pkgver=0.3.2
+pkgrel=1
+pkgdesc="High performance wlroots screen recording, featuring hardware encoding"
+url="https://github.com/russelltg/wl-screenrec"
+arch="all"
+license="Apache-2.0"
+makedepends="cargo ffmpeg-dev libva-dev clang-libclang vulkan-headers"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="wl-screenrec-$pkgver.tar.gz::https://github.com/russelltg/wl-screenrec/archive/v$pkgver/wl-screenrec-v$pkgver.tar.gz
+	0001-Use-system-Vulkan-headers.patch
+	rustix-1.1.5.patch
+	"
+options="net !check" # fetch depends, test require running desktop
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo build --frozen --release
+
+	./target/release/wl-screenrec --generate-completions bash > wl-screenrec.bash
+	./target/release/wl-screenrec --generate-completions zsh > wl-screenrec.zsh
+	./target/release/wl-screenrec --generate-completions fish > wl-screenrec.fish
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/wl-screenrec "$pkgdir/usr/bin/wl-screenrec"
+
+	install -Dm644 README.md -t "$pkgdir/usr/share/doc/$pkgname/"
+	install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+
+	install -Dm644 wl-screenrec.bash "$pkgdir/usr/share/bash-completion/completions/wl-screenrec"
+	install -Dm644 wl-screenrec.zsh "$pkgdir/usr/share/zsh/site-functions/_wl-screenrec"
+	install -Dm644 wl-screenrec.fish "$pkgdir/usr/share/fish/vendor_completions.d/wl-screenrec.fish"
+}
+
+sha512sums="
+6319ee357ba2f8964c659c417322b0660de0938d56781f9047b7dbea6825ced55477e28cd4182ec56aa329d4bfb1eb612124d4e88cc0d772035700fb44346209  wl-screenrec-0.3.2.tar.gz
+1f2d2eb9736ef99e16ed8e36d176dc02bc8ede9d9fb7bb5bac2242f7c31b9f810b82ffd5d676d5ef8e7fc2469e91f68498382485c780373cff330b2d793572d4  0001-Use-system-Vulkan-headers.patch
+4addc3f08d9844ca0fdd7b47cec2220fe08ce5ff4d98b3166753c694da101452321e0a17aa9a96bc0a1ab563431fe4102443faf216da12adadd4a92c75ec3a52  rustix-1.1.5.patch
+"

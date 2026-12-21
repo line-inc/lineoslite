@@ -1,0 +1,54 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=py3-openssl
+# version needs to be compatible with py3-cryptography
+pkgver=26.4.0
+pkgrel=0
+pkgdesc="Python3 wrapper module around the OpenSSL library"
+url="https://github.com/pyca/pyopenssl"
+arch="noarch"
+license="Apache-2.0"
+depends="python3 py3-cryptography py3-typing-extensions"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="
+	py3-pretend
+	py3-pytest-rerunfailures
+	py3-pytest-xdist
+	"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/p/pyOpenSSL/pyopenssl-$pkgver.tar.gz"
+builddir="$srcdir/pyopenssl-$pkgver"
+
+replaces="py-openssl" # Backwards compatibility
+provides="py-openssl=$pkgver-r$pkgrel" # Backwards compatibility
+
+# secfixes:
+#   26.1.0-r0:
+#     - CVE-2026-27448
+#     - CVE-2026-27459
+#     - CVE-2026-40475
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -n auto \
+		--deselect tests/test_ssl.py::TestContext::test_set_tmp_ecdh
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+6e7a05575b3089e231cfe65664d2ed8c03306983873ed3f75c16fa08950b6b1ecced04d17b8f343665b58d5ba677b48de6f36ff65b1af7f188cdfa38cbef902b  pyopenssl-26.4.0.tar.gz
+"

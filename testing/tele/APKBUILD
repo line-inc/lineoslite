@@ -1,0 +1,41 @@
+# Maintainer: Tony Evl <anton@evlakh.ru>
+pkgname=tele
+pkgver=2.1.6
+pkgrel=0
+pkgdesc="Keyboard-first Telegram client for the terminal (TUI, daemon and CLI)"
+url="https://github.com/sorokin-vladimir/tele"
+arch="all"
+license="GPL-3.0-only"
+makedepends="go"
+source="$pkgname-$pkgver.tar.gz::https://github.com/sorokin-vladimir/tele/archive/refs/tags/v$pkgver.tar.gz"
+options="net" # fetch Go modules
+
+export GOFLAGS="$GOFLAGS -modcacherw -trimpath"
+
+build() {
+	go build \
+		-ldflags "
+		-X github.com/sorokin-vladimir/tele/internal/version.Version=$pkgver
+		-X main.appName=tele
+		" \
+		-o bin/tele ./cmd/tele
+}
+
+check() {
+	# Several tests rely on hardcoded short deadlines and file locks and
+	# are flaky on loaded builders. TestSettings_SectionsFollowTheFile
+	# fails an ordering assertion in headless builds.
+	local skip='TestSettings_SectionsFollowTheFile'
+	skip="$skip|TestAwaitSend_|TestSendMedia_|TestMention_|TestWorker_"
+	skip="$skip|TestHost_ALogOut|TestAccount_Stop|TestAwait_HostsOnce"
+
+	go test -p 1 -parallel 1 -skip "$skip" ./...
+}
+
+package() {
+	install -Dm755 bin/tele -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+8c34503f71c15dc58688f1a4ac8c2605cf732b1b9f32690017730bbb76c5688fc92fb593260b00a0570b0779efef31a74d675d01bc72b8964aec0922da65ba21  tele-2.1.6.tar.gz
+"

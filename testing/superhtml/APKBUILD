@@ -1,0 +1,27 @@
+maintainer="Willow Barraco <contact@willowbarraco.fr>"
+pkgname=superhtml
+pkgver=0.7.1
+pkgrel=0
+pkgdesc="HTML Validator, Formatter, LSP, and Templating Language Library"
+url="https://github.com/kristoff-it/superhtml"
+arch="aarch64 x86_64"
+license="MIT"
+makedepends="zig linux-headers"
+# !check: manual test suite requiring git
+# net: zig dependencies
+options="!check net"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/kristoff-it/superhtml/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	zig build --release=small
+}
+
+package() {
+	install -Dm755 zig-out/bin/superhtml -t "$pkgdir"/usr/bin/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+c4369731b782e17640338e55491565280792e2da4aac332b5f6d9ef3a73d5b15c5785bf91ced905c5022b0f6fcc2b823033ab5ffa808577298a06226ab75898a  superhtml-0.7.1.tar.gz
+"

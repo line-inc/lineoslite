@@ -1,0 +1,41 @@
+# Maintainer: Clayton Craft <clayton@craftyguy.net>
+pkgname=routewrangler
+pkgver=0.3.1
+pkgrel=1
+pkgdesc="Routing policy daemon for enforcing strict connection preferences in NetworkManager"
+url="https://gitlab.nura.eco/nura/routewrangler"
+arch="all"
+license="GPL-3.0-or-later"
+depends="iproute2 networkmanager"
+makedepends="cargo-auditable dbus-dev"
+source="https://gitlab.nura.eco/nura/routewrangler/-/archive/$pkgver/routewrangler-$pkgver.tar.gz"
+subpackages="$pkgname-systemd $pkgname-openrc"
+options="net"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen --all
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/routewrangler \
+		-t "$pkgdir"/usr/bin
+	install -Dm644 data/routewrangler.service \
+		-t "$pkgdir"/usr/lib/systemd/system
+	install -Dm644 data/sysusers.conf \
+		"$pkgdir"/usr/lib/sysusers.d/routewrangler.conf
+	install -Dm755 data/routewrangler.initd \
+		"$pkgdir"/etc/init.d/routewrangler
+}
+
+sha512sums="
+b3eb1f91a47e40d3108f8abe5edfcf81fd699c599728754405978622978b1ad494ad0a37915fe71ba766d36b2e149a544f5332a696b7a19dbbb49b848cbde60c  routewrangler-0.3.1.tar.gz
+"

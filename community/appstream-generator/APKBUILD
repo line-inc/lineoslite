@@ -1,0 +1,64 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=appstream-generator
+pkgver=1.0.0
+pkgrel=0
+pkgdesc="fast AppStream metadata generator"
+url="https://github.com/ximion/appstream-generator"
+arch="x86_64 aarch64 loongarch64" # ldc
+license="LGPL-3.0-or-later"
+depends="optipng ffmpeg"
+# coreutils: needs cp with --no-preserve-ownership
+makedepends="
+	appstream-dev
+	cairo-dev
+	catch2-3
+	coreutils
+	curl-dev
+	fontconfig-dev
+	freetype-dev
+	gdk-pixbuf-dev
+	gobject-introspection-dev
+	inja-dev
+	libarchive-dev
+	libfyaml-dev
+	librsvg-dev
+	lmdb-dev
+	meson
+	npm
+	onetbb-dev
+	pango-dev
+	quill-dev
+	yarn
+	"
+options="net" # js libs
+subpackages="$pkgname-doc"
+source="https://github.com/ximion/appstream-generator/archive/v$pkgver/appstream-generator-$pkgver.tar.gz"
+
+export ASGEN_YARN_EXTRA_ARGS="--frozen-lockfile"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	export ASGEN_TESTS_NO_NET=1
+	case "$CARCH" in
+	loongarch64)
+		# asgen_tests times out with the standard timeout on the builder
+		meson test --timeout-multiplier 10 --print-errorlogs -C output
+		;;
+	*)
+		meson test --print-errorlogs -C output
+		;;
+	esac
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+598f53c5a67051af61ad8adcce836c51f69e805253e9cd3ac249b21bf773a8fad30d2d206f4d32be149f51416f18b3aa4453cb06279932dfef41d00463fd1d8c  appstream-generator-1.0.0.tar.gz
+"

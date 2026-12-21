@@ -1,0 +1,30 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=lmdbxx
+pkgver=1.0.3
+pkgrel=0
+pkgdesc="C++17 wrapper for the LMDB database library"
+url="https://github.com/hoytech/lmdbxx"
+arch="noarch"
+license="Unlicense"
+makedepends="doxygen"
+subpackages="$pkgname-doc"
+source="https://github.com/hoytech/lmdbxx/archive/$pkgver/lmdbxx-$pkgver.tar.gz"
+options="!check" # Requires itself to be installed
+
+build() {
+	make doxygen
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr install
+	install -dm755 "$pkgdir"/usr/share/doc/lmdbxx
+	mv .doxygen/html "$pkgdir"/usr/share/doc/lmdbxx/
+}
+
+sha512sums="
+0902b2a2e81b121e1c1e9af76beeb4173e0cf785025a0cdb2909122d666f49b508f409d1f698fedb1aec6d2dc85b67887ce6822d453d985891a0d62aa8664551  lmdbxx-1.0.3.tar.gz
+"

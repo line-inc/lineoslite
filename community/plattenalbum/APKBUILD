@@ -1,0 +1,39 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=plattenalbum
+pkgver=2.8.1
+pkgrel=0
+pkgdesc="Browse music with MPD"
+url="https://github.com/SoongNoonien/plattenalbum"
+arch="noarch"
+license="GPL-3.0-only"
+depends="
+	gettext
+	libadwaita
+	py3-gobject3
+	python3
+	"
+makedepends="
+	desktop-file-utils
+	glib-dev
+	gtk-update-icon-cache
+	meson
+	"
+subpackages="$pkgname-lang"
+source="$pkgname-$pkgver.tar.gz::https://github.com/SoongNoonien/plattenalbum/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test -C output
+}
+
+package() {
+	meson install --no-rebuild --destdir "$pkgdir" -C output
+}
+
+sha512sums="
+75f670b993bca1a0214faad18b59a3ebb81f726a566eeba852cd6b76411f7a5df5392a813d002c3f38022149721b426f4a7b6d7903fe6325c6747140e85a664e  plattenalbum-2.8.1.tar.gz
+"

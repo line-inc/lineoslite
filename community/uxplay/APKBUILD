@@ -1,0 +1,62 @@
+# Contributor: Angelo Verlain <hey@vixalien.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=uxplay
+pkgver=1.73.7
+# NOTE: When upgrading, patch systemd service, see https://github.com/FDH2/UxPlay/commit/3ca7526387e894d6848b84c209de361c3bedd1ec
+pkgrel=0
+arch="all"
+url="https://github.com/FDH2/UxPlay"
+pkgdesc="AirPlay Unix mirroring server"
+license="GPL-3.0-or-later"
+depends="
+	gst-libav
+	gst-plugins-bad
+	gst-plugins-good
+	"
+makedepends="
+	avahi-dev
+	cmake
+	gst-plugins-base-dev
+	gstreamer-dev
+	libplist-dev
+	openssl-dev
+	samurai
+	"
+subpackages="$pkgname-doc $pkgname-systemd"
+source="$pkgname-$pkgver.tar.gz::https://github.com/FDH2/UxPlay/archive/refs/tags/v$pkgver.tar.gz
+	uxplay.desktop
+	"
+builddir="$srcdir/UxPlay-$pkgver"
+options="!check" # no tests
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		local crossopts="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None \
+		$crossopts
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	mkdir -p "$pkgdir"/usr/lib/systemd/user/
+	mv "$pkgdir"/usr/share/doc/uxplay/systemd/uxplay.service "$pkgdir"/usr/lib/systemd/user/
+	rm -r "$pkgdir"/usr/share/doc/uxplay/systemd/
+
+	install -Dm644 "$srcdir"/uxplay.desktop -t "$pkgdir"/usr/share/applications/
+}
+
+sha512sums="
+269efad0ba37698b863a9dbcd2040e5315f4ee1b0e3412617cbebf752711cf7a50b342aacbdc188cc6429a151e292022189307240e8b14962c0622482a250d21  uxplay-1.73.7.tar.gz
+113ff76fa2761df54ec610f2ae2cdfc50ee6489102e82d2157c61d25b78e381406db94a3e1f119f4d8acd5fc34be3e97e56a693e3fc77086b42a67ca3168da17  uxplay.desktop
+"

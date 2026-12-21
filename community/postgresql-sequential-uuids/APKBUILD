@@ -1,0 +1,28 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=postgresql-sequential-uuids
+_projname=sequential-uuids
+pkgver=1.0.3
+pkgrel=0
+pkgdesc="Generator of sequential UUIDs for PostgreSQL"
+url="https://github.com/tvondra/sequential-uuids"
+arch="all"
+license="MIT"
+makedepends="postgresql-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/tvondra/sequential-uuids/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_projname-$pkgver"
+options="!check"  # no tests provided
+
+build() {
+	make
+}
+
+package() {
+	depends="postgresql$(pg_config --major-version)"
+
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+580443cffe175bd9a9ccc080ed8940bed3daca130566cd8ee5294c341de3e24dd83c39f8a114f3de51801a3ca71870a5d5c2bc8488c4870ba6fb4a60750e87d4  postgresql-sequential-uuids-1.0.3.tar.gz
+"

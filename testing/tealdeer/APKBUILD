@@ -1,0 +1,47 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=tealdeer
+pkgver=1.9.0
+pkgrel=0
+pkgdesc="Very fast implementation of tldr in Rust"
+url="https://docs.tealdeer.org/"
+arch="all"
+license="MIT AND Apache-2.0"
+makedepends="cargo openssl-dev cargo-auditable"
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/tealdeer-rs/tealdeer/archive/refs/tags/v$pkgver.tar.gz
+	rustix-1.1.5.patch
+	"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release --no-default-features --features native-tls
+}
+
+check() {
+	cargo test --frozen --no-default-features --features native-tls
+}
+
+package() {
+	install -Dm755 target/release/tldr -t "$pkgdir"/usr/bin/
+
+	install -Dm644 completion/bash_tealdeer \
+		"$pkgdir"/usr/share/bash-completion/completions/tldr
+	install -Dm644 completion/fish_tealdeer \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/tldr.fish
+	install -Dm644 completion/zsh_tealdeer \
+		"$pkgdir"/usr/share/zsh/site-functions/_tldr
+}
+
+sha512sums="
+7fa2e17d0e3ee9707f5ab59b2613f4651740979f181ee0d3d13f6d4f36541d486a00dc03bd3fd5a24c32522bcf5c071dad8211abc541b0afa95c269302994410  tealdeer-1.9.0.tar.gz
+f3c4c1be85bde0b253ec3d8828518460b75fdca7c971be07ec729a70b87859eb91d4b798837825712463a5d27a1e5ca2b3894bd2c3a4aca76ec1814e94722e7e  rustix-1.1.5.patch
+"

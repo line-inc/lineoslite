@@ -1,0 +1,59 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=virter
+pkgver=1.5.0
+pkgrel=0
+pkgdesc="CLI tool for simple creation and cloning of libvirt virtual machines"
+url="https://github.com/LINBIT/virter"
+arch="all"
+license="Apache-2.0"
+depends="libvirt cmd:dhcp_release"
+makedepends="go"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/LINBIT/virter/archive/refs/tags/v$pkgver.tar.gz
+	sys-f5cb030.patch
+	"
+options="net" # fetch Go modules
+
+build() {
+	local _goldflags="
+	-X github.com/LINBIT/virter/cmd.version=v$pkgver
+	-X github.com/LINBIT/virter/cmd.builddate=$(date -u "+%Y-%m-%dT%H:%M:%S%z" ${SOURCE_DATE_EPOCH:+-d @$SOURCE_DATE_EPOCH})
+	-X github.com/LINBIT/virter/cmd.githash=AlpineLinux
+	"
+	go build -v -ldflags "$_goldflags"
+
+	for shell in bash fish zsh; do
+		./virter completion $shell > virter.$shell
+	done
+}
+
+check() {
+	# Create mock files with mockery
+	go generate
+
+	go test ./...
+}
+
+package() {
+	install -Dm755 virter -t "$pkgdir"/usr/bin/
+
+	install -Dm644 doc/*.md -t "$pkgdir"/usr/share/doc/"$pkgname"/
+	cp -r examples "$pkgdir"/usr/share/doc/"$pkgname"/
+
+	install -Dm644 virter.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/virter
+	install -Dm644 virter.fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/virter.fish
+	install -Dm644 virter.zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_virter
+}
+
+sha512sums="
+f36c88fa1e8356eece465021e4e707558b4388a8a54afa3a37242535baf00364043f37942d87d2bafd134af510401122016d2dd988925f5eb192a05481fb00dc  virter-1.5.0.tar.gz
+aed22177e0df2404db09a0392aa668e925e4cd86299b411b536f8a05ea0b9918ec8d2d5da5162d52706b36e3dadd58a5db5590c6de6024f513a7f02e5ee45ddf  sys-f5cb030.patch
+"

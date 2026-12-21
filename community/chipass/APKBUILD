@@ -1,0 +1,84 @@
+# Contributor: Robin Candau <robincandau@mailbox.org>
+# Maintainer: Robin Candau <robincandau@mailbox.org>
+pkgname=chipass
+pkgver=2026.11.2
+pkgrel=0
+pkgdesc="A cross-platform password manager for people with extremely high demands on secure personal data management"
+url="https://chipass.org"
+# riscv64 fails to build in CI, I suspect a resource related issue
+# Forcing -j1 and disabling LTO unfortunately didn't help
+arch="all !riscv64"
+license="GPL-2.0-only OR GPL-3.0-only"
+depends="hicolor-icon-theme qt6-qttranslations"
+makedepends="
+	appstream
+	argon2-dev
+	asciidoctor
+	botan3-dev
+	cmake
+	libqrencode-dev
+	libusb-dev
+	libxi-dev
+	libxtst-dev
+	libx11-dev
+	minizip-dev
+	ninja
+	pcsc-lite-dev
+	qt6-qtbase-dev
+	qt6-qtsvg-dev
+	qt6-qttools-dev
+	qt6-qt5compat-dev
+	readline-dev
+	zlib-dev
+	"
+checkdepends="dbus xclip xvfb-run"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://codeberg.org/ChiPass/ChiPass/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname"
+
+build() {
+	export CXXFLAGS="$CXXFLAGS -flto=auto"
+
+	cmake -B build \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCHIPASS_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_VERBOSE_MAKEFILE=ON \
+		-DCHIPASS_WITH_UPDATE_CHECK=OFF
+
+	cmake --build build
+}
+
+check() {
+	case "$CARCH" in
+	s390x)
+		xvfb-run --auto-servernum ctest \
+			--test-dir build \
+			--output-on-failure \
+			--parallel 1 \
+			--exclude-regex "gui|guifdosecrets"
+		;;
+	*)
+		xvfb-run --auto-servernum ctest \
+			--test-dir build \
+			--output-on-failure \
+			--parallel 1
+		;;
+	esac
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dm 644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+	install -Dm 644 CHANGELOG.md "$pkgdir/usr/share/doc/$pkgname/CHANGELOG.md"
+}
+
+doc() {
+	default_doc
+	amove usr/share/ChiPass/docs
+}
+
+sha512sums="
+5ddad4e053c4adb51fd6a52d661883ec2952c8a7851575e80684b25daf7bc483e5d4c950cdf52416648758aec7fc137c15808a1a578bc41c152f338609daee2a  chipass-2026.11.2.tar.gz
+"

@@ -1,0 +1,31 @@
+# Contributor: Fabricio Silva <hi@fabricio.dev>
+maintainer="Fabricio Silva <hi@fabricio.dev>"
+pkgname=par2cmdline-turbo
+pkgver=1.5.0
+pkgrel=0
+pkgdesc="par2cmdline x ParPar: speed focused par2cmdline fork"
+url="https://github.com/animetosho/par2cmdline-turbo"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="automake autoconf"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/animetosho/par2cmdline-turbo/archive/v$pkgver.tar.gz"
+provides="par2cmdline=0.$pkgver.$pkgrel"
+
+build() {
+	./automake.sh
+	./configure --prefix=/usr
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+0458f6efa4521433e8b0bf3d7916bf4f62db6c7d9d0dbba4c35fbfaaf8eef735562a038906aed47c55f8d7a61480d7d2e12f83e8b6a9f708a91df518a5e06142  par2cmdline-turbo-1.5.0.tar.gz
+"

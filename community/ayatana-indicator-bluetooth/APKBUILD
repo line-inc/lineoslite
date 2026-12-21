@@ -1,0 +1,38 @@
+# Contributor: Luca Weiss <luca@lucaweiss.eu>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=ayatana-indicator-bluetooth
+pkgver=26.6.1
+pkgrel=0
+pkgdesc="Ayatana System Indicator for Bluetooth Management"
+url="https://github.com/AyatanaIndicators/ayatana-indicator-bluetooth"
+arch="all"
+license="GPL-3.0-only"
+makedepends="
+	cmake
+	cmake-extras
+	intltool
+	libayatana-common-dev
+	libnotify-dev
+	samurai
+	vala
+	"
+subpackages="$pkgname-lang"
+source="https://github.com/AyatanaIndicators/ayatana-indicator-bluetooth/archive/$pkgver/ayatana-indicator-bluetooth-$pkgver.tar.gz"
+options="!check" # No tests
+
+build() {
+	cmake -B build \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+f0f63a428cc3defdc878072ba9a33b46ac8167ff109d6d53dc9a218469ded628515e267562ce744f7048268ee3a6193b5c00ee0dbdfeb8c9484cffbf84d4578f  ayatana-indicator-bluetooth-26.6.1.tar.gz
+"

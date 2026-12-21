@@ -1,0 +1,56 @@
+# Contributor: Jeff Bilyk <jbilyk@alpinelinux.org>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Robert Mongold <rtmongold@gmail.com>
+pkgname=putty
+pkgver=0.85
+pkgrel=0
+pkgdesc="SSH and telnet client"
+url="https://putty.software/"
+arch="all"
+license="MIT"
+depends="ncurses-terminfo-base"
+makedepends="
+	cmake
+	gtk+3.0-dev
+	linux-headers
+	perl
+	samurai
+	"
+subpackages="$pkgname-doc"
+source="https://the.earth.li/~sgtatham/putty/$pkgver/putty-$pkgver.tar.gz"
+options="!check" # no test suite
+
+# secfixes:
+#   0.81-r0:
+#     - CVE-2024-31497
+#   0.80-r0:
+#     - CVE-2023-48795
+#   0.76-r0:
+#     - CVE-2021-36367
+#   0.74-r0:
+#     - CVE-2020-14002
+#   0.73-r0:
+#     - CVE-2019-17068
+#     - CVE-2019-17069
+#   0.71-r0:
+#     - CVE-2019-9894
+#     - CVE-2019-9895
+#     - CVE-2019-9897
+#     - CVE-2019-9898
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_BUILD_TYPE=None
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dvm644 LICENCE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+f52c3f580a0b9e52cb65c0bfddfa834f7362af22ac8c1a3803cefb11e43e35887b98209ae32d2abc0b56c2d0ddcc03c08b42542ce72989c1dc3ef116c19d761b  putty-0.85.tar.gz
+"

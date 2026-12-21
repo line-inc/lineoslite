@@ -1,0 +1,26 @@
+# Contributor: Milan P. Stanić <mps@arvanta.net>
+# Maintainer: Milan P. Stanić <mps@arvanta.net>
+pkgname=bpfmon
+pkgver=2.60
+pkgrel=0
+pkgdesc="BPF based visual packet rate monitor"
+url="https://github.com/bbonev/bpfmon"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="libpcap-dev yascreen-dev"
+options="!check" # no test
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/bbonev/bpfmon/archive/v$pkgver.tar.gz"
+
+build() {
+	make PREFIX=/usr
+}
+
+package() {
+	install -Dm0755 bpfmon "$pkgdir"/usr/sbin/bpfmon
+	install -Dm0644 bpfmon.8 "$pkgdir"/usr/share/man/man8/bpfmon.8
+}
+
+sha512sums="
+fc06e62a1afd860402441d85c44a6aad29b535a8c4c623940bb2fa59aea780b395d44c831a03840f6513d9acc53810bbc08c8bbdb0fed9cdc72c58e6174d89fe  bpfmon-2.60.tar.gz
+"

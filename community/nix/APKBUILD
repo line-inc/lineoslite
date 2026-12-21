@@ -1,0 +1,135 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=nix
+pkgver=2.36.0
+pkgrel=0
+pkgdesc="The purely functional package manager"
+url="https://nixos.org/"
+arch="all"
+license="LGPL-2.1-or-later"
+depends="ca-certificates"
+depends_dev="boost1.89-dev"
+makedepends="
+	$depends_dev
+	aws-crt-cpp-dev
+	bash
+	bison
+	blake3-dev
+	brotli-dev
+	busybox-static
+	bzip2-dev
+	cmake
+	coreutils
+	curl-dev
+	doxygen
+	editline-dev
+	flex
+	gc-dev
+	gtest-dev
+	libarchive-dev
+	libgit2-dev
+	libseccomp-dev
+	libsodium-dev
+	libtool
+	lowdown
+	lowdown-dev
+	meson
+	nlohmann-json
+	openssl-dev
+	rapidcheck-dev
+	sqlite-dev
+	toml11
+	util-linux-misc
+	"
+pkggroups="nix nixbld"
+install="$pkgname.pre-install"
+subpackages="
+	$pkgname-dev
+	$pkgname-openrc
+	$pkgname-manual::noarch
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/NixOS/nix/archive/$pkgver/nix-$pkgver.tar.gz
+	README.alpine
+	nix.conf
+	nix-remote.sh
+	nix-daemon.initd
+	meson-build-root.patch
+	"
+
+# secfixes:
+#   2.20.5-r0:
+#     - CVE-2024-27297
+
+case "$CARCH" in
+	x86*) makedepends="$makedepends libcpuid-dev";;
+esac
+
+build() {
+	# NOTE: /nix/var is recommended by upstream and we need /nix anyway.
+	abuild-meson \
+		--buildtype=release \
+		--localstatedir=/nix/var \
+		-Ddoc-gen=true \
+		-Dfunctional-tests=false \
+		-Djson-schema-checks=false \
+		-Dnix:mimalloc=disabled \
+		-Dnix:profile-dir=/etc/profile.d \
+		-Dlibexpr:gc=enabled \
+		-Dlibstore:s3-aws-auth=enabled \
+		-Dlibstore:seccomp-sandboxing=enabled \
+		-Dlibstore:embedded-sandbox-shell=true \
+		-Dlibstore:sandbox-shell=/bin/busybox.static \
+		-Dlibutil-tests:unit-tests=false \
+		-Dnix-manual:html-manual=false \
+		. build
+	meson compile -C build
+}
+
+check() {
+	meson test --timeout-multiplier 0 -C build
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C build
+
+	cd "$pkgdir"
+
+	# We don't use systemd and only nix-daemon.sh is needed in
+	# /etc/profile.d for multi-user installations.
+	#
+	# See https://github.com/NixOS/nix/issues/5848
+	rm -R usr/lib/systemd \
+		usr/lib/tmpfiles.d \
+		etc/profile.d/nix.sh \
+		etc/profile.d/*.fish
+
+	mkdir -p usr/sbin
+	rm -f usr/bin/nix-daemon
+	ln -s ../bin/nix usr/sbin/nix-daemon
+
+	install -Dm644 "$srcdir"/nix.conf etc/nix/nix.conf
+	install -Dm644 "$srcdir"/nix-remote.sh etc/profile.d/nix-remote.sh
+	install -Dm755 "$srcdir"/nix-daemon.initd etc/init.d/nix-daemon
+	install -Dm644 "$srcdir"/README.alpine usr/share/doc/$pkgname/README.alpine
+}
+
+manual() {
+	pkgdesc="$pkgdesc (C API manual)"
+
+	amove usr/share/doc/nix/internal-api \
+		usr/share/doc/nix/external-api
+}
+
+sha512sums="
+fc695cdd1c62fbdda5fc3f3b8757a239146d7018f35e36ae3e09c2b40ef15471ebe1294235717f56ed694548f4f402f19c7a2021072f7aafb8b19500a6d34acd  nix-2.36.0.tar.gz
+f6a8d67003a6f0cd54dc4dc26051e9f3d18d9c1c1d66c99324e3db017891a6fdd88d7be53de05ab21fa8f7635164a093069416a89cf322ea6f6888df066ea60b  README.alpine
+241c3bdbf11108e0d990ac7e11e151baa20a0f54dd162063fc3c23f46781b1505a75c1ed7ffce53358ab7f267da797c5aeae82a85ece34b2fe7431ed6489e09a  nix.conf
+78a526f63c9c5b98a9a0f5eb340038f3d0a2dd3ef0e911676bd54e8c7f6e57e0169e8791e1c680c53b57632b8274325a69bb5074fe634d0a015a9383fff6a515  nix-remote.sh
+9e4568db987fbae5097f7bb086e8ad51742c2d229703104fb7e6f240ffb0ca72e57dc305fb238bcee4ec8002d780007af60f241b1f32b6aa413dd579d9c59e75  nix-daemon.initd
+cc6d7a3186f8f93180e83d89b17dc26a6d1916d20560c452932dc190d64dad6f9ce507f228a660be3c166d20a18345644581fc17ce7e388647374c8d190e62d1  meson-build-root.patch
+"

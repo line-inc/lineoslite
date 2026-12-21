@@ -1,0 +1,64 @@
+# Maintainer: Mike Crute <mike@crute.us>
+pkgname=newsboat
+pkgver=2.45.1
+pkgrel=0
+pkgdesc="RSS/Atom feed reader for text terminals"
+url="https://newsboat.org/"
+arch="all"
+license="MIT"
+replaces="newsbeuter"
+provides="newsbeuter=$pkgver-r$pkgrel"
+makedepends="asciidoctor
+	cargo
+	cargo-auditable
+	curl-dev
+	gettext-dev
+	json-c-dev
+	libxml2-dev
+	ncurses-dev
+	sqlite-dev
+	stfl-dev
+	"
+subpackages="$pkgname-doc $pkgname-lang $pkgname-fish-completion"
+source="
+	https://newsboat.org/releases/$pkgver/newsboat-$pkgver.tar.xz
+	auditable-frozen.patch
+	fix-version-number.patch
+	update-rustix-crate.patch
+	newsboat.desktop
+	"
+options="net" # cargo fetch
+
+# secfixes:
+#   2.30.1-r0:
+#     - CVE-2020-26235
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	./config.sh
+	echo "LDFLAGS+= -lintl" >> config.mk
+	make
+}
+
+check() {
+	make rust-test
+}
+
+package() {
+	make DESTDIR="$pkgdir" prefix=/usr install
+	install -Dm644 "$srcdir"/newsboat.desktop \
+		"$pkgdir"/usr/share/applications/newsboat.desktop
+}
+
+sha512sums="
+0544f9ce0522b67ab6131a64aeac63a6ecb8122e999afd5bcfee23b1e68377fdffb41edc5273540c5aff55a3ac29ca7ca52e013084f504586257d154b3e3c153  newsboat-2.45.1.tar.xz
+305678675f53a0b4258ca8bc0580405927f9639ee005e057704a15e388e81b395bc7663b6e5f5707ad7e290f0f26d287bba90213bf87c29a6294991c0d522531  auditable-frozen.patch
+6ed838525a41e21a179f23f4f9728daea248a523a51db93c0c44e66cdc4258f5e1ee2f55bb561ac967884ce93178a1b12969fb8e6de0b0f3356e0ef85d6d170c  fix-version-number.patch
+ad7f5f8d3031c5ea2b611e4709ef2c0a7c05f3fbe114663b797e132118f09df1fc20b4c4c0b935d40c7cce4f5af213bf53b8d45f75f5209093464e5671e6beac  update-rustix-crate.patch
+47383e96fadb26db8c505add42efa354ec099abb0b2fbe366e6f860ba12cec864c7ec0e2ce274bec478eb623c62e8f0796029aed4132a365ff1707f537c2d272  newsboat.desktop
+"

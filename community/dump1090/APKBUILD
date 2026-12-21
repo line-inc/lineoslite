@@ -1,0 +1,34 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=dump1090
+pkgver=11.1
+pkgrel=0
+pkgdesc="Simple Mode S decoder for RTLSDR devices"
+arch="all !s390x" # tests fail
+url="https://github.com/flightaware/dump1090"
+license="GPL-2.0-or-later"
+makedepends="
+	bladerf-dev
+	librtlsdr-dev
+	linux-headers
+	ncurses-dev
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/flightaware/dump1090/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	make all faup1090 EXTRACFLAGS=-DHTMLPATH=\\\"/usr/share/dump1090/html\\\"
+}
+
+check() {
+	make test
+}
+
+package() {
+	install -Dm755 dump1090 view1090 -t "$pkgdir"/usr/bin/
+	install -Dm755 faup1090 -t "$pkgdir"/usr/lib/piaware/helpers/
+	install -dm755 "$pkgdir"/usr/share/dump1090/html
+	cp -r public_html/* "$pkgdir"/usr/share/dump1090/html
+}
+
+sha512sums="
+6c2bf3af4a5d74182b046370d57d80ffa336f82f209c5e7fbf824ccd39fd41080a2fdc9199b1e7d344cb57856b882a6d3427b7b1dd1d71184c06e8788a574170  dump1090-11.1.tar.gz
+"

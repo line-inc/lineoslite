@@ -1,0 +1,33 @@
+# Maintainer: André Klitzing <aklitzing@gmail.com>
+pkgname=uncrustify
+pkgver=0.84.0
+pkgrel=0
+pkgdesc="Source code beautifier"
+url="https://github.com/uncrustify/uncrustify"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="cmake python3 samurai"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/uncrustify/uncrustify/archive/uncrustify-$pkgver.tar.gz"
+builddir="$srcdir/uncrustify-uncrustify-$pkgver"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dm644 etc/*.cfg -t "$pkgdir"/usr/share/$pkgname
+}
+
+sha512sums="
+c629befca5adc98090ec9e20704750dbcf944bd973d0b8abf2c91194b134b1ec453a07d7e555bdc2ab403c61f2f337bf07cd2edab5a367db001b52d56fa65c2a  uncrustify-0.84.0.tar.gz
+"

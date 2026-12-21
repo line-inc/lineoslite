@@ -1,0 +1,43 @@
+# Contributor: Kaarle Ritvanen <kunkku@alpinelinux.org>
+# Maintainer: Kaarle Ritvanen <kunkku@alpinelinux.org>
+pkgname=py3-django-sorl-thumbnail
+pkgver=13.5.0
+pkgrel=0
+pkgdesc="Thumbnails for Django"
+url="https://github.com/jazzband/sorl-thumbnail"
+arch="noarch"
+license="BSD-3-Clause"
+depends="py3-django py3-pillow"
+makedepends="py3-gpep517 py3-setuptools_scm py3-wheel"
+checkdepends="imagemagick py3-pytest-django"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/s/sorl_thumbnail/sorl_thumbnail-$pkgver.tar.gz"
+options="!check" # broken
+
+builddir="$srcdir/sorl_thumbnail-$pkgver"
+
+replaces="py-django-sorl-thumbnail" # Backwards compatibility
+provides="py-django-sorl-thumbnail=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+
+	DJANGO_SETTINGS_MODULE=tests.settings.pil \
+		.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+caf3d243aff1843db7178d09c65914bc9819e36f46be48d7b4d7dd8b8b2ef59fd8529eb17cd022c3bcaa2edff2d353eed4d416b8dc2e67d36a8223e18a06aee8  sorl_thumbnail-13.5.0.tar.gz
+"

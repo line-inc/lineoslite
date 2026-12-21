@@ -1,0 +1,26 @@
+maintainer="Joshua Murphy <joshuamurphy@posteo.net>"
+pkgname=py3-hidraw
+pkgver=1.2_git20260806
+pkgrel=0
+_commit=abe67834e1641ca4077d974a4c4983878d35c817
+pkgdesc="Pure-python linux hidraw bindings"
+url="https://github.com/C0rn3j/python-hidraw/"
+arch="noarch"
+license="GPL-2.0-or-later"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/C0rn3j/python-hidraw/archive/modernize/$_commit.tar.gz"
+builddir="$srcdir/python-hidraw-modernize"
+options="!check" # no tests
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+a3f806a0b790de1212704795d0095df656c4006149180716116929bc0c7e2f77fc23d9bc85514de89719658e041e196df0bfe255586d53d129ea100e754bfe97  py3-hidraw-1.2_git20260806.tar.gz
+"

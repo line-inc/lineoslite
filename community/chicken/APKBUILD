@@ -1,0 +1,65 @@
+# Contributor: Sergei Lukin <sergej.lukin@gmail.com>
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=chicken
+pkgver=6.1.0
+pkgrel=0
+pkgdesc="R5RS and R7RS compatible scheme compiler and interpreter"
+url="https://call-cc.org/"
+arch="all"
+license="BSD-3-Clause"
+depends="gcc libc-dev $pkgname-dev $pkgname-libs"
+makedepends="chicken-bootstrap~$pkgver"
+subpackages="$pkgname-doc $pkgname-libs $pkgname-dev"
+source="https://code.call-cc.org/releases/$pkgver/chicken-$pkgver.tar.gz
+	redundant-rpath.patch"
+
+# secfixes:
+#   5.3.0-r3:
+#     - CVE-2022-45145
+#   4.12.0-r3:
+#     - CVE-2017-6949
+#   4.12.0-r2:
+#     - CVE-2017-9334
+#   4.11.1-r0:
+#     - CVE-2016-6830
+#     - CVE-2016-6831
+
+prepare() {
+	default_prepare
+
+	# Remove all auto-generated C files included in the tarball.
+	make PLATFORM=linux spotless
+}
+
+build() {
+	./configure \
+		--platform linux \
+		--prefix /usr \
+		--chicken /usr/bin/chicken-bootstrap
+	make
+}
+
+check() {
+	make -j1 check
+}
+
+package() {
+	# chicken does not support parallel installs.
+	make -j1 DESTDIR="$pkgdir" install
+
+	# Move documentation to /usr/share/doc.
+	mkdir -p "$pkgdir"/usr/share/doc/
+	mv "$pkgdir"/usr/share/$pkgname/doc \
+		"$pkgdir"/usr/share/doc/$pkgname
+
+	# Move license to /usr/share/licenses
+	mkdir -p "$pkgdir"/usr/share/licenses/$pkgname
+	mv "$pkgdir"/usr/share/doc/$pkgname/LICENSE \
+		"$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+0ae57c9480213b5be1110a02f8e32b642b30e8c8b9dc055182cba4bb239e17218aad615448d25fb2b5462883b005b015f4b6cb21dc6d91aef256c6b1fb270a71  chicken-6.1.0.tar.gz
+003b0930c6837f4be0e61cd2ebe76d4bd8f594b81f9325efaaa7020d97a6682ef09e58768b0805fdd696a2cc144615b94b3d0652217ef61f276b50aef41892e6  redundant-rpath.patch
+"

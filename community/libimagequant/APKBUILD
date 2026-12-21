@@ -1,0 +1,58 @@
+# Contributor: TBK <alpine@jjtc.eu>
+# Maintainer: TBK <alpine@jjtc.eu>
+pkgname=libimagequant
+pkgver=4.4.1
+pkgrel=0
+pkgdesc="Rust library for high-quality conversion of RGBA images to 8-bit indexed-color (palette) images"
+url="https://pngquant.org/lib/"
+arch="all"
+license="GPL-3.0-or-later"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends="cargo cargo-auditable cargo-c"
+subpackages="$pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/ImageOptim/libimagequant/archive/$pkgver.tar.gz
+	Cargo.lock
+	"
+builddir="$srcdir/$pkgname-$pkgver/imagequant-sys"
+options="net"
+
+case "$CARCH" in
+x86)
+	# tests fail
+	options="$options !check"
+	;;
+*)
+	;;
+esac
+
+prepare() {
+	default_prepare
+
+	ln -sfv "$srcdir"/Cargo.lock ../Cargo.lock
+
+	cargo fetch --locked
+}
+
+build() {
+	cargo auditable cbuild --release \
+		--locked \
+		--prefix /usr \
+		--library-type cdylib
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	cargo auditable cinstall --release \
+		--frozen \
+		--prefix /usr \
+		--destdir "$pkgdir" \
+		--library-type cdylib
+}
+
+sha512sums="
+119fea902fab1e0b104aa91a319c612de01c1aa6ccada518db1c36545d2552f8416b3b1ec59a53923004a002f0560f7c3a906b3911d2ad817abf008f34d122a8  libimagequant-4.4.1.tar.gz
+8cb83fa6428fd826f3af36e67163098dacafe4ba064a7c5c2ecf86045148a882a43eb36cc895eee3d405ae41591a8cda60b23a9a0ae217be1bf9db782fb76f24  Cargo.lock
+"

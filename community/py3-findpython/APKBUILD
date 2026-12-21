@@ -1,0 +1,44 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=py3-findpython
+pkgver=0.9.0
+pkgrel=0
+pkgdesc="Utility to find python versions on your system"
+url="https://github.com/frostming/findpython/"
+arch="all"
+license="MIT"
+depends="
+	py3-packaging
+	py3-platformdirs
+	"
+makedepends="
+	py3-gpep517
+	py3-pdm-backend
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/frostming/findpython/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/findpython-$pkgver"
+
+build() {
+	export PDM_BUILD_SCM_VERSION=$pkgver
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+fa982a566388ff62d1e9e45e19dbb26233f1f261390b57cc9d8fec16d614f813bae5ca76824c18d9bd84154bc41192063516cac074c96f110a6deee3fddc1e49  py3-findpython-0.9.0.tar.gz
+"

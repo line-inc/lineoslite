@@ -1,0 +1,35 @@
+# Maintainer: Thomas Liske <thomas@fiasko-nw.net>
+pkgname=irtt
+pkgver=0.9.2
+pkgrel=1
+pkgdesc="Isochronous Round-Trip Tester"
+url="https://github.com/heistp/irtt"
+arch="all"
+license="GPL-2.0-or-later"
+pkgusers="$pkgname"
+pkggroups="$pkgname"
+makedepends="go"
+options="net"
+source="https://github.com/heistp/irtt/archive/v$pkgver/irtt-$pkgver.tar.gz
+	irtt.initd
+	"
+install="irtt.pre-install"
+subpackages="$pkgname-openrc"
+
+build() {
+	go build ./cmd/irtt
+}
+
+check() {
+	go test -v
+}
+
+package() {
+	install -Dm755 irtt "$pkgdir"/usr/bin/irtt
+	install -Dm755 "$srcdir"/irtt.initd "$pkgdir"/etc/init.d/irtt
+}
+
+sha512sums="
+97f8ba46cd83d4d953f986761f787f527cde378c85558b8139137e63086da01e0fc8bc9f0f17a635a8e2accd6f7600c4ecc44e39d20e34da4f6fb6b0e747d9d7  irtt-0.9.2.tar.gz
+6be4e2d79eff3941308ddd446d7075cd013e6427f94ef7a5821375dff45a875bbffd0f9ef0558efcc960ee0309f608a37420b99afaf50a6bee00c2c9bd5e24fb  irtt.initd
+"

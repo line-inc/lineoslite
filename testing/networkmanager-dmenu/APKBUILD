@@ -1,0 +1,25 @@
+# Contributor: Scott Hansen <tech@firecat53.net>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=networkmanager-dmenu
+pkgver=2.7.2
+pkgrel=0
+pkgdesc="Control NetworkManager via dmenu"
+url="https://github.com/firecat53/networkmanager-dmenu"
+arch="noarch"
+license="MIT"
+depends="networkmanager python3 py3-gobject3"
+subpackages="$pkgname-doc"
+source="https://github.com/firecat53/networkmanager-dmenu/archive/v$pkgver/networkmanager-dmenu-$pkgver.tar.gz"
+options="!check" # no tests
+
+package() {
+	install -Dm755 networkmanager_dmenu -t "$pkgdir"/usr/bin/
+	install -Dm644 LICENSE.txt -t "$pkgdir"/usr/share/licenses/$pkgname/
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dm644 config.ini.example -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dm644 networkmanager_dmenu.desktop -t "$pkgdir"/usr/share/applications/
+}
+
+sha512sums="
+4e23f83baba457884ac4d45305845a852e3f308e0cad9a4831095edcd21b9a4c3b36c66af796b6d11a12c4762ce842958b945c992b5c3ad1a0dbe210fc499530  networkmanager-dmenu-2.7.2.tar.gz
+"

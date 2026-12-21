@@ -1,0 +1,37 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=pwclient
+pkgver=2.10.0
+pkgrel=0
+pkgdesc="The command-line client for the patchwork patch tracking tool"
+url="https://github.com/getpatchwork/pwclient"
+arch="noarch"
+license="GPL-2.0-or-later"
+depends="python3"
+makedepends="py3-setuptools py3-pbr py3-gpep517"
+checkdepends="py3-pytest py3-pytest-cov py3-mock"
+subpackages="$pkgname-doc $pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/getpatchwork/pwclient/archive/$pkgver.tar.gz"
+
+build() {
+	export PBR_VERSION=$pkgver
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+
+	mkdir -p "$pkgdir/usr/share/man/man1"
+	install -Dm644 man/pwclient.1 "$pkgdir/usr/share/man/man1/"
+}
+
+sha512sums="
+bf30e964943db530775d0b82b92ac7d56134808d1282679d8042f70fa042abd8ef7d93a4921db7baafa908d4bdf93649599d38bc4a603c808f86d577e6e058fd  pwclient-2.10.0.tar.gz
+"

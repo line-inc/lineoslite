@@ -1,0 +1,43 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=dbus-glib
+pkgver=0.116
+pkgrel=0
+pkgdesc="GLib bindings for DBUS"
+options="!check" # FIXME: tests fails
+url="https://www.freedesktop.org/wiki/Software/DBusBindings"
+arch="all"
+license="AFL-2.1 OR GPL-2.0-or-later"
+subpackages="$pkgname-dev $pkgname-doc"
+makedepends="dbus-dev glib-dev gettext-dev expat-dev"
+source="https://dbus.freedesktop.org/releases/dbus-glib/dbus-glib-$pkgver.tar.gz"
+
+build() {
+	CFLAGS="$CFLAGS -flto=auto" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--localstatedir=/var \
+		--enable-static=no \
+		--enable-bash-completion=no
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+dev() {
+	default_dev
+
+	amove usr/bin/dbus-binding-tool
+}
+
+sha512sums="
+6905538a8790e543d9107698ba6af6ea234aeadbdb5ccbf4c6c185e90d79974f1fbeb35ff2c8524c6c62fef67c9558e6fb0f16ace511b6511ba1174615b9cb41  dbus-glib-0.116.tar.gz
+"

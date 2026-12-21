@@ -1,0 +1,43 @@
+# Contributor: George Hopkins <george-hopkins@null.net>
+# Maintainer: George Hopkins <george-hopkins@null.net>
+pkgname=mjpg-streamer
+pkgver=0_git20210220
+pkgrel=3
+_commit="310b29f4a94c46652b20c4b7b6e5cf24e532af39"
+pkgdesc="MJPEG streaming application for Linux-UVC compatible webcams"
+url="https://github.com/jacksonliam/mjpg-streamer"
+arch="all"
+license="GPL-2.0-only"
+makedepends="cmake jpeg-dev libgphoto2-dev linux-headers samurai protobuf-c-dev sdl12-compat-dev zeromq-dev"
+options="!check" # no test suite
+source="
+	$pkgname-$_commit.tar.gz::https://github.com/jacksonliam/mjpg-streamer/archive/$_commit.tar.gz
+	version.patch
+	remove-raspicam-plugin.patch
+	"
+builddir="$srcdir/$pkgname-$_commit/mjpg-streamer-experimental"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build -G Ninja \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=None \
+		-DGIT_HASH="$_commit" \
+		$CMAKE_CROSSOPTS .
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+e345390a930f51094760b19eccc0f8867ea0693a887669c230f1e9a9af0d38c745548f80896cb0b57c0741647e90384007fa3abdd6eecf9bed96555ae9465900  mjpg-streamer-310b29f4a94c46652b20c4b7b6e5cf24e532af39.tar.gz
+9939f72c5336b801b3efb1ada353b343ef16050ea4600851b48766bc3365016632d79aeafd6e73422dce5d9836946770ff85dbc347986c9a98e6819e45bbd23b  version.patch
+3f879d43bc5970a584c858d8a2483c7a411a190006162c3a87ecb282e2423e5533d3055d1ab7b7e640924a0bccb0fe86efe433e1919f1ac63f030916a16a60fd  remove-raspicam-plugin.patch
+"

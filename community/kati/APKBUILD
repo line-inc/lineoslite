@@ -1,0 +1,59 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=kati
+pkgver=0_git20261029
+_gitrev=feba7adbbd1572c6291ecf6d0d9b1256800acbef
+pkgrel=0
+pkgdesc="Experimental GNU make clone"
+url="https://github.com/google/kati"
+arch="all"
+license="Apache-2.0"
+checkdepends="bash findutils go python3"
+_make=4.2.1 # check README.md for compatible version
+source="https://github.com/google/kati/archive/$_gitrev/kati-$_gitrev.tar.gz
+	https://ftp.gnu.org/gnu/make/make-$_make.tar.gz
+	makefile-no-git.patch
+	no-march-native.patch
+	testcase-find-command.patch
+	testcase-wildcard.patch
+	"
+options="net" # go
+builddir="$srcdir/$pkgname-$_gitrev"
+
+prepare() {
+	default_prepare
+
+	cd "$srcdir"
+	update_config_guess
+}
+
+build() {
+	make KATI_VERSION="$_gitrev"
+
+	if want_check; then
+		cd "$srcdir/make-$_make"
+		CFLAGS="$CFLAGS -std=gnu17" ./configure
+		"$builddir"/ckati -C glob libglob.a
+		"$builddir"/ckati make
+	fi
+}
+
+check() {
+	PATH="$srcdir/make-$_make:$PATH" go test -v
+}
+
+package() {
+	install -Dvm755 ckati -t "$pkgdir"/usr/bin/
+
+	# Golang kati has been deleted from the upstream repo
+	ln -sv ckati "$pkgdir"/usr/bin/kati
+}
+
+sha512sums="
+0b1f63b24b6403a4260fed11f8c62df9722f3d898c4e3d24ec06a0066cc8f54b7a0187747ad6c2f599ca1a0033ef88d6e9f6ddb3a7410d05ab5c12ea56496b22  kati-feba7adbbd1572c6291ecf6d0d9b1256800acbef.tar.gz
+d5f6ce3ac7c9a55cf8c1c04afa7d967dd311c9bb3167275ebb2649cf144f3740cf08450dc010a6acdea1fd529fd528a50b3c3381f4c9a7e83ec59b761817a038  make-4.2.1.tar.gz
+a5279564ab22120b12970cc79f9c1a2924a9aa74044a08d55e057e0a3a48a0749331528a2a6a9d736b3b63e2aa7d5edc41826b58e63adc309ab05fd8ba9215b6  makefile-no-git.patch
+be164f829c7e2a1ca5b44cd6cd91eb50f5efcf381b01df31e2925ebac7448f1134bcd5c17b5f1e83ad5a1b63b1c7891aa9b02eb2287535033a5b1dada5e92bfb  no-march-native.patch
+57a265c412d4fd4ef088b6f0e928cde53dd91c2b612672eeef6d782f8de8229c03654da7aa4652d791d0ad1d34ea9c37fe4fb7fb31e50294bd2fce03b1d163bc  testcase-find-command.patch
+67511d8536eda05af6856335757b6da735e1b377eeb0e7a66e54ba0011d400be3f093cc1039163fe0e74ccb7ca7c37db5af6db2723bed5478eb4ed418ed87352  testcase-wildcard.patch
+"

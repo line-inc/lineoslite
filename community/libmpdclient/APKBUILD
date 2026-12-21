@@ -1,0 +1,35 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=libmpdclient
+pkgver=2.27
+pkgrel=0
+pkgdesc="An asynchronous API library for interfacing MPD in the C, C++ & Objective C languages"
+url="https://www.musicpd.org/libs/libmpdclient"
+arch="all"
+license="BSD-3-Clause"
+makedepends="meson check-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://www.musicpd.org/download/libmpdclient/${pkgver%.*}/libmpdclient-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		-Dtest=true \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	mkdir -p "$pkgdir"/usr/share/licenses/$pkgname/
+	mv "$pkgdir"/usr/share/doc/libmpdclient/BSD*Clause.txt \
+		"$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+53e57d272d860faf1b508f419baf1697785cace0788b5d873a53c7675fd7c2b8b700c49cacf13604b84c0098eb51ff24de5ebcae08ea92917f93b9aaca5c38c9  libmpdclient-2.27.tar.xz
+"

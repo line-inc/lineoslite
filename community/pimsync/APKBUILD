@@ -1,0 +1,51 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=pimsync
+pkgver=0.7.0
+pkgrel=0
+pkgdesc="Synchronise calendars and contacts using CalDAV, CardDAV and others"
+url="https://pimsync.whynothugo.nl/"
+arch="all"
+license="EUPL-1.2"
+makedepends="cargo sqlite-dev"
+checkdepends="xandikos"
+subpackages="
+	$pkgname-dbg
+	$pkgname-doc
+	$pkgname-zsh-completion
+	$pkgname-openrc
+	"
+source="pimsync-$pkgver.tar.gz::https://git.sr.ht/~whynothugo/pimsync/archive/v$pkgver.tar.gz
+	0001-Bump-rustix-crate.patch
+	"
+builddir="$srcdir/$pkgname-v$pkgver"
+options="net" # fetch dependencies
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	export PIMSYNC_VERSION=v$pkgver-r$pkgrel
+	mkdir target
+	make build
+}
+
+check() {
+	# riscv64: too slow to run tests with timeouts.
+	[ "$CARCH" = "riscv64" ] && return
+
+	cargo test --frozen
+	# Ensure that the system sqlite is being dynamically linked.
+	ldd target/release/pimsync | grep libsqlite3.so
+}
+
+package() {
+	DESTDIR="$pkgdir" PREFIX="/usr" make install --trace
+}
+
+sha512sums="
+f96b895e24ece30c574b522a530e29979657f47df0c049923cbe69c3403d0bdef6f54f59fc197c96f4467fb9a4fc058e6088693bb0c7e122f411a7d5f1a3c4ef  pimsync-0.7.0.tar.gz
+1ed0d0a41449b33d51e3fe09d494ad28a4af1e5879f82557bc260e3b21ad0b45fa6361e29f1dd0a34788a942f37f2ab156eea0528f181c8ec185afcc618bdab7  0001-Bump-rustix-crate.patch
+"

@@ -1,0 +1,72 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-plasma
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=xdg-desktop-portal-kde
+pkgver=6.8.4
+pkgrel=0
+pkgdesc="A backend implementation for xdg-desktop-portal that is using Qt/KDE"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+url="https://phabricator.kde.org/source/xdg-desktop-portal-kde"
+license="LGPL-2.0-or-later"
+depends="xdg-desktop-portal"
+makedepends="
+	cups-dev
+	extra-cmake-modules
+	glib-dev
+	kcoreaddons-dev
+	kdeclarative-dev
+	kio-dev
+	kirigami-dev
+	kpipewire-dev
+	kstatusnotifieritem-dev
+	kwayland-dev
+	libepoxy-dev
+	libplasma-dev
+	pipewire-dev
+	plasma-wayland-protocols
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtdeclarative-private-dev
+	samurai
+	xdg-desktop-portal-dev
+	"
+checkdepends="
+	dbus-x11
+	py3-gobject3
+	xwayland-run
+	"
+subpackages="
+	$pkgname-systemd
+	$pkgname-lang
+	"
+
+case "$pkgver" in
+	*.*.9*) _rel=unstable;;
+	*) _rel=stable;;
+esac
+
+_repo_url="https://invent.kde.org/plasma/xdg-desktop-portal-kde.git"
+source="https://download.kde.org/$_rel/plasma/$pkgver/xdg-desktop-portal-kde-$pkgver.tar.xz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DKDE_INSTALL_LIBEXECDIR=libexec
+	cmake --build build
+}
+
+check() {
+	# colorschemetest requires the package itself installed
+	wlheadless-run -- ctest --test-dir build -E "(colorscheme|settingsportal)test"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+22518f67f91345e2b08165b7fce5b982550d76578f0ee1983bdbd4a804cc47b83881c0a26aae12bf5989da1c440f8c9f08f23eef51d486b85d52ce0eed5db607  xdg-desktop-portal-kde-6.8.4.tar.xz
+"

@@ -1,0 +1,28 @@
+maintainer="Hannes Braun <hannes@hannesbraun.net>"
+pkgname=airwindows-lv2
+pkgver=40.0
+pkgrel=1
+pkgdesc="Airwindows plugins (ported to LV2)"
+url="https://sr.ht/~hannes/airwindows-lv2/"
+arch="all"
+license="MIT"
+makedepends="muon lv2-dev"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~hannes/airwindows-lv2/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-v$pkgver"
+options="!check" # no test suite
+
+build() {
+	abuild-muon \
+		output .
+	ninja -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" muon -C output install
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+fe87c1233a14142d08d04f5bd3439354829de40992e6ff5936ef6c3424d8241addfba48733082e7d17294a9cb53b6e9d0b31c67087abd1aacb918f9a9dc93cd8  airwindows-lv2-40.0.tar.gz
+"

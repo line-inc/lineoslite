@@ -1,0 +1,37 @@
+# Maintainer: Thiago Perrotta <tbperrotta@gmail.com>
+pkgname=argocd
+pkgver=3.6.4
+pkgrel=0
+pkgdesc="Declarative continuous deployment for Kubernetes"
+url="https://argo-cd.readthedocs.io/"
+arch="all !armhf !armv7 !x86"
+license="Apache-2.0"
+makedepends="go make"
+options="net"
+subpackages="$pkgname-doc $pkgname-bash-completion $pkgname-zsh-completion"
+source="argo-cd-$pkgver.tar.gz::https://github.com/argoproj/argo-cd/archive/v$pkgver.tar.gz"
+builddir="$srcdir/argo-cd-$pkgver"
+
+build() {
+	make CGO_FLAG=1 LDFLAGS="" cli-local
+
+	dist/argocd completion bash > argocd.bash
+	dist/argocd completion zsh > argocd.zsh
+}
+
+check() {
+	dist/argocd version | grep -q "argocd: v${pkgver}"
+}
+
+package() {
+	install -Dm755 "dist/argocd" "$pkgdir/usr/bin/argocd"
+
+	install -Dm644 argocd.bash "$pkgdir/usr/share/bash-completion/completions/argocd"
+	install -Dm644 argocd.zsh "$pkgdir/usr/share/zsh/site-functions/_argocd"
+
+	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+sha512sums="
+e3e18b8c5d5b9189b09527171ca056a8777ca6eb1b137ca2c1ffbe63fe971eaaf11510511e1c5420bd45b872cf473782051d1bf126ac5371e8569dfba6da5141  argo-cd-3.6.4.tar.gz
+"

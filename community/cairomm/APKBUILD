@@ -1,0 +1,34 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+maintainer="Krassy Boykinov <kboykinov@teamcentrixx.com>"
+pkgname=cairomm
+pkgver=1.18.1
+pkgrel=0
+pkgdesc="C++ bindings to Cairo vector graphics library"
+url="https://www.cairographics.org"
+arch="all"
+license="LGPL-2.0-or-later AND MPL-1.1"
+makedepends="meson libsigc++3-dev cairo-dev perl"
+checkdepends="boost-dev font-cantarell"
+subpackages="$pkgname-dev"
+source="https://www.cairographics.org/releases/cairomm-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dboost-shared=true \
+		-Dbuild-tests="$(want_check && echo true || echo false)" \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+ff23565dba657b45658613971429b5f06a60c585b467e9a302bda8ded7cf33dc3d4290b1699bd2bde907f5cbd3c8b4219d4e7f8442d65f61712767db6cb21874  cairomm-1.18.1.tar.xz
+"

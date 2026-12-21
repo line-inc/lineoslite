@@ -1,0 +1,15 @@
+Reason: Skip time-sensitive test which might fail on busy machines
+Upstream: No
+
+diff --git a/common/para/para_test.go b/common/para/para_test.go
+index f80c51fbc..c26a130c9 100644
+--- a/common/para/para_test.go
++++ b/common/para/para_test.go
+@@ -29,6 +29,7 @@ import (
+ )
+ 
+ func TestPara(t *testing.T) {
++	t.Skip("skip time-sensitive test")
+ 	c := qt.New(t)
+ 
+ 	c.Run("Order", func(c *qt.C) {

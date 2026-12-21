@@ -1,0 +1,21 @@
+## D-Bus Login Session Message Bus
+
+If OpenRC user services are activated for the current user,
+then it is possible to start (and supervise!) the D-Bus Login
+Session Message Bus via OpenRC.
+
+To do so run the following commands as the user:
+
+	$ rc-update add --user dbus
+	$ rc-service --user dbus start
+
+Further, we need to inform application using dbus where they
+can find the session bus. For this purpose, we need to set the
+DBUS_SESSION_BUS_ADDRESS environment variable from your shell
+configuration file, by evaluating the output of this command:
+
+	$ rc-environ --user -e -s dbus
+	export DBUS_SESSION_BUS_ADDRESS=$'unix:path=/run/user-1000/bus'
+
+Other Openrc user services then can depend on dbus, and they
+will be run with this re-exported environment variable.

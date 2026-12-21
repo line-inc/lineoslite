@@ -1,0 +1,52 @@
+# Contributor: Grigory Kirillov <txgk@bk.ru>
+# Contributor: Celeste <cielesti@protonmail.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=yyjson
+pkgver=0.13.0
+pkgrel=0
+pkgdesc="High performance JSON library written in ANSI C"
+url="https://github.com/ibireme/yyjson"
+arch="all"
+license="MIT"
+makedepends="cmake samurai"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+source="https://github.com/ibireme/yyjson/archive/$pkgver/yyjson-$pkgver.tar.gz"
+
+build() {
+	cmake -B builddir -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DBUILD_SHARED_LIBS=ON \
+		-DYYJSON_BUILD_TESTS="$(want_check && echo ON || echo OFF)" \
+		-DCMAKE_C_FLAGS="$CFLAGS -Wno-stringop-overflow" \
+		-DCMAKE_CXX_FLAGS="$CXXFLAGS -Wno-stringop-overflow"
+	cmake -B builddir-static -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_C_FLAGS="$CFLAGS -Wno-stringop-overflow" \
+		-DCMAKE_CXX_FLAGS="$CXXFLAGS -Wno-stringop-overflow"
+	cmake --build builddir
+	cmake --build builddir-static
+}
+
+check() {
+	ctest --test-dir builddir
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install builddir
+	DESTDIR="$pkgdir" cmake --install builddir-static
+
+	install -Dvm644 -t "$pkgdir"/usr/share/doc/$pkgname/ \
+		README.md \
+		doc/API.md \
+		doc/BuildAndTest.md \
+		doc/DataStructure.md
+	install -Dvm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+6447bbb50d18a4e0d57ac3232bd23eed7f94a16cff781d4779d28c81833b8de7566e730f827f1e7e6d60a06fcbbdc41fd581a1f872901391f7a09288bb93fd40  yyjson-0.13.0.tar.gz
+"

@@ -1,0 +1,38 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 108e7cea06..c81aed9791 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -385,9 +385,6 @@ datadog-agent-metrics-v3 = { workspace = true, optional = true }
+ protobuf = { workspace = true, optional = true }
+ prost-types = { workspace = true, optional = true }
+ 
+-# Databricks Zerobus
+-databricks-zerobus-ingest-sdk = { version = "3.1.1", optional = true, features = ["arrow-flight"] }
+-
+ # GCP
+ goauth = { version = "0.16.0", optional = true }
+ smpl_jwt = { version = "0.8.0", default-features = false, optional = true }
+@@ -532,6 +529,10 @@ procfs = { version = "0.18.0", default-features = false }
+ # antithesis-instrumentation links a native .a via ELF .init_array -- Linux only.
+ antithesis-instrumentation = { workspace = true, optional = true }
+ 
++# Databricks Zerobus
++[target.'cfg(not(target_arch = "riscv64"))'.dependencies]
++databricks-zerobus-ingest-sdk = { version = "3.1.1", optional = true, features = ["arrow-flight"] }
++
+ [build-dependencies]
+ prost-build = { workspace = true, optional = true }
+ tonic-prost-build = { workspace = true, optional = true }
+diff --git a/src/sinks/mod.rs b/src/sinks/mod.rs
+index 99339127c1..ecdd6934a9 100644
+--- a/src/sinks/mod.rs
++++ b/src/sinks/mod.rs
+@@ -38,7 +38,7 @@ pub mod clickhouse;
+ pub mod console;
+ #[cfg(feature = "sinks-databend")]
+ pub mod databend;
+-#[cfg(feature = "sinks-databricks_zerobus")]
++#[cfg(all(feature = "sinks-databricks_zerobus", not(target_arch = "riscv64")))]
+ pub mod databricks_zerobus;
+ #[cfg(any(
+     feature = "sinks-datadog_events",

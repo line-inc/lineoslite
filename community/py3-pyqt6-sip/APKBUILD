@@ -1,0 +1,37 @@
+# Contributor: Rosie K Languet <rkl@rosiesworkshop.net>
+# Maintainer: John Vogel <jvogel@stygian.me>
+maintainer="John Vogel <jvogel@stygian.me>"
+pkgname=py3-pyqt6-sip
+pkgver=13.13.1
+pkgrel=0
+pkgdesc="The sip module support for PyQt6"
+url="https://riverbankcomputing.com/software/sip"
+arch="all"
+license="custom:sip"
+depends="python3"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	python3-dev
+	"
+source="https://files.pythonhosted.org/packages/source/P/PyQt6-sip/pyqt6_sip-$pkgver.tar.gz"
+options="!check" # No tests
+builddir="$srcdir/pyqt6_sip-$pkgver"
+
+build() {
+	export CFLAGS="$CFLAGS -O2 -flto=auto"
+	export CXXFLAGS="$CXXFLAGS -O2 -flto=auto"
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+d54d0d4b4ec63ceec66bd20809d593979ab15f48d843c4d4f08e078428bf7633c6e6f2752631236020aa07f7095cb519efe1dbd6c9b81a5beb08404f1dbe3f88  pyqt6_sip-13.13.1.tar.gz
+"

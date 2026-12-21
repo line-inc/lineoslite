@@ -1,0 +1,31 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=tofu-ls
+pkgver=0.5.3
+pkgrel=2
+pkgdesc="OpenTofu language server"
+url="https://github.com/opentofu/tofu-ls/"
+# upstream doesn't support the others
+arch="all !loongarch64 !ppc64le !riscv64 !s390x"
+license="MPL-2.0"
+makedepends="go git"
+subpackages="$pkgname-doc"
+options="net"
+source="$pkgname-$pkgver.tar.gz::https://github.com/opentofu/tofu-ls/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	go build -v
+}
+
+check() {
+	go test -cover -covermode=atomic -timeout=5m ./...
+}
+
+package() {
+	install -Dm755 tofu-ls -t "$pkgdir"/usr/bin/
+	install -Dm644 docs/*.md -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+7ae8253f3119c3cd83ef6813c11b99ffd1377c3d6f66415ec0ea811829823c940196bce68d15457520201a73d0fb175d5e8a0739bc33603dc40d8c6881f00237  tofu-ls-0.5.3.tar.gz
+"

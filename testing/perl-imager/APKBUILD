@@ -1,0 +1,54 @@
+# Contributor: Wen Heping <wenhepingalpine@sohu.com>
+# Maintainer: Wen Heping <wenhepingalpine@sohu.com>
+pkgname=perl-imager
+pkgver=1.038
+pkgrel=0
+# _pkgreal is used by apkbuild-cpan to find modules at MetaCpan
+_pkgreal=Imager
+pkgdesc="Perl extension for Generating 24 bit Images"
+url="https://metacpan.org/release/Imager/"
+arch="all"
+license="GPL-1.0-or-later OR Artistic-1.0-Perl"
+depends="perl"
+makedepends="perl-dev"
+subpackages="$pkgname-doc"
+source="https://cpan.metacpan.org/authors/id/T/TO/TONYC/Imager-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+
+# secfixes:
+#   1.034-r0:
+#     - CVE-2026-19082
+#   1.033-r0:
+#     - CVE-2026-14454
+#     - CVE-2026-13708
+#     - CVE-2026-13705
+#     - CVE-2026-8454
+
+build() {
+	export CFLAGS=$(perl -MConfig -E 'say $Config{ccflags}')
+	PERL_MM_USE_DEFAULT=1 perl -I. Makefile.PL \
+		INSTALLDIRS=vendor \
+		NO_PACKLIST=1 \
+		NO_PERLLOCAL=1
+	make
+}
+
+check() {
+	export CFLAGS=$(perl -MConfig -E 'say $Config{ccflags}')
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+doc() {
+	local file; find "$pkgdir" -name "*.pod" | while read -r file; do
+		amove "${file#"$pkgdir"}"
+	done
+	default_doc
+}
+
+sha512sums="
+dfbf24102f1a2f074f7b8ff4eff2f1c76d0d8c6090ba83850430df05115e994e3b2b74dfc0bf2ee92264ad9caf01341227cf8aa80f5f4582a770c12af67074bf  Imager-1.038.tar.gz
+"

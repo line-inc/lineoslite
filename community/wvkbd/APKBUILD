@@ -1,0 +1,49 @@
+# Contributor: Maarten van Gompel <proycon@anaproy.nl>
+# Maintainer: Willow Barraco <contact@willowbarraco.fr>
+pkgname=wvkbd
+pkgver=0.21
+pkgrel=0
+pkgdesc="On-screen virtual keyboard for wayland compositors using wlroots"
+url="https://git.sr.ht/~proycon/wvkbd"
+arch="all"
+license="GPL-3.0-or-later"
+subpackages="
+	$pkgname-mobintl
+	$pkgname-deskintl
+	$pkgname-doc
+	"
+options="!check" # has no tests
+makedepends="fontconfig wayland-dev libxkbcommon-dev pango-dev scdoc"
+source="
+	$pkgname-v$pkgver.tar.gz::https://git.sr.ht/~proycon/wvkbd/archive/v$pkgver.tar.gz
+	"
+builddir="$srcdir/$pkgname-v$pkgver"
+
+build() {
+	make LAYOUT=mobintl all
+	make LAYOUT=deskintl all
+}
+
+package() {
+	depends="$pkgname-any"
+	make LAYOUT=mobintl PREFIX=/usr DESTDIR="$pkgdir" install
+	make LAYOUT=deskintl PREFIX=/usr DESTDIR="$pkgdir" install
+}
+
+mobintl() {
+	pkgdesc="$pkgdesc - mobile international layout"
+	provides="$pkgname-any"
+	provider_priority="20"
+	amove "usr/bin/$subpkgname"
+}
+
+deskintl() {
+	pkgdesc="$pkgdesc - desktop international layout"
+	provides="$pkgname-any"
+	provider_priority="10"
+	amove "usr/bin/$subpkgname"
+}
+
+sha512sums="
+891eeb14ba7c93a08e6dac8d534656d0ca67f150b3d9bd51da51186f8a4637c68d412a1091aba0449bac7da43afabcef00355dba0d6ddaaacc241b604be14bb1  wvkbd-v0.21.tar.gz
+"

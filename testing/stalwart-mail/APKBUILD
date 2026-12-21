@@ -1,0 +1,78 @@
+# Contributor: Carlo Landmeter <clandmeter@alpinelinux.org>
+# Contributor: Matthias Ahouansou <matthias@ahouansou.cz>
+# Maintainer: Romain Isnel <alpine@frmg.eu>
+pkgname=stalwart-mail
+pkgver=1.2.3
+pkgrel=0
+pkgdesc="All-in-one Mail & Collaboration server"
+url="https://github.com/stalwartlabs/stalwart"
+# Disable x86 and s390x build for now as the sonic-rs
+# dependency does not compile on those archs as of its
+# current version.
+# For x86, a patch [1] has been proposed but has
+# not yet been validated by the maintainers of sonic-rs,
+# so x86 is disabled for now.
+# For s390x, the sonic-number crate inside sonic-rs
+# requires little-endian byte ordering [2], which generates
+# a compile time error with this arch.
+# [1]: https://github.com/cloudwego/sonic-rs/pull/259
+# [2]: https://github.com/cloudwego/sonic-rs/blob/main/sonic-number/src/swar.rs#L9
+arch="all !x86 !s390x"
+license="AGPL-3.0-or-later"
+makedepends="
+	cargo
+	cargo-auditable
+	clang22-dev
+	linux-headers
+	protoc
+	rocksdb-dev
+	"
+install="$pkgname.pre-install"
+pkgusers="stalwart"
+pkggroups="stalwart"
+subpackages="$pkgname-openrc"
+source="
+	https://github.com/stalwartlabs/stalwart/archive/v$pkgver/stalwart-$pkgver.tar.gz
+	$pkgname.initd
+	$pkgname.confd
+	"
+builddir="$srcdir/stalwart-$pkgver"
+options="net" # cargo crates
+
+# To prevent OOM on armv7 and armhf
+export CARGO_PROFILE_RELEASE_LTO="false"
+
+# link against system rocksdb
+export ROCKSDB_LIB_DIR="/usr/lib/"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	case "$CARCH" in
+		arm*) export JEMALLOC_SYS_WITH_LG_PAGE=16;;
+	esac
+	cargo auditable build --frozen --release --no-default-features -F rocks,sqlite,postgres,s3,redis -p stalwart
+}
+
+check() {
+	# https://github.com/RustCrypto/elliptic-curves/issues/1097
+	export RUST_MIN_STACK="4194304"
+	cargo test --frozen -p stalwart
+}
+
+package() {
+	install -Dm 755 "$srcdir"/$pkgname.initd \
+		"$pkgdir"/etc/init.d/$pkgname
+	install -Dm 644 "$srcdir"/$pkgname.confd \
+		"$pkgdir"/etc/conf.d/$pkgname
+	install -Dm 755 "$builddir"/target/release/stalwart \
+		"$pkgdir"/usr/bin/stalwart
+}
+sha512sums="
+ab15947ddf3ba41a4d0a81e9d1b1ddd11e2a2f6177b047a40da7760e36cb9f9dad76049f878168a02fee38fb45ab8bdbbd2e5c2b077e7dc22f6cbb3783657df7  stalwart-1.2.3.tar.gz
+9b888f70b45cf70bebdb983f1eefcef9973ab57ef92a4efd7cd07c1ae3ea6e74360b406764f33e0a62a8cbb56438483bdb4011455e8ba366d7534161651f7a83  stalwart-mail.initd
+d61a79d874424c32916758d576861c00208233229b6c7e39302ed55d242a96571c41d8adccc9575dbe5524695bb9b18da46def16f6d57f2877470441d458498e  stalwart-mail.confd
+"

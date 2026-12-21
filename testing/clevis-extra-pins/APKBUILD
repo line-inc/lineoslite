@@ -1,0 +1,26 @@
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: Michał Polański <michal@polanski.me>
+pkgname=clevis-extra-pins
+pkgver=0_git20260526
+_gitrev=8cd07c1db068fff94299b5c83eb4b39e124e2e9e
+pkgrel=0
+pkgdesc="Additional pins for Clevis binding framework"
+url="https://github.com/anatol/clevis.go"
+license="GPL-3.0-or-later"
+arch="noarch"
+depends="bash clevis"
+source="https://github.com/anatol/clevis.go/archive/$_gitrev/clevis-extra-pins-$pkgver.tar.gz"
+builddir="$srcdir/clevis.go-$_gitrev"
+options="!check" # no test suite for bash scripts
+
+package() {
+	install -Dm755 \
+		clevis-decrypt-yubikey \
+		clevis-encrypt-yubikey \
+		clevis-encrypt-remote \
+		-t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+adfb70036528b22ae441c2c97b9dc1ea1abcfeac3446d48c8b05672c800297b56aa2dbf4c4eb5b117b1810829c9ce925b81d0ce17b943be709874a701f5b1494  clevis-extra-pins-0_git20260526.tar.gz
+"

@@ -1,0 +1,33 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=zk
+pkgver=0.15.7
+pkgrel=1
+pkgdesc="Plain text note-taking application with CLI interface"
+url="https://github.com/zk-org/zk"
+arch="all"
+license="GPL-3.0-only"
+depends="fzf"
+makedepends="go"
+subpackages="$pkgname-doc"
+options="chmod-clean net"
+source="https://github.com/zk-org/zk/archive/v$pkgver/zk-$pkgver.tar.gz
+	"
+
+build() {
+	make VERSION="$pkgver"
+}
+
+check() {
+	make test
+}
+
+package() {
+	install -Dm755 zk "$pkgdir"/usr/bin/zk
+	mkdir -p "$pkgdir"/usr/share/doc/$pkgname
+	cp -r docs/* "$pkgdir"/usr/share/doc/$pkgname
+}
+
+sha512sums="
+48979153b54d2c486dd7a29b2db4be826f72d6f1ad70959107b6ea78c7623123370402a9bc060725316fee8b4a8566e509409d0e912912b257820b3dced45249  zk-0.15.7.tar.gz
+"

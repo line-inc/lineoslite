@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=VirtualBox guest tools
+Name[ro]=Unelte VirtualBox
+Comment=Shared clipboard and automatic window size in VirtualBox
+Comment[ro]=Copiere comună și mărimea automată a ferestrei în VirtualBox
+Exec=/usr/lib/lineos-lite/vm-vboxclient
+NoDisplay=true

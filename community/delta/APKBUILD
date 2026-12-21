@@ -1,0 +1,63 @@
+# Contributor: Aleks Bunin <alpinelinux@compuix.com>
+# Maintainer: Aleks Bunin <alpinelinux@compuix.com>
+pkgname=delta
+pkgver=0.23.0
+pkgrel=1
+pkgdesc="Syntax-highlighting pager for git and diff output"
+url="https://dandavison.github.io/delta/"
+license="MIT"
+arch="all"
+makedepends="
+	cargo
+	cargo-auditable
+	libgit2-dev
+	oniguruma-dev
+	"
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/dandavison/delta/archive/refs/tags/$pkgver.tar.gz
+	rustix-1.1.6.patch
+	ctrlc-3.5.3.patch
+	"
+options="net" # cargo fetch
+
+# secfixes:
+#   0.13.0-r0:
+#     - CVE-2022-24713
+
+export RUSTONIG_SYSTEM_LIBONIG="true"
+export LIBGIT2_NO_VENDOR=1 # use system libgit2
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+
+	local i; for i in bash fish zsh; do
+		./target/release/delta --generate-completion $i > target/delta.$i
+	done
+}
+
+check() {
+	cargo test --frozen -- --test-threads=1
+}
+
+package() {
+	install -Dm755 target/release/delta -t "$pkgdir"/usr/bin/
+	install -D -m644 target/delta.bash "$pkgdir"/usr/share/bash-completion/completions/delta
+	install -D -m644 target/delta.fish "$pkgdir"/usr/share/fish/vendor_completions.d/delta.fish
+	install -D -m644 target/delta.zsh "$pkgdir"/usr/share/zsh/site-functions/_delta
+}
+
+sha512sums="
+34215fca4ee4e3d131ad8e8005442b2e45ea541d04a288fd7b11b25e697b3f5187953957f5e36ee4a48ea8796a667b147bd44f1cf18ac3adc531afd65c7f7b5b  delta-0.23.0.tar.gz
+81425c2fdb0d2d2cc4f996598caf9071e737f2f017f298892eb6fdcc24fe6d951e9f3a1058a4e05207ee9144bea89460d52f0006db63030dd3a33d06800bf4de  rustix-1.1.6.patch
+76841bafd587b8ef3455d5c7cb16f79eb03b48ce087f83984e54ed466af43c27f14392c4e99253e03ac1b7cc98999cb96911be86f78d5ba389c9d05f85eeadef  ctrlc-3.5.3.patch
+"

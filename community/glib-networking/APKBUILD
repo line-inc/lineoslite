@@ -1,0 +1,49 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <kboykinov@teamcentrixx.com>"
+pkgname=glib-networking
+pkgver=2.90.1
+pkgrel=0
+# NOTE: Upgrade only to even-numbered versions (e.g. 1.18.x, 1.20.x)!
+pkgdesc="Networking support for GLib"
+url="https://gitlab.gnome.org/GNOME/glib-networking"
+arch="all"
+license="LGPL-2.0-or-later"
+depends="ca-certificates gsettings-desktop-schemas"
+makedepends="
+	bash
+	glib-dev
+	gnutls-dev
+	gsettings-desktop-schemas-dev
+	libgcrypt-dev
+	libproxy-dev
+	meson
+	p11-kit-dev
+	"
+subpackages="$pkgname-dbg $pkgname-lang $pkgname-systemd"
+source="https://download.gnome.org/sources/glib-networking/${pkgver%.*}/glib-networking-$pkgver.tar.xz"
+options="!check" # new p11-kit makes a few of these fail, run them next release
+
+# secfixes:
+#   2.64.3-r0:
+#     - CVE-2020-13645
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dopenssl=disabled \
+		-Dgnutls=enabled \
+		. build
+	meson compile -C build
+}
+
+check() {
+	meson test --print-errorlogs -C build
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C build
+}
+
+sha512sums="
+9d5ef7bfaa9ee00b10c65959528def32a48212fc4abf835aab940f893c0bde2c023c916ae4b714c21e2038ec7bd27795b3c8ea62b8ef75cdef4b10571e1c74f6  glib-networking-2.90.1.tar.xz
+"

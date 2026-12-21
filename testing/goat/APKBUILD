@@ -1,0 +1,25 @@
+maintainer="Fabricio Silva <hi@fabricio.dev>"
+pkgname=goat
+pkgver=0.2.8
+pkgrel=0
+pkgdesc="Go AT protocol CLI tool"
+url="https://github.com/bluesky-social/goat"
+arch="all"
+license="Apache-2.0 AND MIT"
+makedepends="go"
+options="net !check" # net for go / no tests upstream
+subpackages="$pkgname-doc"
+source="https://github.com/bluesky-social/goat/archive/refs/tags/v$pkgver/goat-$pkgver.tar.gz"
+
+build() {
+	go build -ldflags "-X main.Version=$pkgver" .
+}
+
+package() {
+	install -Dm755 goat -t "$pkgdir"/usr/bin/
+	install -Dm644 LICENSE-MIT "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+c2f774a1c8660b8a44e6d23d65398a738548ba446568834acc3d4a3592860e766304c9f6557ac5fa9affe8ee74d5e0ea5971dbc5d9c3efb9a9461ed4161e18de  goat-0.2.8.tar.gz
+"

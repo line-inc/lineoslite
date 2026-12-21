@@ -1,0 +1,25 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=tree-sitter-cmake
+pkgver=0.7.6
+pkgrel=0
+pkgdesc="CMake grammar for tree-sitter"
+url="https://github.com/uyha/tree-sitter-cmake"
+arch="all"
+license="MIT"
+makedepends="tree-sitter-dev"
+install_if="tree-sitter-grammars"
+source="https://github.com/uyha/tree-sitter-cmake/archive/v$pkgver/tree-sitter-cmake-$pkgver.tar.gz"
+options="!check"  # no tests for shared lib
+
+build() {
+	abuild-tree-sitter build
+}
+
+package() {
+	DESTDIR="$pkgdir" abuild-tree-sitter install
+}
+
+sha512sums="
+b8b6c10f5a9a02aee690ac3289c4d4a47690d4c44fc2d59a78c7cc78c1346c87e5ee827e2cfa01a4bea37fbb48948da893ae2e63cbb9a84328fb2d08acce025d  tree-sitter-cmake-0.7.6.tar.gz
+"

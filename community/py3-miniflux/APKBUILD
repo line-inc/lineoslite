@@ -1,0 +1,33 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=py3-miniflux
+pkgver=1.2.0
+pkgrel=0
+pkgdesc="Python client for Miniflux API"
+url="https://miniflux.app/"
+license="MIT"
+arch="noarch"
+depends="py3-requests"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://github.com/miniflux/python-client/archive/$pkgver/py3-miniflux-$pkgver.tar.gz"
+builddir="$srcdir/python-client-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/miniflux-$pkgver-py3-none-any.whl
+}
+
+sha512sums="
+dcc17c3c02bc58a2586f7370f30d7d9de911e9ca331bb209ed5a0cdcf55b1c65e0d180e11e6966f2a8c7c2e9b666e9b20d7f7a6eeca3a9bef6ed8edd173de334  py3-miniflux-1.2.0.tar.gz
+"

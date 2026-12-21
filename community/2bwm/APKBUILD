@@ -1,0 +1,30 @@
+# Contributor: prspkt <prspkt@protonmail.com>
+# Maintainer: prspkt <prspkt@protonmail.com>
+pkgname=2bwm
+pkgver=0.4
+pkgrel=0
+pkgdesc="Fast floating window manager"
+url="https://github.com/venam/2bwm"
+arch="all"
+license="ISC"
+makedepends="libxcb-dev xcb-util-keysyms-dev xcb-util-wm-dev xcb-util-xrm-dev"
+options="!check" # no test suite
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/venam/2bwm/archive/v$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	sed -i Makefile -e "/CFLAGS/{s/+=-Os /+=/}"
+}
+
+build() {
+	make
+}
+
+package() {
+	make PREFIX=/usr DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+2e8cc9d644cdb811e54db013115728b4b2ce2e815045d4ba65bcb8325af31b701364a177e4bb99e7b2379960165c912d77b2e7005b027d52a6bc3b317ccdc42d  2bwm-0.4.tar.gz
+"

@@ -1,0 +1,31 @@
+# Maintainer: John Vogel <jvogel@stygian.me>
+maintainer="John Vogel <jvogel@stygian.me>"
+pkgname=tree-sitter-vimdoc
+pkgver=4.3.0
+pkgrel=1
+pkgdesc="tree-sitter grammar that implements the vimdoc spec"
+url="https://github.com/neovim/tree-sitter-vimdoc/"
+arch="all"
+license="Apache-2.0"
+makedepends="tree-sitter-cli tree-sitter-dev"
+install_if="tree-sitter-grammars"
+subpackages="$pkgname-doc"
+source="https://github.com/neovim/tree-sitter-vimdoc/archive/refs/tags/v$pkgver/tree-sitter-vimdoc-$pkgver.tar.gz"
+
+build() {
+	abuild-tree-sitter build -q queries/vimdoc
+}
+
+check() {
+	 HOME="$srcdir" tree-sitter test
+}
+
+package() {
+	DESTDIR="$pkgdir" abuild-tree-sitter install -q queries/vimdoc
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/"$pkgname"
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/"$pkgname"
+}
+
+sha512sums="
+828a7a07f49be854ad1a4f1159d147892e231ac1cb18172bc663affaafb0c0075272dbd6d0bab82d46550551fa4db18acb9ebcc884b4118b8eb7646958bfb8f5  tree-sitter-vimdoc-4.3.0.tar.gz
+"

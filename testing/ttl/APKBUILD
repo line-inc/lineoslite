@@ -1,0 +1,40 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=ttl
+pkgver=0.26.0
+pkgrel=0
+pkgdesc="Fast, modern traceroute with lot of options. A better mtr."
+url="https://github.com/lance0/ttl"
+arch="all !armhf !armv7 !x86"
+license="Apache-2.0 AND MIT"
+makedepends="
+	cargo
+	cargo-auditable
+	cargo-c
+	cmake
+	rust-bindgen
+	clang-dev
+	samurai"
+source="$pkgname-$pkgver.tar.gz::https://github.com/lance0/ttl/archive/refs/tags/v$pkgver.tar.gz"
+options="net"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen --locked
+}
+
+check() {
+	cargo test --release --frozen
+}
+
+package() {
+	install -Dm755 "$builddir"/target/release/"$pkgname" "$pkgdir"/usr/bin/"$pkgname"
+}
+
+sha512sums="
+614228a87ce68e80447daddafc3d2498cc930df9ffad9270f47ed69aa519db72bd38a94374712aa03499bb94e326d2195e7a75254c1d75df3d06da5e2c8d2400  ttl-0.26.0.tar.gz
+"

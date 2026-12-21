@@ -1,0 +1,25 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=b43-fwcutter
+pkgver=021
+pkgrel=0
+pkgdesc="Tool to extract firmware from Broadcom drivers"
+url="https://wireless.docs.kernel.org/en/latest/en/users/drivers/b43.html"
+arch="all"
+license="BSD-2-Clause"
+options="!check" # No test suite
+subpackages="$pkgname-doc"
+source="http://bues.ch/b43/fwcutter/b43-fwcutter-$pkgver.tar.xz"
+
+build() {
+	make
+}
+
+package() {
+	make PREFIX="$pkgdir"/usr install
+	mkdir -p "$pkgdir"/usr/share/
+	mv "$pkgdir"/usr/man "$pkgdir"/usr/share/
+}
+
+sha512sums="
+2ae2a00a7cdfc5c74cc0cc8d7a4042eae9a0f78b83d8ead77fb2cb55f99095f463b6b2bb0aed3238eeb256e404f1427043f6bca5262b38cd19f0c3237d96a11b  b43-fwcutter-021.tar.xz
+"

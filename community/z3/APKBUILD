@@ -1,0 +1,51 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=z3
+pkgver=5.4.1
+pkgrel=0
+pkgdesc="Theorem prover from Microsoft Research"
+url="https://github.com/Z3Prover/z3"
+arch="all"
+license="MIT"
+makedepends="cmake python3 samurai"
+subpackages="$pkgname-dev py3-$pkgname:py3:noarch"
+source="https://github.com/Z3Prover/z3/archive/z3-$pkgver.tar.gz
+	disable-failing-test-on-s390x.patch"
+builddir="$srcdir/z3-z3-$pkgver"
+
+build() {
+	cmake -B build -G Ninja \
+		-DZ3_BUILD_PYTHON_BINDINGS=True \
+		-DZ3_INSTALL_PYTHON_BINDINGS=True \
+		-DPYTHON_EXECUTABLE=/usr/bin/python3 \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DZ3_INCLUDE_GIT_DESCRIBE=OFF \
+		-DZ3_INCLUDE_GIT_HASH=OFF
+	cmake --build build
+
+	# Binary for running the unit tests
+	cmake --build build --target test-z3
+}
+
+check() {
+	./build/test-z3 -a
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+py3() {
+	pkgdesc="Python bindings for $pkgname"
+	depends="python3 z3"
+
+	amove usr/lib/python3*
+}
+
+sha512sums="
+ca53e1ebfd00766af37533a26fbda0b422d4d81d52a3222e2fd72698f05b50db3f88a2d49874e129c7aa1b0de591b9e85bea1bb8d089fead50eed1ec40224b77  z3-5.4.1.tar.gz
+746e43177d6471989957e579f392214f3563113f6603a2e33b816b06b8258d06dfaa5630d1924055f77200f81a6ebe7c47e71f43ac89e123c4cfe3da64154763  disable-failing-test-on-s390x.patch
+"

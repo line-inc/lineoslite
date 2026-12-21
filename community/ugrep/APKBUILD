@@ -1,0 +1,54 @@
+# Contributor: Francesco Camuffo <dev@fmac.xyz>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Jingyun Hua <huajingyun@loongson.cn>
+maintainer="Jingyun Hua <huajingyun@loongson.cn>"
+pkgname=ugrep
+pkgver=7.8.5
+pkgrel=0
+pkgdesc="Ultra fast grep with interactive query UI and fuzzy search"
+url="https://ugrep.com/"
+arch="all"
+license="BSD-3-Clause"
+checkdepends="bash"
+makedepends="
+	brotli-dev
+	bzip2-dev
+	bzip3-dev
+	linux-headers
+	lz4-dev
+	pcre2-dev
+	xz-dev
+	zlib-dev
+	zstd-dev
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/Genivia/ugrep/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	CXXFLAGS="${CXXFLAGS//-Os/-O2} -flto=auto" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--with-bzip3
+	make
+}
+
+check() {
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+501caecaf24e76667925384eba3e1fa9c09285bc5b20832f3dcc66bcebf02b57ee931726dba349273c3c92588d8f2ed6bbbd83425d9f703957757ab208fc5a80  ugrep-7.8.5.tar.gz
+"

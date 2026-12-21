@@ -1,0 +1,40 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=dconf
+pkgver=51.0
+pkgrel=0
+pkgdesc="low-level configuration system"
+url="https://gitlab.gnome.org/GNOME/dconf"
+arch="all"
+license="LGPL-2.1-or-later"
+makedepends="
+	bash-completion-dev
+	dbus-dev
+	docbook-xsl
+	glib-dev
+	libxml2-dev
+	meson
+	py3-setuptools
+	vala
+	"
+checkdepends="dbus"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-bash-completion $pkgname-systemd"
+source="https://download.gnome.org/sources/dconf/${pkgver%.*}/dconf-$pkgver.tar.xz"
+
+build() {
+	abuild-meson -Db_lto=true . output
+	meson compile -C output
+}
+
+check() {
+	meson test -C output -t 100
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+729783063b561316d690fa38d9fb4d1df766fca1d30795ef45446e3407f7f3da3aa993c40d26df5464647643a28ea67653c6c2cbecfde79f3a5e79d83d7c8950  dconf-51.0.tar.xz
+"

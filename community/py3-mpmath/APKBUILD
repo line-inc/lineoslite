@@ -1,0 +1,52 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+# Maintainer: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+pkgname=py3-mpmath
+_pkgorig=mpmath
+pkgver=1.4.1
+pkgrel=2
+pkgdesc="A Python library for arbitrary-precision floating-point arithmetic"
+url="https://mpmath.org/"
+arch="all"
+license="BSD-3-Clause"
+depends="python3"
+makedepends="py3-gpep517 py3-setuptools_scm py3-wheel"
+checkdepends="
+	python3
+	py3-hypothesis
+	py3-pexpect
+	py3-pycodestyle
+	py3-pytest-xdist
+	py3-pytest-cov
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://files.pythonhosted.org/packages/source/m/mpmath/mpmath-$pkgver.tar.gz
+	s390x-test_issue_239.patch
+	"
+builddir="$srcdir/$_pkgorig-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	cd build/lib/mpmath/tests/
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer "$builddir"/.dist/*.whl
+	.testenv/bin/python3 -m pytest -v \
+		-k "not (manydigits or pidigits or test_sofa or test_taylor or test_hexadecimal_with_libc_bulk)" \
+		.
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+
+	rm -r "$pkgdir"/usr/lib/python3.*/site-packages/mpmath/tests
+}
+
+sha512sums="
+aef995ece7db9168142d2041e7bad1596713de0de4dcfde1d7ea173cd628edd791335db68bb6d73cda7bece78e42e1fb4c595bac69d084afaca59a6e3a22af16  py3-mpmath-1.4.1.tar.gz
+4c634941f9fa879f2f52385319a96b6b2d28a7c0886c556ff547f72fdcee3e38458bc794fafff78b29cb1a4be4f06ac16ea5543f9cb93279d4fa59d34050d88f  s390x-test_issue_239.patch
+"

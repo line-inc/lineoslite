@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Virtual machine screen size
+Name[ro]=Mărimea ecranului în mașina virtuală
+Exec=/usr/lib/lineos-lite/vm-autosize
+OnlyShowIn=XFCE;
+NoDisplay=true

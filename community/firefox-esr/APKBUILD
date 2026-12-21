@@ -1,0 +1,354 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=firefox-esr
+pkgver=153.8.0
+_releasedate=2026-11-24
+pkgrel=0
+pkgdesc="Firefox web browser - Extended Support Release"
+url="https://www.mozilla.org/en-US/firefox/organizations/"
+# s390x: blocked by lld
+# armhf: mismatched NEON flags; no `vmulq_f32` in `core_arch::arch::arm`
+arch="all !s390x !armhf"
+license="GPL-3.0-only AND LGPL-2.1-only AND LGPL-3.0-only AND MPL-2.0"
+install="$pkgname.post-upgrade"
+depends="
+	ffmpeg7-libavcodec
+	"
+_llvmver=23
+makedepends="
+	alsa-lib-dev
+	automake
+	bsd-compat-headers
+	cargo
+	cbindgen
+	clang$_llvmver
+	clang$_llvmver-libclang
+	compiler-rt
+	dbus
+	dbus-dev
+	gettext
+	gettext-envsubst
+	gtk+3.0-dev
+	hunspell-dev
+	icu-dev
+	libevent-dev
+	libffi-dev
+	libjpeg-turbo-dev
+	libnotify-dev
+	libogg-dev
+	libtheora-dev
+	libtool
+	libvorbis-dev
+	libvpx-dev
+	libwebp-dev
+	libxcomposite-dev
+	libxt-dev
+	lld$_llvmver
+	llvm
+	llvm$_llvmver-dev
+	m4
+	mesa-dev
+	mesa-dri-gallium
+	mimalloc2-insecure
+	nasm
+	nodejs
+	nspr-dev
+	nss-dev
+	patchelf
+	pciutils
+	pipewire-dev
+	pulseaudio-dev
+	py3-mozshellutil
+	python3
+	scudo-malloc
+	sed
+	wasi-compiler-rt~$_llvmver
+	wasi-sdk
+	wireless-tools-dev
+	xvfb-run
+	zip
+	"
+subpackages="$pkgname-intl::noarch"
+source="https://ftp.mozilla.org/pub/firefox/releases/${pkgver}esr/source/firefox-${pkgver}esr.source.tar.xz
+	abseil-cpp.patch
+	bmo-2056029-webrtc-libcamera.patch
+	fix-fortify-system-wrappers.patch
+	fix-rust-target.patch
+	glean-stub.patch
+	hunspell-ios.patch
+	lfs64.patch
+	libyuv-win-sources.patch
+	mobile.patch
+	musl-no-linux-prctl.patch
+	rust-lto-thin.patch
+	rust1.90-ppc.patch
+	rustix-statx.patch
+	sandbox-sched_setscheduler.patch
+	sqlite-ppc.patch
+	time64.patch
+	wasip1.patch
+	widevine.patch
+
+	loong0003-Define-HWCAP_LOONGARCH_LSX_and_LASX.patch
+	loong0004-Fix-ycbcr-chromium_types-warning.patch
+
+	stab.h
+
+	esr-metainfo.patch
+
+	mozconfig
+	org.mozilla.firefox-esr.desktop
+	distribution.ini
+	mozilla-location.keys
+	vendor-prefs.js
+	"
+options="!check"
+
+builddir="$srcdir/firefox-$pkgver"
+_mozappdir=/usr/lib/firefox-esr
+_branding=browser/branding/official
+
+# help our shared-object scanner to find the libs
+ldpath="$_mozappdir"
+sonameprefix="$pkgname:"
+
+# we need this because cargo verifies checksums of all files in vendor
+# crates when it builds and gives us no way to override or update the
+# file sanely... so just clear out the file list
+_clear_vendor_checksums() {
+	sed -i 's/\("files":{\)[^}]*/\1/' third_party/rust/$1/.cargo-checksum.json
+}
+
+prepare() {
+	default_prepare
+	cp "$srcdir"/stab.h toolkit/crashreporter/google-breakpad/src/
+
+	export CFLAGS="${CFLAGS/-fstack-clash-protection/} -g0 -O2"
+	export CXXFLAGS="${CXXFLAGS/-fstack-clash-protection/} -g0 -O2 -Wno-deprecated-builtins -Wno-deprecated-declarations"
+
+	_clear_vendor_checksums alsa
+	_clear_vendor_checksums audio_thread_priority
+	_clear_vendor_checksums cc
+	_clear_vendor_checksums rustix
+	_clear_vendor_checksums wgpu-hal
+	_clear_vendor_checksums zeitstempel
+
+	base64 -d "$srcdir"/mozilla-location.keys > "$builddir"/mozilla-api-key
+}
+
+build() {
+	export MOZ_BUILD_DATE="$(date ${SOURCE_DATE_EPOCH:+ -d@${SOURCE_DATE_EPOCH}} "+%Y%m%d%H%M%S")"
+
+	# for lto
+	ulimit -n 4096
+
+	# can't be set here and fail
+	unset RUSTFLAGS
+
+	local thinlto_jobs=${JOBS:-1}
+
+	case "$CARCH" in
+	# on this platform, lld seems to not utilise >1 threads for thinlto for some reason.
+	# at the same time, having more than 8 also crashes lld for firefox buildsystems (why?).
+	aarch64)
+		if [ $thinlto_jobs -gt 8 ]; then
+			thinlto_jobs=8
+		fi
+		;;
+	esac
+
+	case "$CARCH" in
+	# mimalloc clashes with scudo in a weird way here
+	x86) ;;
+	# default allocator returns oom ( and, in turn, std::bad_alloc in clang )
+	# at even ~70% of host memory usage
+	*)
+		export LD_PRELOAD=/usr/lib/libmimalloc-insecure.so.2
+		;;
+	esac
+
+	export LDFLAGS="$LDFLAGS -Wl,--thinlto-jobs=$thinlto_jobs"
+
+	export SHELL=/bin/sh
+	export BUILD_OFFICIAL=1
+	export MOZILLA_OFFICIAL=1
+	export USE_SHORT_LIBNAME=1
+	export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=system
+	export MOZ_APP_REMOTINGNAME=firefox-esr
+	export MOZBUILD_STATE_PATH="$srcdir"/mozbuild
+	# disable desktop notifications
+	export MOZ_NOSPAM=1
+	# Find our triplet JSON
+	export RUST_TARGET="$CTARGET"
+
+	# has to be the same version or older than lld
+	export CC="clang-$_llvmver"
+	export CXX="clang++-$_llvmver"
+
+	# set rpath so linker finds the libs
+	export LDFLAGS="$LDFLAGS -Wl,-rpath,$_mozappdir"
+
+	# let firefox do this itself.
+	unset CARGO_PROFILE_RELEASE_OPT_LEVEL
+	unset CARGO_PROFILE_RELEASE_LTO
+
+	export CBUILD CHOST builddir
+	envsubst < "$srcdir"/mozconfig > base-mozconfig
+
+	case "$CARCH" in
+	x86|armv7|loongarch64)
+		# x86: https://github.com/rust-lang/libc/issues/3476
+		# armv7: error: unknown type name 'fpregset_t'
+		echo "ac_add_options --disable-crashreporter" >> base-mozconfig
+		;;
+	esac
+
+	case "$CARCH" in
+	aarch64|x86_64|ppc64le)
+		msg "building instrumented firefox"
+		cat > profile-mozconfig base-mozconfig - <<-EOF
+		ac_add_options --enable-profile-generate=cross
+		EOF
+		export MOZCONFIG=profile-mozconfig
+		./mach build
+		./mach package
+
+		msg "profiling firefox"
+
+		LLVM_PROFDATA=llvm-profdata \
+		JARLOG_FILE="$PWD"/jarlog \
+		GDK_BACKEND=x11 \
+		LD_LIBRARY_PATH="$PWD"/obj/dist/firefox-esr \
+		XDG_RUNTIME_DIR="$(mktemp -d "$builddir/pgo-runtime-XXXXXX")" \
+		MOZ_ENABLE_WAYLAND=0 \
+		xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten local" \
+		dbus-run-session -- \
+		./mach python build/pgo/profileserver.py
+
+		test -s merged.profdata
+		test -s jarlog
+
+		./mach clobber
+
+		msg "building optimised firefox"
+		cat > optimised-mozconfig base-mozconfig - <<-EOF
+		ac_add_options --enable-lto=cross
+		ac_add_options --enable-profile-use=cross
+		ac_add_options --with-pgo-profile-path="$PWD"/merged.profdata
+		ac_add_options --with-pgo-jarlog="$PWD"/jarlog
+		EOF
+		export MOZCONFIG=optimised-mozconfig
+		./mach build
+		;;
+	armv7|x86|riscv64|loongarch64)
+		# others: no pgo here as it uses too much memory/broken on riscv
+		msg "building regular firefox"
+		cat > regular-mozconfig base-mozconfig - <<-EOF
+		ac_add_options --disable-profiling
+		EOF
+		export MOZCONFIG=regular-mozconfig
+		./mach build
+		;;
+	*)
+		msg "implement build for $CARCH"
+		exit 1
+	esac
+}
+
+package() {
+	DESTDIR="$pkgdir" ./mach install
+
+	case "$CARCH" in
+	x86|arm*) ;;
+	*) patchelf --add-needed libscudo.so "$pkgdir"/$_mozappdir/firefox-esr ;;
+	esac
+
+	local _png
+	for _png in "$_branding"/default*.png; do
+		local i=${_png%.png}
+		i=${i##*/default}
+		install -d "$pkgdir"/usr/share/icons/hicolor/"$i"x"$i"/apps/
+		ln -s "$_mozappdir"/browser/chrome/icons/default/default"$i".png \
+			"$pkgdir"/usr/share/icons/hicolor/"$i"x"$i"/apps/$pkgname.png
+	done
+
+	# most are installed by default, this adds a few missing ones
+	install -Dm644 "$_branding"/default*.png \
+		-t "$pkgdir"/$_mozappdir/browser/chrome/icons/default/
+	install -Dm644 "$_branding"/content/about-logo.png \
+		"$pkgdir"/usr/share/icons/hicolor/192x192/apps/$pkgname.png
+	install -Dm644 "$_branding"/content/about-logo@2x.png \
+		"$pkgdir"/usr/share/icons/hicolor/384x384/apps/$pkgname.png
+	install -Dm644 "$_branding"/content/about-logo.svg \
+		"$pkgdir"/usr/share/icons/hicolor/scalable/apps/$pkgname.svg
+
+	install -Dm644 "$srcdir"/org.mozilla.firefox-esr.desktop \
+		-t "$pkgdir"/usr/share/applications/
+
+	install -Dm644 "$srcdir"/distribution.ini \
+		-t "$pkgdir"/$_mozappdir/distribution/
+
+	# install our vendor prefs
+	install -Dm644 "$srcdir"/vendor-prefs.js \
+		"$pkgdir"/$_mozappdir/browser/defaults/preferences/vendor.js
+
+	# Generate appdata file
+	mkdir -p "$pkgdir"/usr/share/metainfo/
+	export PKG_VERSION="$pkgver"
+	export DATE="$_releasedate"
+	envsubst \
+		< "$builddir"/browser/installer/linux/app/flatpak/files/share/appdata/org.mozilla.firefox.appdata.xml.in \
+		> "$pkgdir"/usr/share/metainfo/org.mozilla.$pkgname.appdata.xml
+
+	# Replace duplicate binary with wrapper
+	# https://bugzilla.mozilla.org/show_bug.cgi?id=658850
+	install -Dm755 /dev/stdin "$pkgdir"/usr/bin/$pkgname <<- EOF
+	#!/bin/sh
+	exec $_mozappdir/firefox-esr "\$@"
+	EOF
+	rm "$pkgdir"/$_mozappdir/firefox-esr-bin
+	ln -sfv /usr/bin/$pkgname "$pkgdir"/$_mozappdir/firefox-esr-bin
+
+	# Add paxrelabel configuration to grant JIT access on systems with
+	# a PaX implementation.
+	mkdir -p "$pkgdir"/usr/share/paxrelabel.d
+	echo "PEmRs $_mozappdir/firefox-esr" > "$pkgdir"/usr/share/paxrelabel.d/"$pkgname"
+}
+
+intl() {
+	pkgdesc="$pkgname - International ICU data"
+	depends="icu-data-full"
+	install_if="$pkgname=$pkgver-r$pkgrel icu"
+	mkdir -p "$subpkgdir"
+}
+
+sha512sums="
+b6991b55e4a0bff7320ac5f3db1330ce63e274a9f77c6e7e623713ec05aca8d7433a9acdf3f6e12aa1b2878cd2d2b81e6fe78100a68a5384a2f327e8de5a02ce  firefox-153.8.0esr.source.tar.xz
+da57ac9be4864a8f1e8f1bfb27db339ced4b3aa6bd2b9a2b26f90f703d1be488e4ba0ab4dc2ad030e84c01e2bb0a306cb24c5ce08da714c37683f4f666e51c59  abseil-cpp.patch
+3898328688b97893b411c826fcaa2fbd793f57296148ffe561ffae46312af05aa88016f13157e641afd75d549b0cab9d0b5882fae389daade685cdc63f99aceb  bmo-2056029-webrtc-libcamera.patch
+19eea840aa9c1c21e7bd1f832ec078989fe6f08fca40baa271be7e74f1cffeb5ab8d3218a93e664b8d90a41506dede524e2a5174cd47580866109bc6711ea969  fix-fortify-system-wrappers.patch
+cd68b89e29e5f6379fbd5679db27b9a5ef70ea65e51c0d0a8137e1f1fd210e35a8cfb047798e9549bc7275606d7ec5c8d8af1335d29da4699db7acd8bc7ff556  fix-rust-target.patch
+9f2ad4fc5b7045a4f09b6e1a981a2cf3159bb08b1647226ba0d43eb6ea23fdabd9dd49230f7dfa6e0655db7779220afd6f76a27aab98a64910071691e140c891  glean-stub.patch
+f31d216df9a9ca06023783041d03450554682f6b64ab53bf8280b0b661571734fc8cf80b2b7a1db2afac3ffe66e45e77949c8577623f0dc7bc10a1a4f4f66aff  hunspell-ios.patch
+e75daab5573ec6e28d3940a9bb98304d572dfb26ce7c1709e99fdd75dfa58abce170c96de683f8dc2224ea2e118aa7d78affbd54f99c4e328a4641685d64bd7d  lfs64.patch
+96a9d78885c000cca583939c8c6709210cd5159a28bc106e28df2e991414dc1e13151be9518d724254aa8f08309b649d8e0a016f1450675180835e4840e52995  libyuv-win-sources.patch
+e1f62511e139a3e9df9feca747610961e95e20e68f18ce6f94d622cb9b408ce502c0d819e4e1d272ba6c1b038a70752590e5502426d603671302622d4db5a241  mobile.patch
+c8897b10019ed7741cb88a3874512420cbbc59905ee8cd420b110121b037c9f572ada9e2f31baf923a7c2a6e17462020f9527cec169747cef9136ad77e7d2e5e  musl-no-linux-prctl.patch
+cd57e426ebd94bbb90c6a92c230ebc68cb60a8386be29c88c6e442800171eded06831bb940b7050259f23fe21858e2f167ba8c45a6594633ca876cb0d2fa2b79  rust-lto-thin.patch
+86ef1e59edb3fd1874f84ed23e1059f8d2e21859b7f260f0573abba61c677bca0b7ba183be811ba3e7ddc4654599f91edf6c581bfc93c05c2caeb593592accfd  rust1.90-ppc.patch
+f4c792a9abb4df07de007a13defbbcf30b4397e6a74fc7aeaffae088f115a8b71790fe5c68758ccb5b8c3ff3ba5fa93dd8e8743bd45b43ade0ec4242c67f57b9  rustix-statx.patch
+1cd68e4eb15ba8771b030fd634ffc218885dc70f0cc6f6b0e15924a180df4149f24ab0cc885571954de242dcfc956b72a7cdf2fe2d1c5108f0bf18f59adbb247  sandbox-sched_setscheduler.patch
+32f0bbdc23c64f39bb3f7abd88ef55667ac062ad7cf7e7acc65948374b952e599c930b872e113e4a79cd446cdf41761488a0da1041a69471b12e9abe9fe4f9d5  sqlite-ppc.patch
+9040c2f0b733c61342284ae24e20be97db3a96b6c67afecb6ab854239191d3ab38306d8721115bd91b1e4ddd630e94aeb6bfb9ed2810471f668ca40a53b9ecc5  time64.patch
+d903849d35df467fafc15f3b7b8814eda230534fc423edfa781c7d9e2be936a85b91643e83ad1b56e1706e4c1a30a55b031d7c35cafb0ece42ef18f096ec870e  wasip1.patch
+a6f65377cd82ff1f6dbdb039851370cea90f7dbec675e887aee9ab4bc8e7aa5a058c82b1ce3bf459d8708c699608ea4fccb1da14e3e897a0ec50499fc63823fb  widevine.patch
+251ffda4056c3cac83f900ce6d23bc39f7f7b9640062f9b5413da2c3dc58c19777b73a9c3ab3570cc678b7b8006fcd120f4cd511f6f9f322789c930f56344222  loong0003-Define-HWCAP_LOONGARCH_LSX_and_LASX.patch
+f95b3a8338b34c98ae028278fcec3a1ae48d8de9fa9eed54544151ae994b57b8d0ff0e6363632257d3cbe9452bcd93ade5c139cf728d0a149a038a179a0b4016  loong0004-Fix-ycbcr-chromium_types-warning.patch
+0b3f1e4b9fdc868e4738b5c81fd6c6128ce8885b260affcb9a65ff9d164d7232626ce1291aaea70132b3e3124f5e13fef4d39326b8e7173e362a823722a85127  stab.h
+7b76b8d8084b66bebc15270191fb97666d8c37eb83709b4a327081a7001172bdb28b918e524d46c3d6a94a8744dfa2892f87313baf4f772fb5f0819f6c2b8be8  esr-metainfo.patch
+34869e2c490f40160ce1b89ee4a4d9bfbcd18dcddeeaee1fc2eda01b98807ed3c648250124b58b7a14b33458bcbe6b5505a8fe231959cdffb39bd26aabb6faa3  mozconfig
+d717ef8aee0342a6cbf89962986d4df695f395e8ac6e330f000e18d0258e80c8d475924d3020fb6bf7cc95f3de162e482009f8f0aadcdb90f8f39ac0356ad51d  org.mozilla.firefox-esr.desktop
+de0102e308c6a18c47bc70c2b2598ba6f93fa5023b7dcc440a9a5c8042ef82172358d809450c8a8ad3113539aaa36668925768df95501b924490771a8082f74a  distribution.ini
+382510375b1a2fa79be0ab79e3391a021ae2c022429ffbaa7e7a69166f99bb56d01e59a1b10688592a29238f21c9d6977672bd77f9fae439b66bdfe0c55ddb15  mozilla-location.keys
+5ac990fce470485b244831a9121c9349cbd23093a372547aadc3c16f071537ede6f001e0f4c7769b01923e9b94262e99667b6187052df4db167ef36441743f65  vendor-prefs.js
+"

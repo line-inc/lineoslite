@@ -1,0 +1,19 @@
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=suru-icon-theme
+pkgver=2026.10.0
+pkgrel=0
+pkgdesc="Icon Theme for Lomiri Operating Environment"
+arch="noarch"
+url="https://gitlab.com/ubports/development/core/suru-icon-theme"
+license="CC-BY-SA-3.0"
+source="https://gitlab.com/ubports/development/core/suru-icon-theme/-/archive/$pkgver/suru-icon-theme-$pkgver.tar.gz"
+options="!check" # No tests
+
+package() {
+	mkdir -p "$pkgdir"/usr/share/icons
+	cp -r suru "$pkgdir"/usr/share/icons/suru
+}
+
+sha512sums="
+3a47e12822d0033f3731b5bcade1ca39787118b00c403e67618f3f4881c025f2f62df11e214eb9b6272e16410019743d6de4d6f562d0588d380444beac518ab8  suru-icon-theme-2026.10.0.tar.gz
+"

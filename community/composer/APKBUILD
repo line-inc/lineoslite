@@ -1,0 +1,87 @@
+# Contributor: Nathan Johnson <nathan@nathanjohnson.info>
+# Contributor: Dave Hall <skwashd@gmail.com>
+# Maintainer: Paolo Barbolini <paolo.barbolini@m4ss.net>
+pkgname=composer
+pkgver=2.11.3
+pkgrel=0
+pkgdesc="Dependency manager for PHP"
+url="https://getcomposer.org/"
+arch="noarch"
+license="MIT"
+_php=php85
+depends="$_php
+	$_php-phar
+	$_php-curl
+	$_php-iconv
+	$_php-mbstring
+	$_php-openssl
+	$_php-zip
+	p7zip
+	"
+checkdepends="git"
+options="net"
+source="$pkgname-$pkgver.phar::https://getcomposer.org/download/$pkgver/composer.phar"
+subpackages="$pkgname-bash-completion"
+builddir="$srcdir"
+
+# secfixes:
+#   2.11.3-r0:
+#     - GHSA-374h-4mh9-7rpm
+#   2.11.2-r0:
+#     - GHSA-jhfp-4ppm-crmm
+#     - GHSA-w6hj-6587-3jh5
+#     - GHSA-x82q-x274-r6pq
+#     - GHSA-6prc-h956-hxjq
+#   2.11.0-r0:
+#     - GHSA-c968-33g3-wh7p
+#     - GHSA-fm2w-xgf2-f9fh
+#   2.10.3-r0:
+#     - CVE-2026-59944
+#     - CVE-2026-84361
+#   2.10.2-r0:
+#     - GHSA-499r-g7pc-vmp9
+#     - GHSA-gjfg-22fp-rrxx
+#     - GHSA-g6xq-892h-64w3
+#   2.9.8-r0:
+#     - CVE-2026-45793
+#   2.9.6-r0:
+#     - CVE-2026-40261
+#     - CVE-2026-40176
+#   2.9.3-r0:
+#     - CVE-2025-67746
+#   2.7.7-r0:
+#     - CVE-2024-35241
+#     - CVE-2024-35242
+#   2.7.0-r0:
+#     - CVE-2024-24821
+#   2.6.4-r0:
+#     - CVE-2023-43655
+#   2.3.5-r0:
+#     - CVE-2022-24828
+#   2.1.9-r0:
+#     - CVE-2021-41116
+#   2.0.13-r0:
+#     - CVE-2021-29472
+
+build() {
+	$_php "$srcdir"/$pkgname-$pkgver.phar completion bash > "$srcdir"/$pkgname.bash
+}
+
+check() {
+	cd "$srcdir"
+	$_php $pkgname-$pkgver.phar -Vn
+	$_php $pkgname-$pkgver.phar -n diagnose || true # fails as pub-keys are missing
+}
+
+package() {
+	install -m 0755 -D "$srcdir"/$pkgname-$pkgver.phar "$pkgdir"/usr/bin/$pkgname.phar
+	printf "#!/bin/sh\n\n/usr/bin/%s /usr/bin/composer.phar \"\$@\"\n" "$_php" \
+		> "$pkgdir"/usr/bin/$pkgname
+	chmod +x "$pkgdir"/usr/bin/$pkgname
+	install -Dm644 "$srcdir"/$pkgname.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/$pkgname
+}
+
+sha512sums="
+35974b694dc3fad716bd0ffaf00e2b567bcf9595ce9944d845cbd02f408d683ac3d07ff56278aa13858b2f14296eae568154257c8a986905bb182ba2837acdef  composer-2.11.3.phar
+"

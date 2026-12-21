@@ -1,0 +1,43 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=py3-libpass
+pkgver=1.9.5
+pkgrel=0
+pkgdesc="Maintained fork of py3-passlib, a password hashing library for Python"
+url="https://github.com/notypecheck/passlib"
+arch="noarch"
+license="BSD-2-Clause"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	py3-hatchling
+	"
+checkdepends="
+	py3-pytest
+	py3-bcrypt
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/notypecheck/passlib/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/passlib-$pkgver"
+options="!check" # test_totp.py fails
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+1b22003d9e5791f6040161cbfa24335cad91d0fe69525aa94ff3acb8042079d18eb182c0a1ac81b434e052a62be2259f28568eebbcefafa2bcf971d3fd130413  py3-libpass-1.9.5.tar.gz
+"

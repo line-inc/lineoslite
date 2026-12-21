@@ -1,0 +1,56 @@
+# Contributor: Luca Weiss <luca@lucaweiss.eu>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=libayatana-appindicator
+pkgver=0.6.1
+pkgrel=0
+pkgdesc="Ayatana Application Indicators Shared Library"
+url="https://github.com/AyatanaIndicators/libayatana-appindicator"
+arch="all"
+license="LGPL-3.0-only"
+makedepends="
+	cmake
+	glib-dev
+	gobject-introspection-dev
+	gtk+3.0-dev
+	libayatana-indicator-dev
+	libdbusmenu-gtk3-dev
+	samurai
+	vala
+	"
+checkdepends="dbus-test-runner xvfb-run"
+subpackages="$pkgname-dev"
+source="https://github.com/AyatanaIndicators/libayatana-appindicator/archive/$pkgver/libayatana-appindicator-$pkgver.tar.gz
+	9.patch"
+case $CARCH in
+	# Unable to get name owner
+	riscv64) options="!check" ;;
+esac
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DENABLE_TESTS=ON \
+		-DENABLE_BINDINGS_MONO=OFF \
+		$CMAKE_CROSSOPTS .
+	cmake --build build
+}
+
+check() {
+	cd build
+	xvfb-run ctest -j1
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+e92afc71b767672d271e5b457e902d30122840c4ea30fcbc61a5107be6bcd9c4e5aff2c179dda97dc804414b8850d0fb1733af7c40298b1f1efcfabcdb2b4786  libayatana-appindicator-0.6.1.tar.gz
+5e15b0bb7da306ddc44bfce1f83cec67ec8be9aa257dc5be2b25b90b6589d1ff7b8368111b80db73f6c3afd25c739e80df2aeb390daab13310b17a64caade423  9.patch
+"

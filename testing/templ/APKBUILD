@@ -1,0 +1,44 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=templ
+pkgver=0.3.1020
+pkgrel=1
+pkgdesc="Language for writing HTML user interface in Go"
+url="https://templ.guide/"
+arch="all"
+license="MIT"
+makedepends="go"
+source="$pkgname-$pkgver.tar.gz::https://github.com/a-h/templ/archive/refs/tags/v$pkgver.tar.gz"
+options="net" # download Go modules
+
+# /cmd/templ/generatecmd/testwatch: panics on 32-bit platforms (unaligned 64-bit atomic operation).
+# The other are blocked by prettier.
+case "$CARCH" in
+	x86_64|aarch64|loongarch64|ppc64le) checkdepends="gopls prettier" ;;
+	*) options="$options !check";;
+esac
+
+build() {
+	echo "$pkgver" > .version
+	go build -v ./cmd/templ
+}
+
+check() {
+	./templ generate -include-version=false
+
+	# TestCompletion test fails with our custom GOMODCACHE value.
+	unset GOMODCACHE
+
+	# Removing -trimpath is needed for tests inside cmd/templ/generatecmd/testwatch and cmd/templ/lspcmd.
+	# The tests create template files relative to the current directory and try to watch those files.
+	# cmd/templ/lspcmd tests are flaky.
+	# shellcheck disable=SC2046
+	GOFLAGS="${GOFLAGS/-trimpath/}" go test $(go list ./... | grep -v -e '/cmd/templ/lspcmd$')
+}
+
+package() {
+	install -Dm755 $pkgname -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+c93f96c409f286a7950f5ae61993b3cbe38b8fdc8503dac6789a4cf8bd5618c1ef8cb890d616203162e312b8e9af0776f884299c6571ba6cb8389f464bfb57f6  templ-0.3.1020.tar.gz
+"

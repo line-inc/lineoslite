@@ -1,0 +1,45 @@
+# Contributor: Bjoern Schilberg <bjoern@intevation.de>
+# Contributor: Holger Jaekel <holger.jaekel@gmx.de>
+maintainer="Holger Jaekel <holger.jaekel@gmx.de>"
+pkgname=postgis
+pkgver=3.7.0
+pkgrel=2
+pkgdesc="spatial database extender for PostgreSQL object-relational database"
+url="https://postgis.net/"
+arch="all"
+license="GPL-2.0-or-later"
+depends="perl"
+makedepends="
+	gdal-dev
+	geos-dev
+	gmp-dev
+	json-c-dev
+	libxml2-dev
+	pcre2-dev
+	perl-dev
+	postgresql-dev
+	proj-dev
+	protobuf-c-dev
+	sfcgal-dev
+	"
+subpackages="$pkgname-doc"
+source="https://download.osgeo.org/postgis/source/postgis-$pkgver.tar.gz"
+options="!check" # tests depends on a running PostgreSQL server
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr
+	make
+}
+
+package() {
+	depends="$depends postgresql$(pg_config --major-version)"
+
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+6cd9522ed56acf6da89ccb3db0cbcc4d532cd33c37e842c79549620c68689b84bd1e1edf6a601bc400f2c7e3400defdd31948e5823f001f9fdd4dccda4c0b598  postgis-3.7.0.tar.gz
+"

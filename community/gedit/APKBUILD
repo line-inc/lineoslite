@@ -1,0 +1,67 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+# Maintainer: mio <miyopan@e.email>
+maintainer="mio <miyopan@e.email>"
+pkgname=gedit
+pkgver=51.1
+pkgrel=0
+pkgdesc="Easy-to-use and general-purpose text editor"
+url="https://gedit-text-editor.org"
+arch="all"
+license="GPL-2.0-only"
+depends="
+	adwaita-icon-theme
+	gsettings-desktop-schemas
+	"
+depends_dev="gedit=$pkgver-r$pkgrel"
+makedepends="
+	appstream-dev
+	glib-dev
+	gobject-introspection-dev
+	gspell-dev
+	gtk+3.0-dev
+	gtk-doc
+	gtk-update-icon-cache
+	itstool
+	libgedit-gtksourceview-dev
+	libgedit-tepl-dev
+	libpeas-dev
+	libx11-dev
+	libxml2-dev
+	meson
+	"
+checkdepends="
+	appstream-glib
+	desktop-file-utils
+	"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-lang
+	$pkgname-plugins
+	"
+
+source="https://gitlab.gnome.org/World/gedit/gedit/-/archive/$pkgver/gedit-$pkgver.tar.gz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+plugins() {
+	pkgdesc="Plugins for the gedit text editor"
+	depends="$pkgname=$pkgver-r$pkgrel"
+
+	amove /usr/lib/$pkgname/plugins
+}
+
+sha512sums="
+7fc7f5bcbad5bc2378535c9a540ed05a447d7fb209451b58e3d688f29acb863873ab08c53856cf83f3c41fa8fa6c75501303169a61fccad238d93067661c4165  gedit-51.1.tar.gz
+"

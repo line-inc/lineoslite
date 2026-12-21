@@ -1,0 +1,51 @@
+# Contributor: Dmitry Zakharchenko <dmitz@disroot.org>
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Contributor: Stefan Wagner <stw@bit-strickerei.de>
+# Maintainer: Stefan Wagner <stw@bit-strickerei.de>
+pkgname=dunst
+pkgver=1.13.2
+pkgrel=0
+pkgdesc="Customizable and lightweight notification-daemon"
+url="https://dunst-project.org/"
+license="BSD-3-Clause"
+arch="all"
+depends="dunstify"
+makedepends="libxscrnsaver-dev libxinerama-dev libxrandr-dev
+	libnotify-dev dbus-dev wayland-dev perl pango-dev wayland-protocols"
+checkdepends="dbus librsvg bash ttf-dejavu"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	$pkgname-openrc
+	$pkgname-systemd
+	dunstify
+	"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/dunst-project/dunst/archive/v$pkgver.tar.gz
+	dunst.initd
+	"
+
+build() {
+	make SYSTEMD=1 all dunstify
+}
+
+check() {
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" SYSCONFDIR=/etc PREFIX=/usr SYSTEMD=1 install
+	install -Dm755 "$srcdir"/dunst.initd "$pkgdir"/etc/user/init.d/dunst
+}
+
+dunstify() {
+	pkgdesc="notify-send compatible command with additional features"
+	amove usr/bin/dunstify
+}
+
+sha512sums="
+53d44068d10b188b2aadef8a7bc10b28863e821fbaf26073db6bcfc2e62a691fc7ae2dd812a8c5037ce2c72fe4cb117af9eba20541e5550ffafb31156fbd4559  dunst-1.13.2.tar.gz
+d588881dfac015b8235e00ae51df2696efe2e8992264bafca3fd43a57a14f15b71b41f70be77c4192fa3e9fdafd630893a330fd1863b1b6425f4d7c2c34d3473  dunst.initd
+"

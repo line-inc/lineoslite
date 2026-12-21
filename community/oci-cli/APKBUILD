@@ -1,0 +1,51 @@
+# Contributor: Adam Bruce <adam@adambruce.net>
+# Maintainer: Duncan Bellamy <dunk@denkimushi.com>
+pkgname=oci-cli
+pkgver=3.90.0
+pkgrel=0
+pkgdesc="Oracle Cloud Infrastructure CLI"
+url="https://docs.oracle.com/en-us/iaas/Content/API/Concepts/cliconcepts.htm"
+arch="noarch"
+license="UPL-1.0 OR Apache-2.0"
+depends="
+	python3
+	py3-arrow
+	py3-certifi
+	py3-click
+	py3-cryptography
+	py3-dateutil
+	py3-jmespath
+	py3-oci
+	py3-openssl
+	py3-prompt_toolkit
+	py3-setuptools
+	py3-six
+	py3-terminaltables
+	py3-tz
+	py3-yaml
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/oracle/oci-cli/archive/refs/tags/v$pkgver.tar.gz"
+options="!check" # Cannot test as OCI resource identifiers are required as environment variables
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+
+	find "$pkgdir"/usr/lib/python* -type d -name "tests" -exec rm -r {} \+
+}
+
+sha512sums="
+90e8441686534fd8bfa310a53a95619d0d976b2ef00a85afaece26ef98b04ab204e37287640d212dfffa9b8ad6320923519560c9fb88f5ecf665146d1f369a39  oci-cli-3.90.0.tar.gz
+"

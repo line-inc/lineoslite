@@ -1,0 +1,25 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=biblatex
+pkgver=3.22
+pkgrel=0
+pkgdesc="Sophisticated Bibliographies in LaTeX"
+url="https://www.ctan.org/pkg/biblatex"
+# s390x blocked by texlive-luatex
+arch="noarch !s390x"
+license="LPPL-1.3c"
+depends="texlive-luatex"
+makedepends="bash perl"
+source="$pkgname-$pkgver.tar.gz::https://github.com/plk/biblatex/archive/v$pkgver.tar.gz"
+replaces="texmf-dist-bibtexextra texmf-dist-bibtexextra-doc"
+# no tests
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"/usr/share/texmf-dist
+	obuild/build.sh install $pkgver "$pkgdir"/usr/share/texmf-dist/
+}
+
+sha512sums="
+beb490cb1daed1749b3a16d56f25b68dab3bd8fdd010af9e9bdd6095972766b39940f7394f28ef188a30a0b00194213a4d2667c765038eafdaddb064a3b9ef20  biblatex-3.22.tar.gz
+"

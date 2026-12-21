@@ -1,0 +1,41 @@
+# Contributor: Philipp Glaum <p@pglaum.de>
+# Maintainer: Philipp Glaum <p@pglaum.de>
+pkgname=mnamer
+_pkgname=mnamer
+pkgver=2.7.2
+pkgrel=0
+pkgdesc="Media file organiser"
+options="!check" # No testsuite
+url="https://pypi.org/project/mnamer/"
+arch="noarch"
+license="MIT"
+depends="
+	py3-appdirs
+	py3-guessit
+	py3-requests
+	py3-requests-cache
+	py3-teletype
+	"
+makedepends="
+	py3-gpep517
+	py3-installer
+	py3-setuptools
+	py3-wheel
+	"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/${_pkgname:0:1}/$_pkgname/$_pkgname-$pkgver.tar.gz"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+cd062dff23f22173c6fd7de2aeb16b7053cb0ada75e232cf132b0f89929c1c65824cd397786896574dbf9c8eead5e215f144e06a808fd08fbf3f455d2ebaf508  mnamer-2.7.2.tar.gz
+"

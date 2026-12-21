@@ -1,0 +1,42 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-rouge
+_gemname=rouge
+pkgver=4.7.0
+pkgrel=0
+pkgdesc="A pure Ruby code highlighter that is compatible with Pygments"
+url="https://github.com/rouge-ruby/rouge"
+arch="noarch"
+license="MIT AND BSD-2-Clause"
+depends="ruby"
+checkdepends="ruby-minitest ruby-rake"
+source="https://github.com/rouge-ruby/rouge/archive/v$pkgver/ruby-rouge-$pkgver.tar.gz"
+builddir="$srcdir/$_gemname-$pkgver"
+options="!check"  # FIXME: run tests
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+	local geminstdir="$gemdir/gems/$_gemname-$pkgver"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Remove unnecessary files and rubbish...
+	cd "$gemdir"
+	rm -r cache build_info doc extensions
+	rmdir plugins || true
+
+	rm "$geminstdir"/Gemfile
+}
+
+sha512sums="
+22d6ee0843c3b07b419d1b2f0c2ce3f83320f0849a8c520dfd78152d3bd8721d5055ad0f39e92db673dbd494d22ac5bc74a472ff510f0fdefce7e62de5c9aa8a  ruby-rouge-4.7.0.tar.gz
+"

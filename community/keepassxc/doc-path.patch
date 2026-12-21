@@ -1,0 +1,31 @@
+We install the HTML docs into /usr/share/doc/keepassxc, not into the
+application data directory.
+
+diff --git a/src/gui/MainWindow.cpp b/src/gui/MainWindow.cpp
+index 8c93c7c..78e98bf 100644
+--- a/src/gui/MainWindow.cpp
++++ b/src/gui/MainWindow.cpp
+@@ -1142,12 +1142,12 @@ void MainWindow::openBugReportUrl()
+ 
+ void MainWindow::openGettingStartedGuide()
+ {
+-    customOpenUrl(QString("file:///%1").arg(resources()->dataPath("docs/KeePassXC_GettingStarted.html")));
++    customOpenUrl("file:///usr/share/doc/keepassxc/KeePassXC_GettingStarted.html");
+ }
+ 
+ void MainWindow::openUserGuide()
+ {
+-    customOpenUrl(QString("file:///%1").arg(resources()->dataPath("docs/KeePassXC_UserGuide.html")));
++    customOpenUrl("file:///usr/share/doc/keepassxc/KeePassXC_UserGuide.html");
+ }
+ 
+ void MainWindow::openOnlineHelp()
+@@ -1157,7 +1157,7 @@ void MainWindow::openOnlineHelp()
+ 
+ void MainWindow::openKeyboardShortcuts()
+ {
+-    customOpenUrl(QString("file:///%1").arg(resources()->dataPath("docs/KeePassXC_KeyboardShortcuts.html")));
++    customOpenUrl("file:///usr/share/doc/keepassxc/KeePassXC_KeyboardShortcuts.html");
+ }
+ 
+ void MainWindow::switchToDatabases()

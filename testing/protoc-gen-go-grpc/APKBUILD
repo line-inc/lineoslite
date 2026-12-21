@@ -1,0 +1,29 @@
+maintainer="Leon White <badfunkstripe@gmail.com>"
+pkgname=protoc-gen-go-grpc
+pkgver=1.83.2
+pkgrel=1
+pkgdesc="protoc plugin to generate Go language bindings of services in protobuf definition files for gRPC"
+url="https://github.com/grpc/grpc-go"
+arch="all"
+license="Apache-2.0"
+depends="protoc"
+makedepends="go"
+source="$pkgname-$pkgver.tar.gz::https://github.com/grpc/grpc-go/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/grpc-go-$pkgver/cmd/protoc-gen-go-grpc"
+options="net" # download Go modules
+
+build() {
+	go build -v .
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 protoc-gen-go-grpc -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+325d440d7840340a6bddb5f03840cb6d925a0a4ccb5895900acf5aa9e94cf4a9b500e87adbb6a6208be126beeb03fad9309a8ba31e5c1e198512be60d77a90f0  protoc-gen-go-grpc-1.83.2.tar.gz
+"

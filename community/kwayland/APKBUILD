@@ -1,0 +1,57 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-plasma
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kwayland
+pkgver=6.8.4
+pkgrel=0
+pkgdesc="Qt-style Client and Server library wrapper for the Wayland libraries"
+arch="all"
+url="https://www.kde.org"
+license="LGPL-2.1-only OR LGPL-3.0-only"
+depends_dev="
+	qt6-qtwayland-dev
+	wayland-dev
+	"
+makedepends="$depends_dev
+	doxygen
+	extra-cmake-modules
+	graphviz
+	plasma-wayland-protocols
+	qt6-qtbase-dev
+	qt6-qttools-dev
+	qt6-qtwayland-private-dev
+	samurai
+	wayland-protocols
+	"
+
+case "$pkgver" in
+	*.*.9*) _rel=unstable;;
+	*) _rel=stable;;
+esac
+
+subpackages="$pkgname-dev $pkgname-doc $pkgname-dbg"
+_repo_url="https://invent.kde.org/plasma/kwayland.git"
+source="https://download.kde.org/$_rel/plasma/$pkgver/kwayland-$pkgver.tar.xz"
+options="!check" # Fails to run
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_TESTING=ON \
+		-DBUILD_QCH=ON
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+d76a02c17f2a2075143a03d6f543cb9a69b56153b3fb57ba039a8c669202504dbe0a92b978e01f7aaa1f4aef1fb12ecd04016394d71215af30470a0ecd5c6b3c  kwayland-6.8.4.tar.xz
+"

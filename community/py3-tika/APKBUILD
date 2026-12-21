@@ -1,0 +1,70 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-tika
+_pyname="tika"
+pkgver=3.4.0
+pkgrel=0
+# x86 | armv7 | armhf: blocked by openjdk
+# riscv64: Unable to start Tika server
+# loongarch64: Unable to start Tika server
+arch="noarch !riscv64 !x86 !armv7 !armhf !loongarch64"
+pkgdesc="Apache Tika Python library"
+url="https://pypi.python.org/project/tika"
+license="Apache-2.0"
+depends="
+	py3-requests
+"
+makedepends="
+	py3-setuptools
+	py3-gpep517
+	py3-wheel
+"
+checkdepends="
+	py3-pytest
+	py3-pytest-benchmark
+	py3-pytest-cov
+	py3-coveralls
+	py3-yaml
+	py3-beautifulsoup4
+	openjdk21-jre-headless
+"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/chrismattmann/tika-python/archive/refs/tags/$pkgver.tar.gz
+	"
+builddir="$srcdir"/tika-python-$pkgver
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+
+	# tests/test_from_file_service.py::*: requests.exceptions.ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+	case $CARCH in
+		s390x)
+			.testenv/bin/python3 -m pytest -v \
+				--deselect=tests/test_from_file_service.py::test_default_service \
+				--deselect=tests/test_from_file_service.py::test_default_service_explicit \
+				--deselect=tests/test_from_file_service.py::test_text_service \
+				--deselect=tests/test_from_file_service.py::test_meta_service \
+				--deselect=tests/test_from_file_service.py::test_invalid_service
+		;;
+		*)
+			.testenv/bin/python3 -m pytest -v
+		;;
+	esac
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+01fd45aefe649b55b9efa88e5f20a59da61e596ba0614c2a24b4ad4213db2731b5b994d3c78b77534b61cb364aa61b38327b458d03d711cac278c3529352fcda  py3-tika-3.4.0.tar.gz
+"

@@ -1,0 +1,25 @@
+# Maintainer: Saijin-Naib <Saijin-Naib_package-maintenance@outlook.com>
+pkgname=mint-x-icons
+pkgver=1.8.1
+pkgrel=0
+pkgdesc="Mint-X icon theme"
+options="!check" # It is an icon theme
+url="https://github.com/linuxmint/mint-x-icons"
+arch="noarch"
+license="GPL-3.0-or-later"
+source="$pkgname-$pkgver-2.tar.gz::https://github.com/linuxmint/mint-x-icons/archive/$pkgver.tar.gz"
+subpackages="$pkgname-doc"
+
+package() {
+	mkdir -p "$pkgdir"
+	mv -v "$builddir"/usr "$pkgdir"/
+
+	install -Dm644 "$builddir"/debian/changelog \
+		       "$pkgdir"/usr/share/doc/"$pkgname"/changelog
+	install -Dm644 "$builddir"/debian/copyright \
+		       "$pkgdir"/usr/share/doc/"$pkgname"/copyright
+}
+
+sha512sums="
+e5ae86dde81f6646e0dc89d05191027b4a2c99373b4c0436eced51f235c96bae74d1a5f343c9ae750875ab29892d7c3b7e43243fef371fe3b4b6e5a0d5788e2a  mint-x-icons-1.8.1-2.tar.gz
+"

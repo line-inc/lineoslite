@@ -1,0 +1,70 @@
+# Contributor: Chloe Kudryavtsev <code@toast.bunkerlabs.net>
+# Maintainer: omni <omni+alpine@hack.org>
+pkgname=bat
+pkgver=0.27.0
+pkgrel=0
+pkgdesc="cat(1) clone with wings"
+url="https://github.com/sharkdp/bat"
+arch="all"
+license="Apache-2.0"
+depends="less" # Required for RAW-CONTROL-CHARS
+makedepends="
+	cargo
+	cargo-auditable
+	libgit2-dev
+	oniguruma-dev
+	"
+checkdepends="bash"
+options="net"
+subpackages="$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/sharkdp/bat/archive/v$pkgver/bat-$pkgver.tar.gz
+	rustix-1.1.6.patch
+	"
+
+# secfixes:
+#   0.21.0-r0:
+#     - CVE-2022-24713
+
+export CARGO_PROFILE_RELEASE_OPT_LEVEL="z"
+
+export RUSTONIG_DYNAMIC_LIBONIG=1  # use system libonig
+export LIBGIT2_NO_VENDOR=1  # use system libgit2
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/bat "$pkgdir"/usr/bin/bat
+
+	find "$srcdir" -name bat.1 -exec install -Dm644 {} \
+		"$pkgdir"/usr/share/man/man1/bat.1 \;
+
+	find "$srcdir" -name bat.bash -exec install -Dm644 {} \
+		"$pkgdir"/usr/share/bash-completion/completions/bat \;
+
+	find "$srcdir" -name bat.fish -exec install -Dm644 {} \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/bat.fish \;
+
+	find "$srcdir" -name bat.zsh -exec install -Dm644 {} \
+		"$pkgdir"/usr/share/zsh/site-functions/_bat \;
+}
+
+sha512sums="
+1c90374b4a889771faf7889d3eef23ae28b76ca89981d62748bc31ca70aa8ae719b800a86f5b489ca2c7dc6d41f6e9ed06e73f0c7c6d79ba922aa25fc20fb6df  bat-0.27.0.tar.gz
+5a0a888187975d91265bb599ba56ca0c017ea52b0cbf2a6928461052bfe1bfd7f060454731ab1907837a95961025e3f06941030326b6046a999510e70e40b20b  rustix-1.1.6.patch
+"

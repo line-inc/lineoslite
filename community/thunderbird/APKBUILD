@@ -1,0 +1,317 @@
+# Contributor: Joseph Benden <joe@benden.us>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=thunderbird
+pkgver=161.0
+pkgrel=0
+pkgdesc="Thunderbird email client"
+url="https://www.thunderbird.net/"
+# armhf: blocked by openmp and broken rust neon code
+# s390x: --with-wasi-sysroot is not available in this configuration
+# x86: keeps getting signal: 11, SIGSEGV: invalid memory reference on builder
+# riscv64: Identified 2 networking function(s) being imported in the rust static library
+# armv7: consistently OOMs on the Rust style library
+arch="all !armhf !s390x !x86 !riscv64 !armv7"
+license="GPL-3.0-or-later AND LGPL-2.1-or-later AND MPL-2.0"
+depends="libotr librnp"
+_llvmver=23
+makedepends="
+	alsa-lib-dev
+	automake
+	bsd-compat-headers
+	bzip2-dev
+	cargo
+	cbindgen
+	clang$_llvmver
+	clang$_llvmver-libclang
+	compiler-rt
+	dbus
+	dbus-dev
+	gettext
+	gettext-envsubst
+	gtk+3.0-dev
+	hunspell-dev
+	icu-dev
+	json-c-dev
+	libevent-dev
+	libffi-dev
+	libjpeg-turbo-dev
+	libnotify-dev
+	libogg-dev
+	libtheora-dev
+	libtool
+	libvorbis-dev
+	libvpx-dev
+	libwebp-dev
+	libxcomposite-dev
+	libxt-dev
+	lld$_llvmver
+	llvm
+	llvm$_llvmver-dev
+	m4
+	mesa-dev
+	mesa-dri-gallium
+	mimalloc2-insecure
+	nasm
+	nodejs
+	nspr-dev
+	nss-dev
+	openmp-dev
+	patchelf
+	pciutils
+	pipewire-dev
+	pulseaudio-dev
+	py3-mozshellutil
+	python3
+	scudo-malloc
+	rnp-dev
+	sed
+	wasi-compiler-rt~$_llvmver
+	wasi-sdk
+	wireless-tools-dev
+	xvfb-run
+	zip
+	"
+source="https://ftp.mozilla.org/pub/thunderbird/releases/$pkgver/source/thunderbird-$pkgver.source.tar.xz
+	abseil-cpp.patch
+	fix-fortify-system-wrappers.patch
+	fix-rust-target.patch
+	glean-stub.patch
+	hunspell-ios.patch
+	lfs64.patch
+	musl-no-linux-prctl.patch
+	rust-lto-thin.patch
+	rustix-statx.patch
+	sandbox-sched_setscheduler.patch
+	sqlite-ppc.patch
+	time64.patch
+	wasip1.patch
+	wasm2c-ppc-simd.patch
+
+	loong0003-Define-HWCAP_LOONGARCH_LSX_and_LASX.patch
+	loong0004-Fix-ycbcr-chromium_types-warning.patch
+	loong0005-disable-lul.patch
+
+	stab.h
+
+	fix-libresolv-path.patch
+	glean-stub-tb.patch
+	metainfo.patch
+	rustix-statx-tb.patch
+	time64-tb.patch
+
+	mozconfig
+	thunderbird.desktop
+	distribution.ini
+	mozilla-location.keys
+	vendor-prefs.js
+	"
+options="!check" # huge browser thing, skipped like firefox
+
+_mozappdir=/usr/lib/thunderbird
+_branding=comm/mail/branding/thunderbird
+
+# help our shared-object scanner to find the libs
+ldpath="$_mozappdir"
+sonameprefix="$pkgname:"
+
+# we need this because cargo verifies checksums of all files in vendor
+# crates when it builds and gives us no way to override or update the
+# file sanely... so just clear out the file list
+
+_clear_vendor_checksums() {
+	sed -i 's/\("files":{\)[^}]*/\1/' third_party/rust/$1/.cargo-checksum.json
+
+	if [ -f comm/third_party/rust/$1/.cargo-checksum.json ]; then
+		sed -i 's/\("files":{\)[^}]*/\1/' comm/third_party/rust/$1/.cargo-checksum.json
+	fi
+}
+
+prepare() {
+	default_prepare
+	cp "$srcdir"/stab.h toolkit/crashreporter/google-breakpad/src/
+
+	export CFLAGS="${CFLAGS/-fstack-clash-protection/} -g0 -O2"
+	export CXXFLAGS="${CXXFLAGS/-fstack-clash-protection/} -g0 -O2 -Wno-deprecated-builtins -Wno-deprecated-declarations"
+
+	_clear_vendor_checksums alsa
+	_clear_vendor_checksums cc
+	_clear_vendor_checksums libc
+	_clear_vendor_checksums rustix
+	_clear_vendor_checksums wgpu-hal
+	_clear_vendor_checksums zeitstempel
+
+	# packaging error? missing .gitmodules file in tarball
+	for crate in cubeb-sys glslopt minimal-lexical sfv wasi yaml-rust2; do
+		_clear_vendor_checksums "$crate"
+	done
+
+	base64 -d "$srcdir"/mozilla-location.keys > "$builddir"/mozilla-api-key
+
+	# XXX: fix transparency in icon
+	sed -i '/^<rect/d' $_branding/TB-symbolic.svg
+}
+
+build() {
+	export MOZ_BUILD_DATE="$(date ${SOURCE_DATE_EPOCH:+ -d@${SOURCE_DATE_EPOCH}} "+%Y%m%d%H%M%S")"
+
+	# for lto
+	ulimit -n 4096
+
+	# can't be set here and fail
+	unset RUSTFLAGS
+
+	local thinlto_jobs=${JOBS:-1}
+
+	case "$CARCH" in
+	# on this platform, lld seems to not utilise >1 threads for thinlto for some reason.
+	# at the same time, having more than 8 also crashes lld for firefox buildsystems (why?).
+	aarch64)
+		if [ $thinlto_jobs -gt 8 ]; then
+			thinlto_jobs=8
+		fi
+		;;
+	esac
+
+	case "$CARCH" in
+	# mimalloc clashes with scudo in a weird way here
+	x86) ;;
+	# default allocator returns oom ( and, in turn, std::bad_alloc in clang )
+	# at even ~70% of host memory usage
+	*)
+		export LD_PRELOAD=/usr/lib/libmimalloc-insecure.so.2
+		;;
+	esac
+
+	export LDFLAGS="$LDFLAGS -Wl,--thinlto-jobs=$thinlto_jobs"
+
+	export SHELL=/bin/sh
+	export BUILD_OFFICIAL=1
+	export MOZILLA_OFFICIAL=1
+	export USE_SHORT_LIBNAME=1
+	export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=system
+	export MOZBUILD_STATE_PATH="$srcdir"/mozbuild
+	# disable desktop notifications
+	export MOZ_NOSPAM=1
+	# Find our triplet JSON
+	export RUST_TARGET="$CTARGET"
+
+	# has to be the same version or older than lld
+	export CC="clang-$_llvmver"
+	export CXX="clang++-$_llvmver"
+
+	# set rpath so linker finds the libs
+	export LDFLAGS="$LDFLAGS -Wl,-rpath,$_mozappdir"
+
+	# let thunderbird do this itself.
+	unset CARGO_PROFILE_RELEASE_OPT_LEVEL
+	unset CARGO_PROFILE_RELEASE_LTO
+
+	export CBUILD CHOST builddir
+	envsubst < "$srcdir"/mozconfig > base-mozconfig
+
+
+	case "$CARCH" in
+	aarch64|armv7|loongarch64|ppc64le|riscv64|x86|x86_64)
+		# others: no pgo here as it uses too much memory/broken on riscv
+		msg "building regular thunderbird"
+		cat > regular-mozconfig base-mozconfig - <<-EOF
+		ac_add_options --disable-profiling
+		EOF
+		export MOZCONFIG=regular-mozconfig
+		./mach build
+		;;
+	*)
+		msg "implement build for $CARCH"
+		exit 1
+	esac
+}
+
+package() {
+	DESTDIR="$pkgdir" ./mach install
+
+	case "$CARCH" in
+	x86|arm*) ;;
+	*) patchelf --add-needed libscudo.so "$pkgdir"/$_mozappdir/thunderbird ;;
+	esac
+
+	local _png
+	for _png in "$_branding"/default*.png; do
+		local i=${_png%.png}
+		i=${i##*/default}
+		install -d "$pkgdir"/usr/share/icons/hicolor/"$i"x"$i"/apps/
+		ln -s "$_mozappdir"/chrome/icons/default/default"$i".png \
+			"$pkgdir"/usr/share/icons/hicolor/"$i"x"$i"/apps/$pkgname.png
+	done
+
+	install -Dm644 "$_branding"/content/about-logo.png \
+		"$pkgdir"/usr/share/icons/hicolor/192x192/apps/$pkgname.png
+	install -Dm644 "$_branding"/content/about-logo@2x.png \
+		"$pkgdir"/usr/share/icons/hicolor/384x384/apps/$pkgname.png
+	install -Dm644 "$_branding"/content/about-logo.svg \
+		"$pkgdir"/usr/share/icons/hicolor/scalable/apps/$pkgname.svg
+	install -Dm644 "$_branding"/TB-symbolic.svg \
+		"$pkgdir"/usr/share/icons/hicolor/symbolic/apps/$pkgname.svg
+
+	install -Dm644 "$srcdir"/$pkgname.desktop \
+		-t "$pkgdir"/usr/share/applications/
+
+	install -Dm644 "$srcdir"/distribution.ini \
+		"$pkgdir"/$_mozappdir/distribution/distribution.ini
+
+	# install our vendor prefs
+	install -Dm644 "$srcdir"/vendor-prefs.js \
+		-t "$pkgdir"/$_mozappdir/defaults/pref
+
+	install -Dm644 "$_branding"/net.thunderbird.Thunderbird.appdata.xml \
+		-t "$pkgdir"/usr/share/metainfo/
+
+	# Use system-provided dictionaries
+	ln -Tsfv /usr/share/hunspell "$pkgdir"/usr/lib/$pkgname/dictionaries
+	ln -Tsfv /usr/share/hyphen "$pkgdir"/usr/lib/$pkgname/hyphenation
+
+	# Replace duplicate binary with wrapper
+	# https://bugzilla.mozilla.org/show_bug.cgi?id=658850
+	install -Dm755 /dev/stdin "$pkgdir"/usr/bin/$pkgname <<- EOF
+	#!/bin/sh
+	exec $_mozappdir/thunderbird "\$@"
+	EOF
+	rm "$pkgdir"/$_mozappdir/thunderbird-bin
+	ln -sfv /usr/bin/$pkgname "$pkgdir"/$_mozappdir/thunderbird-bin
+
+	# Add paxrelabel configuration to grant JIT access on systems with
+	# a PaX implementation.
+	mkdir -p "$pkgdir"/usr/share/paxrelabel.d
+	echo "PEmRs $_mozappdir/thunderbird" > "$pkgdir"/usr/share/paxrelabel.d/"$pkgname"
+}
+
+sha512sums="
+8570e4a92c79a7f9fe4d90cba9d8eb6be50c6089520330ed56686f0b31de2067361e2f834960ce222ee96076c7a897323d18235029003bdf27d7c5b3b4543a43  thunderbird-161.0.source.tar.xz
+5b77a2db50ec4fafd21e0676d9ad7d4f80a9b566168adf9961cb89dccc9ecd619ecfc7caefffaec8f91d8a8555029d434ec6bb0326d88d350f2e406daa256e29  abseil-cpp.patch
+da5e134211c0b06f9bcdb36bd01a90e96affff9d329656de98e0f5e2c5f43f22b27f0e6a6787a2c7f2d657c635d4601aed72e51b36094ae100024322a3b6b679  fix-fortify-system-wrappers.patch
+fe60d1a05fb1d377011da117f3fa79a1b0d5e7943de46e35acf0b693060df3ea53569e6845d78aba85d567b052ec430e9047be4f7d64f3e311710c3ed65a1a7f  fix-rust-target.patch
+48ad7be13faa356f1706772dc19f8324fd0b2de4173c831a6c4654302b39f113c25006deaba449a50c22cd2702197c93504463f7d43232791d791bd71d4ae812  glean-stub.patch
+98baa481dbbf4dce284fa0eae33085fdc8fc988fabea4f5a8164bc7e05b068fa8fc0bede05a49d5cc3801dada2057e3eca7307763520ef15dbf0ca5f6587e9d1  hunspell-ios.patch
+63c774ebb50497c527503f3f4b7b0e94ef0492ff8a4a726694bc92f3c239348c1d5d6db60a2272d3c361799933a08f11fbb76b5022356015edb22890dfc2d7ce  lfs64.patch
+55e6f36ce0d646ad90a05848680fb0c02a1d1d5f4b9182396305a81b4c2a6935e755ca392319295a498c0d30b0a3e06a04f27eec0a4085be83f1c1adc4bf73dd  musl-no-linux-prctl.patch
+8eba68e5317ad22eb2dba76495696ea62252f929d3a2dc4606b2b22a5988ca8807c2dd96f7574691d3539dbf4267efd8560263379f3dd1a67e20006e4ec7b82c  rust-lto-thin.patch
+dbd1f33c0f4538bbcd8450192e7c6a4759417508844689f437bd54d38bfa8d5128cb0f158971a6b40c1beff24fd46cd90d1dcb921b1631f307ab32fa5a5df4f9  rustix-statx.patch
+2582098829378f0537cfea5252a2ed6c32a75bf711291a820781caecf8fc876cbe1d2d69973949d2d2029e48d1b3ae8a6c48fa81dd31576c351431954215986e  sandbox-sched_setscheduler.patch
+25720c77b4e430839f10a557b87939508bc43b47aef8c4d6bbe8b130772c2450818bbfab1bc18c3f236d5975aa37f62d6838fb24c3392e8c1dc6914187bf56b0  sqlite-ppc.patch
+b9a7350885e2a331144d65793095f9b8678244ee6cd5df9ca6b01eebc7b7e569a34d149eb68198720869f3763a011bbd667f1647af1375f3820ca4f5e7e7ec78  time64.patch
+61ca68e548ad0ad128d112ad56b793fe2a483b8a67fa9b73b73f5fc83942a7c7b75d720df4703d83382e20d8c0f2c9b1057ccaa07fa39c14e37dad204db09aad  wasip1.patch
+0ca48da261db2ba050b828aff2a44019149ba5c1f91e1a9e2327bb266c152f3a142a60fbb83ceabaa8900345d494462badd7722e04fa3289fc2c946ac67d08e4  wasm2c-ppc-simd.patch
+a67e5b4f468d4811a488c0ca9d6a9b8efa77a0a6b62a9e0794212139a2b8f4436284c193abd778f9bfb41b591dd58402e1a3d49825c88ae43f1a3b19276d0f08  loong0003-Define-HWCAP_LOONGARCH_LSX_and_LASX.patch
+d23469248a3dfbda859bd16fd4364fcd8e4f8e3e38ac934e2c191b3214717ac6f06cd13994e92f5d2065ccca432447f54b5b738da38b1143bc3b35fff96d980c  loong0004-Fix-ycbcr-chromium_types-warning.patch
+0f46e107a425a3f012792f318de240d4a7fa6c3e4661aaf9d9d1e2fad1412b084c8ff4e45a5e0fcec3a614d55ec374d1557aca952901b56a57af1ecabedf93e6  loong0005-disable-lul.patch
+0b3f1e4b9fdc868e4738b5c81fd6c6128ce8885b260affcb9a65ff9d164d7232626ce1291aaea70132b3e3124f5e13fef4d39326b8e7173e362a823722a85127  stab.h
+92150dc34f13e624cfb48b31ec29663cd59cf5cdc1cb033703979171b8a0dd2bd35503710ad191da90e0a56211cc1db42cf78bf6635428954a169a495978ee3f  fix-libresolv-path.patch
+1788a84e85a9b6d863292d62686382932f11dc063d6381ccd4487a4db80c8a43627b6dcdc1745200a5decca0def691ff29fc8b2d17323160fa37c9ae729bbaf3  glean-stub-tb.patch
+44fad8c6d9edab2a5c987d7d61d547cd113d45c79ebf7fca2d7106e014bcbeb1657db254504ad3e2096bee49baf577bbc8bc3e0db23b85dcc572622c550ba8cd  metainfo.patch
+611fa463c83e001f7aa232b60f2cd15bd901511359cc31d108e17cbcef1786f2a388626620af0917a66f81a32b48ddb1331094c6ab70d721e62bde294aaf41d4  rustix-statx-tb.patch
+fabdc41a9943caec6a31f6038311be825b5994b3e5ae1b9b43586cf617d2b5066a41663734ff15de872a7eff56b37e8408bbbe734d118ef5ba70d204731f34a5  time64-tb.patch
+15210f150a943ab7e404481562ffc9cad3477e856f9312ac087ffc34461a339d27c1ead1e1b268674f94a7632d6ae36c102b2a3c2ae74f3c6001ebf69020e174  mozconfig
+5eddbfdbe3f8ed31936c0b9e9e6313aa35f1a75d0a2303c0a0742e06997714b787e444fae1696453e3e146226bf2f7fe2ab5e34b0b2069f05f0ccbc55099de89  thunderbird.desktop
+3d1f85c2cd446a973cf158caada7fbc32cbc890ec5111d6d2ac98862df11d0c80cc52eaec290721c64034be7398ed68a91405f168e13ca71ff1981f51cb60046  distribution.ini
+382510375b1a2fa79be0ab79e3391a021ae2c022429ffbaa7e7a69166f99bb56d01e59a1b10688592a29238f21c9d6977672bd77f9fae439b66bdfe0c55ddb15  mozilla-location.keys
+d48e2a328fd756e082e7ccd1b3156b5066b4526c2647fafad9d22189b3413d6a564a4d0b03b37a9670c53d65b5ba4a7af855a7a4a4583e4228ee66510bdb379d  vendor-prefs.js
+"

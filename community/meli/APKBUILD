@@ -1,0 +1,79 @@
+# Contributor: Thomas Böhler <witcher@wiredspace.de>
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=meli
+pkgver=0.9.0
+pkgrel=0
+pkgdesc="terminal e-mail client"
+arch="all"
+url="https://meli-email.org/"
+license="GPL-3.0-or-later"
+makedepends="cargo
+	cargo-auditable
+	capnproto-dev
+	clang-dev
+	curl-dev
+	nettle-dev
+	openssl-dev
+	zlib-dev
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://git.meli-email.org/meli/meli/archive/v$pkgver.tar.gz
+	0002-allow-tests-without-cli-docs-feature.patch
+	nix-s390x.patch
+	"
+builddir="$srcdir/$pkgname"
+options="net" # cargo fetch
+
+_features=sqlite3,notmuch,smtp,http,gpgme,sequoia,jmap
+
+export OPENSSL_NO_VENDOR=1
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen \
+		--no-default-features --features "$_features"
+
+	for shellcomp in bash fish zsh; do
+		./target/release/"$pkgname" completions \
+			"$shellcomp" > "$pkgname"."$shellcomp"
+	done
+}
+
+check() {
+	cargo test --frozen \
+		--no-default-features --features "$_features"
+}
+
+package() {
+	install -Dm0755 -t "$pkgdir"/usr/bin/ target/release/"$pkgname"
+
+	install -Dm0644 -t "$pkgdir"/usr/share/man/man1/ meli/docs/*.1
+	install -Dm0644 -t "$pkgdir"/usr/share/man/man5/ meli/docs/*.5
+	install -Dm0644 -t "$pkgdir"/usr/share/man/man7/ meli/docs/*.7
+	install -Dm0644 -t "$pkgdir"/usr/share/doc/"$pkgname"/ \
+		meli/docs/external-tools.md \
+		meli/docs/samples/sample-config.toml
+	install -Dm0644 -t "$pkgdir"/usr/share/doc/"$pkgname"/themes/ \
+		meli/docs/samples/themes/*
+
+	install -Dm0644 "$pkgname".bash "$pkgdir"/usr/share/bash-completion/completions/"$pkgname"
+	install -Dm0644 "$pkgname".fish "$pkgdir"/usr/share/fish/vendor_completions.d/"$pkgname".fish
+	install -Dm0644 "$pkgname".zsh "$pkgdir"/usr/share/zsh/site-functions/_"$pkgname"
+}
+
+sha512sums="
+f633e01881cf8469aea95f4fa9fc79f2a626c5f97328c66be079a0443af8c4dafe09eb186d05a4f6ab4455c60a3a7fafb97b97df8318474ecb7495e0fe97f24b  meli-0.9.0.tar.gz
+49348b750986ee10102cd5c3ef1fdadc4d53cd59533834d448462916cf3d689ff561c3e54adafae570a2c4e6fde49589a2e3aa74e4eb9f14e29f79434196f617  0002-allow-tests-without-cli-docs-feature.patch
+f61ad975e41de932498b74ae2bf9ec19f3b7e574d8cf20144eabefc081581b523da04cde316180aeb77662a471a80dad93411075273e940e2d1713373b5ebe2f  nix-s390x.patch
+"

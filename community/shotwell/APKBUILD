@@ -1,0 +1,54 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=shotwell
+pkgver=33.2
+pkgrel=0
+pkgdesc="Digital photo organizer designed for the GNOME desktop environment"
+url="https://gitlab.gnome.org/GNOME/shotwell"
+arch="all"
+license="CC-BY-SA-3.0 AND LGPL-2.1-or-later"
+subpackages="$pkgname-lang $pkgname-doc"
+makedepends="
+	cmake
+	desktop-file-utils
+	gcr4-dev
+	gexiv2-0.16-dev
+	gst-plugins-bad-dev
+	gst-plugins-base-dev
+	gtk4.0-dev
+	itstool
+	json-glib-dev
+	libexif-dev
+	libgee-dev
+	libgphoto2-dev
+	libgudev-dev
+	libportal-dev
+	libraw-dev
+	libsecret-dev
+	libwebp-dev
+	meson
+	sqlite-dev
+	vala
+	webkit2gtk-6.0-dev
+	"
+checkdepends="appstream-glib"
+source="https://download.gnome.org/sources/shotwell/$pkgver/shotwell-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dinstall_apport_hook=false \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+434bb39812fc071a7a14df5a73dcf4564a811ee32a1b85e5ba7379bda3ecd6e61320a9ac629236b2a77d500d98ca6e81ad6f4191641fb8b497ac94bcb9c2bcc4  shotwell-33.2.tar.xz
+"

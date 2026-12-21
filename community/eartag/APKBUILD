@@ -1,0 +1,50 @@
+maintainer="Artur Weber <alpine@uart.sh>"
+pkgname=eartag
+pkgver=1.0.3
+pkgrel=0
+pkgdesc="Small and simple music tag editor that doesn't try to manage your entire library"
+url="https://gitlab.gnome.org/World/eartag"
+arch="noarch"
+license="MIT"
+depends="python3
+	py3-gobject3
+	gtk4.0
+	libadwaita
+	py3-aiofiles
+	py3-aiohttp
+	py3-aiohttp-retry
+	py3-filetype
+	py3-mutagen
+	py3-pillow
+	py3-pyacoustid
+	py3-xxhash
+	"
+makedepends="meson blueprint-compiler glib-dev desktop-file-utils"
+checkdepends="appstream-glib py3-pytest py3-pytest-asyncio"
+subpackages="$pkgname-doc $pkgname-lang"
+source="https://gitlab.gnome.org/World/eartag/-/archive/$pkgver/eartag-$pkgver.tar.gz"
+
+if [ "$CARCH" = "s390x" ]; then
+	# test failure on s390x, likely caused by py3-magic, but only for
+	# rarely-used .wma files
+	options="!check"
+fi
+
+build() {
+	abuild-meson \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	install -Dm644 COPYING "$pkgdir"/usr/share/licenses/$pkgname/COPYING
+}
+
+sha512sums="
+bcca0d7bd7db31602dae817e1692992bb3f722609f141560028c12521543e33cdf033d705b0a3a5e2e4f1b14502e4c35bb0215fcce79320fd15dff7cb56ac3d9  eartag-1.0.3.tar.gz
+"

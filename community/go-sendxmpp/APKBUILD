@@ -1,0 +1,29 @@
+# Contributor: Anjandev Momi <anjan@momi.ca>
+# Maintainer: Anjandev Momi <anjan@momi.ca>
+pkgname=go-sendxmpp
+pkgver=0.17.1
+pkgrel=0
+pkgdesc="Tool to send messages to an XMPP contact or MUC"
+url="https://salsa.debian.org/mdosch/go-sendxmpp"
+arch="all"
+license="BSD-2-Clause"
+makedepends="go"
+source="$pkgname-v$pkgver.tar.gz::https://salsa.debian.org/mdosch/go-sendxmpp/-/archive/v$pkgver/go-sendxmpp-v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-v$pkgver"
+options="net"
+
+build() {
+	go build
+}
+
+check() {
+	go test
+}
+
+package() {
+	install -Dm755 go-sendxmpp "$pkgdir"/usr/bin/go-sendxmpp
+}
+
+sha512sums="
+71adbb07e791729e2478c77c5397d72168d2033d322dc09d43ab60b8efd8370bb9c07b657adce0e0c8782db1a18a948b57cddc543d82c8cc51e61c140e1f53cb  go-sendxmpp-v0.17.1.tar.gz
+"

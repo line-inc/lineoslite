@@ -1,0 +1,33 @@
+# Contributor: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+# Maintainer: Krystian Chachuła <krystian@krystianch.com>
+pkgname=v4l2loopback-src
+_modname=v4l2loopback
+pkgver=0.15.4
+pkgrel=0
+pkgdesc="Kernel module to create V4L2 loopback devices"
+url="https://github.com/v4l2loopback/v4l2loopback"
+arch="noarch"
+license="GPL-2.0-only"
+depends="akms"
+source="$pkgname-$pkgver.tar.gz::https://github.com/v4l2loopback/v4l2loopback/archive/v$pkgver.tar.gz"
+builddir="$srcdir/v4l2loopback-$pkgver"
+options="!check"  # sources only
+
+prepare() {
+	default_prepare
+
+	cat >AKMBUILD <<-EOF
+	modname=$_modname
+	modver=$pkgver-r$pkgrel
+	built_modules='v4l2loopback.ko'
+	EOF
+}
+
+package() {
+	install -D -m644 -t "$pkgdir"/usr/src/$_modname-$pkgver \
+		./*.c ./*.h Kbuild AKMBUILD
+}
+
+sha512sums="
+4105f920706dc917c7824deb1c320a9e88604b573fed1e16c2c6ccd331257c72eda265f66f09517ef54bb1257626378bc1d14f3afd8ca0307a8363fbc3d9082a  v4l2loopback-src-0.15.4.tar.gz
+"

@@ -1,0 +1,43 @@
+# Contributor: Paper <paper@tilde.institute>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=confy
+pkgver=0.9.2
+pkgrel=0
+pkgdesc="Conferences schedule viewer for GNOME"
+url="https://confy.kirgroup.net/"
+license="GPL-3.0-or-later"
+arch="noarch"
+depends="
+	gtk4.0
+	py3-cairo
+	py3-gobject3
+	py3-icalendar
+	libadwaita
+	libnotify
+	"
+checkdepends="desktop-file-utils"
+makedepends="
+	blueprint-compiler
+	gettext-dev
+	glib-dev
+	meson
+	"
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~fabrixxm/confy/archive/$pkgver.tar.gz"
+subpackages="$pkgname-lang $pkgname-pyc"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install -C output
+}
+
+sha512sums="
+d4395c484aca4593bbe6c8cd5d200adb00ca2a47debe0aac66f5d72790423b8db7df3b66805813e8aec824136b6a54222bcb8661e809118ae09dcd624a9f48c3  confy-0.9.2.tar.gz
+"

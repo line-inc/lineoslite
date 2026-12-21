@@ -1,0 +1,40 @@
+# Maintainer: Laurent Bercot <ska-devel@skarnet.org>
+pkgname=s6-rc
+pkgver=0.8.0.2
+pkgrel=0
+pkgdesc="Service manager for s6-based systems"
+url="https://skarnet.org/software/s6-rc/"
+arch="all"
+license="ISC"
+options="!check"  # No test suite.
+makedepends="skalibs-dev
+	execline-dev
+	s6-dev"
+subpackages="$pkgname-static $pkgname-libs $pkgname-dev $pkgname-doc"
+source="https://skarnet.org/software/s6-rc/s6-rc-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--libexecdir="/usr/libexec/$pkgname" \
+		--disable-allstatic \
+		--enable-shared \
+		--with-pkgconfig \
+		--enable-pkgconfig
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -D -m 0644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+	mkdir -p "$pkgdir/usr/share/doc" \
+		"$pkgdir/usr/share/s6-rc/policy/sources" \
+		"$pkgdir/etc/s6-rc/sources/global" \
+		"$pkgdir/etc/s6-rc/sources/local"
+	cp -a doc "$pkgdir/usr/share/doc/$pkgname"
+}
+
+sha512sums="
+f2ec8483f08d7378ccb32a7da0d1ab99ad0da959ab8248fc0fb9e45be31c24f7b162337175ed904e72adc2d33f2e1d4119c506533c60d0d8824e32a1d7f42c9e  s6-rc-0.8.0.2.tar.gz
+"

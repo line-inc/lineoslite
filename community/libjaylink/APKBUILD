@@ -1,0 +1,40 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=libjaylink
+pkgver=0.5.0
+pkgrel=0
+pkgdesc="C library to access SEGGER J-Link and other compatible devices"
+url="https://gitlab.zapb.de/libjaylink/libjaylink"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="automake autoconf libtool libusb-dev"
+subpackages="$pkgname-dev"
+source="https://gitlab.zapb.de/libjaylink/libjaylink/-/archive/$pkgver/libjaylink-$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	./autogen.sh
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+d83e2d95f214027216392f4832d0aeec07dbc2b1bcda3e0775a4f9ff77c12d502f577a4b661d75bba23d295b313bff6cb0194c596c5ae84d41ccdee90d5a5691  libjaylink-0.5.0.tar.gz
+"

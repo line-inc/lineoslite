@@ -1,0 +1,27 @@
+# LineOS Lite Education Edition - Copyright (c) Line Inc. All rights reserved.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# The same Education Edition as LineOS (files/ is a copy of lineiso edu/files;
+# sync-edu.sh updates it).
+pkgname=lineos-lite-edu
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite Education Edition: student accounts, Education Panel, terminal control, classroom"
+url="https://lineinc.ro"
+arch="noarch"
+license="custom"
+depends="python3 py3-gobject3 gtk+3.0 polkit acl doas shadow shadow-login lineos-lite-branding"
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
+triggers="$pkgname.trigger=/usr/bin:/usr/sbin:/bin:/sbin:/usr/libexec"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	# systemd and pacman files are for LineOS only
+	rm -rf "$pkgdir"/usr/lib/systemd "$pkgdir"/usr/share/libalpm
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/usr/bin/* "$pkgdir"/usr/sbin/* "$pkgdir"/etc/init.d/*
+}

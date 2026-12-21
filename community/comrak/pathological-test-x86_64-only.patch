@@ -1,0 +1,326 @@
+also double the timeout on these tests as a varying
+number of them time out on build-edge-x86_64
+
+--- a/src/tests/pathological.rs
++++ b/src/tests/pathological.rs
+@@ -1,4 +1,4 @@
+-#![cfg(not(target_arch = "riscv64"))]
++#![cfg(target_arch = "x86_64")]
+ 
+ use super::*;
+ use ntest::timeout;
+@@ -6,7 +6,7 @@ use pretty_assertions::assert_eq;
+ 
+ // input: python3 -c 'n = 50000; print("*a_ " * n)'
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_emphases() {
+     let n = 50_000;
+     let input = "*a_ ".repeat(n);
+@@ -19,7 +19,7 @@ fn pathological_emphases() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_emphasis_mod_three_1() {
+     let n = 40_000;
+     let input = "x**x".to_owned() + &" _x".repeat(n) + &"x* ".repeat(n);
+@@ -29,7 +29,7 @@ fn pathological_emphasis_mod_three_1() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_emphasis_mod_three_2() {
+     let n = 20_000;
+     let input = "*x ".repeat(n) + &".**".repeat(n);
+@@ -44,7 +44,7 @@ fn pathological_emphasis_mod_three_2() {
+ 
+ // input: python3 -c 'n = 10000; print("|" + "x|" * n + "\n|" + "-|" * n)'
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_table_columns_1() {
+     let n = 100_000;
+     let input = format!("{}{}{}{}", "|", "x|".repeat(n), "\n|", "-|".repeat(n));
+@@ -55,7 +55,7 @@ fn pathological_table_columns_1() {
+ 
+ // input: python3 -c 'n = 70000; print("|" + "x|" * n + "\n|" + "-|" * n + "\n" + "a\n" * n)'
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_table_columns_2() {
+     let n = 100_000;
+     let input = format!(
+@@ -100,7 +100,7 @@ fn pathological_table_escaped_pipes_cell() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_table_escaped_pipes_inlines() {
+     let n = 10_000;
+     let input = format!("a|b\n-|-\n{}|x\n", "*e*\\|".repeat(n));
+@@ -123,7 +123,7 @@ fn pathological_table_escaped_pipes_paragraph() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_table_cell_alignment_html() {
+     let (arena, options) = (Arena::new(), wide_table_options());
+     let root = parse_wide_table(&arena, &options);
+@@ -133,7 +133,7 @@ fn pathological_table_cell_alignment_html() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_table_cell_alignment_xml() {
+     let (arena, options) = (Arena::new(), wide_table_options());
+     let root = parse_wide_table(&arena, &options);
+@@ -173,7 +173,7 @@ fn parse_wide_table<'a>(arena: &'a Arena<'a>, options: &Options) -> Node<'a> {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_table_autocompleted_cells() {
+     let c = 2_000;
+     let r = 2_000;
+@@ -231,7 +231,7 @@ fn pathological_table_autocompleted_cells_across_tables() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_footnotes() {
+     let n = 10_000;
+     let input = format!("{}{}", "[^1]:".repeat(n), "\n".repeat(n));
+@@ -287,7 +287,7 @@ fn pathological_recursion_inline_footnotes() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_footnote_label_reconstruction() {
+     let n = 20_000;
+     let input = "[^".repeat(n) + &"]".repeat(n);
+@@ -297,7 +297,7 @@ fn pathological_footnote_label_reconstruction() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_description_lists() {
+     let n = 20_000;
+     let input = "t\n: d\n\n".repeat(n);
+@@ -307,7 +307,7 @@ fn pathological_description_lists() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_relaxed_autolink_url_dead_zone() {
+     let n = 40_000;
+     let input = "://a".repeat(n) + "](";
+@@ -317,7 +317,7 @@ fn pathological_relaxed_autolink_url_dead_zone() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_relaxed_autolink_www_dead_zone() {
+     let n = 40_000;
+     let input = "~www.a".repeat(n) + "](";
+@@ -337,7 +337,7 @@ fn pathological_autolink_www_failing_domains() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_autolink_url_failing_domains() {
+     let n = 20_000;
+     let input = "http://a_".repeat(n);
+@@ -350,7 +350,7 @@ fn pathological_autolink_url_failing_domains() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_autolink_www_trailing_punctuation_unreached() {
+     let n = 20_000;
+     let input = "*www.a.b_*/".repeat(n);
+@@ -360,7 +360,7 @@ fn pathological_autolink_www_trailing_punctuation_unreached() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_autolink_url_lt_separated() {
+     let n = 20_000;
+     let input = "http://a.com<".repeat(n);
+@@ -373,7 +373,7 @@ fn pathological_autolink_url_lt_separated() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_relaxed_autolink_failing_domains() {
+     let n = 20_000;
+     let input = "a://_".repeat(n);
+@@ -491,7 +491,7 @@ fn pathological_attribute_chain() {
+ 
+ #[cfg(feature = "attributes")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_link_attributes_unclosed() {
+     let n = 30_000;
+     let input = "[a](b){.c k=".repeat(n);
+@@ -502,7 +502,7 @@ fn pathological_link_attributes_unclosed() {
+ 
+ #[cfg(feature = "attributes")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_link_attributes_rejected() {
+     let n = 30_000;
+     let input = format!("{}<", "[a](b){.c k=".repeat(n));
+@@ -560,7 +560,7 @@ fn pathological_sourcepos_chars_long_line() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_block_directive_nesting() {
+     let n = 50_000;
+     let input = "::: x\n".repeat(n);
+@@ -572,7 +572,7 @@ fn pathological_block_directive_nesting() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_multiline_alert_nesting() {
+     let n = 50_000;
+     let input = ">>> [!note]\n".repeat(n);
+@@ -680,7 +680,7 @@ fn pathological_multiline_block_quote_marker_run() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_skip_char_flanking_variation_selector() {
+     let n = 40_000;
+     let input = format!("a\u{fe00}{}!", "~=".repeat(n));
+@@ -711,7 +711,7 @@ fn pathological_list_nesting_blank_lines() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_footnote_nesting_blank_lines() {
+     let k = 20;
+     let input = "x[^a]\n\n".to_string()
+@@ -745,7 +745,7 @@ fn pathological_commonmark_lazy_continuation() {
+ }
+ 
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_header_ids() {
+     let n = 20_000;
+     let input = "# a\n".repeat(n);
+@@ -778,7 +778,7 @@ fn grid_table_options() -> Options<'static> {
+ 
+ #[cfg(feature = "grid_table")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_grid_table_cells() {
+     let n = 200;
+     let separator = format!("+{}\n", "-+".repeat(n));
+@@ -791,7 +791,7 @@ fn pathological_grid_table_cells() {
+ 
+ #[cfg(feature = "grid_table")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_grid_table_commonmark_reference_area() {
+     let n = 8_000;
+     let input = format!(
+@@ -815,7 +815,7 @@ fn grid_table_commonmark(input: &str, options: &Options) -> Result<String, std::
+ 
+ #[cfg(feature = "grid_table")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_grid_table_commonmark_sibling_area() {
+     let tables = 2_000;
+     let input = format!(
+@@ -831,7 +831,7 @@ fn pathological_grid_table_commonmark_sibling_area() {
+ 
+ #[cfg(feature = "grid_table")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_grid_table_commonmark_nested_area() {
+     let box2 = |a: &str, b: &str| {
+         let sep = format!("+{}+{}+", "-".repeat(a.len() + 2), "-".repeat(b.len() + 2));
+@@ -919,7 +919,7 @@ fn grid_table_commonmark_sparse_within_area() {
+ 
+ #[cfg(feature = "grid_table")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_grid_table_tracing() {
+     let n = 200;
+     let separator = format!("+{}\n", "-+".repeat(n));
+@@ -935,7 +935,7 @@ fn pathological_grid_table_tracing() {
+ 
+ #[cfg(feature = "grid_table")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_grid_table_nesting() {
+     let mut lines = vec!["x".to_string()];
+     for _ in 0..200 {
+@@ -954,7 +954,7 @@ fn pathological_grid_table_nesting() {
+ 
+ #[cfg(feature = "grid_table")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_grid_table_rejections() {
+     let n = 50_000;
+     let input = format!("{}{}", "+-+\n|\n\n".repeat(n), "+-+\n|\n".repeat(n));
+@@ -965,7 +965,7 @@ fn pathological_grid_table_rejections() {
+ 
+ #[cfg(feature = "grid_table")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_grid_table_ragged_lines() {
+     let n = 100_000;
+     let input = format!("+{}+\n{}", "-".repeat(n), "|\n".repeat(n));
+@@ -976,7 +976,7 @@ fn pathological_grid_table_ragged_lines() {
+ 
+ #[cfg(feature = "grid_table")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_grid_table_breaks_on_one_line() {
+     let n = 40_000;
+     let separator = format!("+{}\n", "-+".repeat(n));
+@@ -989,7 +989,7 @@ fn pathological_grid_table_breaks_on_one_line() {
+ 
+ #[cfg(feature = "grid_table")]
+ #[test]
+-#[timeout(4000)]
++#[timeout(8000)]
+ fn pathological_grid_table_consecutive_in_tight_list() {
+     let n = 20_000;
+     let mut input = String::from("- +-+\n  |a|\n  +-+\n");

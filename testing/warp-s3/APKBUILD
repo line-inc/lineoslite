@@ -1,0 +1,30 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=warp-s3
+pkgver=1.8.2
+pkgrel=1
+pkgdesc="Benchmarking tool for S3"
+url="https://github.com/minio/warp"
+license="AGPL-3.0"
+arch="all"
+makedepends="go"
+options="net"
+source="$pkgname-$pkgver-1.tar.gz::https://github.com/minio/warp/archive/v$pkgver/warp-s3-$pkgver.tar.gz"
+builddir="$srcdir/warp-$pkgver"
+
+build() {
+	go build \
+		-ldflags "-X github.com/minio/warp/pkg.Version=$pkgver" \
+		-o warp-s3
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 $pkgname -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+710d8bd74fad8c74e097223e7531e4ccd1bf95c4b33e205215e624b30893df60ccc056dea31b1bf54a9dcaaee5a1536a55aa1bb3e4f9107f632593859e357ed8  warp-s3-1.8.2-1.tar.gz
+"

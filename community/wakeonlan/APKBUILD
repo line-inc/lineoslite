@@ -1,0 +1,30 @@
+# Contributor: Robin Candau <robincandau@mailbox.org>
+# Maintainer: Robin Candau <robincandau@mailbox.org>
+pkgname=wakeonlan
+pkgver=0.50
+pkgrel=1
+pkgdesc="Perl script for waking up computers via Wake-On-LAN magic packets"
+url="https://github.com/jpoliv/wakeonlan"
+arch="noarch"
+license="Artistic-2.0"
+depends="perl"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/jpoliv/wakeonlan/archive/v$pkgver.tar.gz"
+options="!check" # no test suite
+
+build() {
+	perl Makefile.PL
+	make
+}
+
+package() {
+	install -Dm 755 "$pkgname" "$pkgdir/usr/bin/$pkgname"
+	install -Dm 644 "blib/man1/$pkgname.1" "$pkgdir/usr/share/man/man1/$pkgname.1"
+	install -Dm 644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+	install -Dm 644 Changes "$pkgdir/usr/share/doc/$pkgname/Changes"
+	find examples/ -type f -exec install -Dm 644 -t "$pkgdir/usr/share/doc/$pkgname/" {} +
+}
+
+sha512sums="
+10260c90490f5ec3609faa63c856b79be0facac8573b55bc554256086b3d036cae08938345d40f8207e46639f6af2fbf9a14d29c8f58b47f9d75941f2756685b  wakeonlan-0.50.tar.gz
+"

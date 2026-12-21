@@ -1,0 +1,41 @@
+# Contributor: André Klitzing <aklitzing@gmail.com>
+# Maintainer: André Klitzing <aklitzing@gmail.com>
+pkgname=buildcache
+pkgver=0.33.0
+pkgrel=0
+pkgdesc="Advanced compiler accelerator"
+url="https://gitlab.com/bits-n-bites/buildcache"
+arch="all !s390x !armhf" # failing tests
+license="Zlib"
+makedepends="
+	openssl-dev>3
+	cmake
+	samurai
+	"
+source="https://gitlab.com/bits-n-bites/buildcache/-/archive/v$pkgver/buildcache-v$pkgver.tar.gz
+	include-cstdint.patch
+	"
+builddir="$srcdir/$pkgname-v$pkgver"
+
+build() {
+	cmake \
+	-B build \
+	-DCMAKE_BUILD_TYPE=Release \
+	-DCMAKE_INSTALL_PREFIX=/usr \
+	"src"
+	cmake --build build
+}
+
+check() {
+	cmake --build build --target test
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	rm -rf "$pkgdir/usr/share/lua-examples/"
+}
+
+sha512sums="
+523ad9b695c46e812523eb5b57c41f16d4d38ab421e7e78fc4d977297a30beb3a04feacc81cd56453d00146c4cbcf298b6aa5b2d2f760125d12820fcfab473f1  buildcache-v0.33.0.tar.gz
+c57f6c09cbea6e2781e7d71c58e25659dfb9150779afbadc3a0e4c52de531cc5ecc3094b2b0b9571a0f2542453221c53ca54ed65f7492938d1112fae417c3f36  include-cstdint.patch
+"

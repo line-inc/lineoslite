@@ -1,0 +1,28 @@
+# Maintainer: Willow Barraco <contact@willowbarraco.fr>
+pkgname=bonsai
+pkgver=1.5.5
+pkgrel=0
+pkgdesc="A Finite State Machine structured as a tree that trigger commands"
+url="https://sr.ht/~stacyharper/bonsai/"
+arch="x86_64 aarch64 riscv64" # hare
+license="AGPL-3.0-or-later"
+makedepends="hare hare-json hare-ev haredo"
+subpackages="$pkgname-openrc $pkgname-systemd"
+source="$pkgname-v$pkgver.tar.gz::https://git.sr.ht/~stacyharper/bonsai/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-v$pkgver"
+
+build() {
+	haredo
+}
+
+check() {
+	haredo check
+}
+
+package() {
+	DESTDIR="$pkgdir" PREFIX="/usr" haredo install
+}
+
+sha512sums="
+be83d2ae19fe86aa77459e08d7709e800fd8667339f6b9ccfba54075f08414e56958166c79a931db1c75f6f66e2951353cb4c6fa7739b5df43d71f0de7cc5454  bonsai-v1.5.5.tar.gz
+"

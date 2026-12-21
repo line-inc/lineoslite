@@ -1,0 +1,129 @@
+# Contributor: Zach DeCook <zachdecook@librem.one>
+# Contributor: Noel Kuntze <noel.kuntze@contauro.com>
+# Maintainer: Miguel da Silva <midas@contauro.com>
+pkgname=manticore
+pkgver=29.9.0
+pkgrel=1
+# mcl submodule tag
+_mcl_ver=14.2.1
+pkgdesc="Easy to use open source fast database for search"
+url="https://manticoresearch.com/"
+# 32-bit systems fail to build, tests fail on s390x, ppc64le doc fail.
+arch="all !ppc64le !s390x !x86 !armhf !armv7"
+license="GPL-2.0-only"
+replaces="sphinx manticoresearch"
+install="$pkgname.pre-install"
+source="$pkgname-$pkgver.tar.gz::https://github.com/manticoresoftware/manticoresearch/archive/refs/tags/$pkgver.tar.gz
+	libmanticore-columnar-$_mcl_ver.tar.gz::https://github.com/manticoresoftware/columnar/archive/$_mcl_ver.tar.gz
+	0001-use-shared-boost-lib.patch
+	0003-knnmisc.cpp-add-include-for-algorithm.patch
+	0004-sortergroup-fix-private-using-aggrdiscard.patch
+	$pkgname.initd
+	"
+
+_php=php85
+makedepends="
+	bison
+	boost-dev
+	cmake
+	croaring-dev
+	curl-dev
+	expat-dev
+	flex
+	gtest-dev
+	icu-dev
+	libpq-dev
+	libstemmer-dev
+	mariadb-connector-c-dev
+	nlohmann-json
+	re2-dev
+	samurai
+	unixodbc-dev
+	zstd-dev
+	"
+# mailcap for /etc/mime.types
+checkdepends="
+	mailcap
+	$_php
+	$_php-mysqli
+	"
+pkgusers="manticore"
+pkggroups="manticore"
+subpackages="
+	$pkgname-converter
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-openrc
+	$pkgname-tools
+	"
+
+builddir="$srcdir/manticoresearch-$pkgver/"
+
+prepare() {
+	default_prepare
+	# Github tarballs contain an empty mcl/ instead of the submodule
+	rm -rf mcl
+	mv "$srcdir"/columnar-$_mcl_ver mcl
+}
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_SYSCONFDIR=/etc \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_INSTALL_LOCALSTATEDIR=/var \
+		-DCMAKE_INSTALL_FULL_LOCALSTATEDIR=/var \
+		-DCMAKE_INSTALL_RUNSTATEDIR=/run \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DLOCALDATADIR=/var/lib/manticore \
+		-DMCL_LOCAL_RUNTIME=OFF \
+		-DWITH_ICU=1 \
+		-DWITH_ICU_FORCE_STATIC=0 \
+		-DWITH_RE2=1 \
+		-DWITH_RE2_FORCE_STATIC=0 \
+		-DWITH_STEMMER=1 \
+		-DWITH_STEMMER_FORCE_STATIC=0 \
+		-DWITH_GALERA=0
+	cmake3.5 --build build
+}
+
+check() {
+	# Exclude test 'perform indextool' which always fails
+	ctest --test-dir build -E '(Perform_indextool)' -j1
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake3.5 --install build
+	install -Dm755 "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+	# User/Group created by pre-install hook.
+	chown -R $pkgusers:$pkggroups "$pkgdir"/var/lib/manticore
+	chown -R $pkgusers:$pkggroups "$pkgdir"/var/log/manticore
+	chown -R $pkgusers:$pkggroups "$pkgdir"/run/manticore
+
+	mkdir -p "$pkgdir"/usr/share/man/man1
+	cp "$builddir"/doc/*.1 "$pkgdir"/usr/share/man/man1/
+
+}
+
+converter() {
+	pkgdesc="Update Sphinx/Manticore 2.X indexes to new format for Manticore Search"
+	amove usr/bin/index_converter
+}
+
+tools() {
+	pkgdesc="indexer, indextool, and miscellaneous tools for Manticore Search"
+	mkdir -p "$subpkgdir/usr/bin"
+	amove usr/bin/indexer \
+		usr/bin/indextool \
+		usr/bin/spelldump \
+		usr/bin/wordbreaker
+}
+
+sha512sums="
+2fea741975d8e46c8f68b08eb007a4fc8cbe421cc08660ba32ae8cd305a51dfa38ea167059a6a6b13a109753c08bd9d4b826300e91006db21d108c90a6cc858a  manticore-29.9.0.tar.gz
+1727a3d1e27510f7be06d942a5dcee89d1600cb69d1b19bd938e029ffef2978053710be057cba0d4b33dd9a47c21074cf9cfcbf9557a0ecb92a9108aed604e61  libmanticore-columnar-14.2.1.tar.gz
+c5579f95e21041f9859d2ad1a8f8c5d60a1cb812ba201d56a26c22a410329be221c62f3e33d2e3ed634a9d3d345a2a8e96dd02c13f7d32e077ff67615dd51551  0001-use-shared-boost-lib.patch
+533192cba7e349ec1dd4f6b5f3695760340ad13518b95f56a3bcf902013387cf0505896e52a10cb4bd241b686acf9580f9a13bddb2898fef68778d8abaa0ca9e  0003-knnmisc.cpp-add-include-for-algorithm.patch
+99325258ca616123b5e362b41591245c1c3592a9a400d8ca97ec6785826f09df045bbd7f31ba8d4e7d36bd73fbdeca1c41c502ff1529c687bdb011d5820e4588  0004-sortergroup-fix-private-using-aggrdiscard.patch
+1b1c239fe7b83fa4fc810dc3a17564167832789f1ee819d8ff58a9caf8921afa4d69351deb97e0066142e64693f5d6218a9bedf9ec2ab59abdb0c44c33b9ee1c  manticore.initd
+"

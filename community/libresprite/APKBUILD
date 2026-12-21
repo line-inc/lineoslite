@@ -1,0 +1,52 @@
+# Contributor: Huceus <54398-huceus@users.gitlab.alpinelinux.org>
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=libresprite
+pkgver=1.3
+pkgrel=1
+pkgdesc="Animated sprite and pixel art tool"
+url="https://libresprite.github.io/"
+arch="all"
+license="GPL-2.0-only AND MIT AND BSD-3-Clause AND Libpng AND Unlicense"
+makedepends="
+	cmake
+	curl-dev
+	freetype-dev
+	giflib-dev
+	libarchive-dev
+	libjpeg-turbo-dev
+	libpng-dev
+	libxi-dev
+	ninja
+	pixman-dev
+	sdl2-dev
+	sdl2_image-dev
+	tinyxml2-dev
+	"
+source="libresprite-$pkgver.tar.gz::https://github.com/LibreSprite/LibreSprite/releases/download/v$pkgver/SOURCE.CODE.+.submodules.tar.gz"
+subpackages="$pkgname-doc"
+builddir="$srcdir"
+options="!check" # no tests
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DWITH_DESKTOP_INTEGRATION=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	_licencedir="$pkgdir/usr/share/licenses/$pkgname/"
+	install -Dm644 LICENSE.txt -t "$_licencedir"
+	install -Dm644 docs/licenses/*-LICENSE.txt -t "$_licencedir"
+	install -Dm644 third_party/EasyTab/LICENSE -t "$_licencedir/easytab/"
+	install -Dm644 third_party/modp_b64/LICENSE -t "$_licencedir/modp_b64/"
+	install -Dm644 third_party/observable/LICENSE.txt -t "$_licencedir/observable/"
+	install -Dm644 third_party/simpleini/LICENCE.txt -t "$_licencedir/simpleini/"
+}
+
+sha512sums="
+942fca43b31a100c121d388d35d8607f2df42dae26ce79e3bed431d34a4abc80f1af51e6aeaf0f6d0fb7cadf97aed8987751fec1d8b61a1560e8bb4997b56520  libresprite-1.3.tar.gz
+"

@@ -1,0 +1,58 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-rake
+_gemname=rake
+# Keep version in sync with "Bundled gems" (https://stdgems.org) for the
+# packaged Ruby version.
+pkgver=13.3.1
+pkgrel=0
+pkgdesc="A Ruby task runner, inspired by make"
+url="https://github.com/ruby/rake"
+arch="noarch"
+license="MIT"
+depends="ruby"
+checkdepends="ruby-test-unit"
+makedepends="ruby-rdoc"
+subpackages="$pkgname-doc"
+source="https://github.com/ruby/rake/archive/v$pkgver/$_gemname-$pkgver.tar.gz"
+builddir="$srcdir/$_gemname-$pkgver"
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	# FIXME: Fix test_signal_propagation_in_tests
+	ruby -Ilib -Itest -e "Dir.glob('./test/**/test_*.rb', &method(:require))" -- \
+		--ignore-name=test_signal_propagation_in_tests \
+		--verbose
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--document ri \
+		--verbose \
+		$_gemname
+
+	# Remove unnessecary files
+	cd "$gemdir"
+	rm -r build_info cache extensions
+	rmdir plugins || true
+
+	cd gems/rake-*
+	rm -r doc ./*.rdoc MIT-LICENSE
+}
+
+doc() {
+	pkgdesc="$pkgdesc (ri docs)"
+
+	amove "$(ruby -e 'puts Gem.default_dir')"/doc
+}
+
+sha512sums="
+bd1a24d4ff7ed0c330bd6be2b41956906bbdf09a669b13cb1d83d232b95b54734154baec95a471aae4db611b6c63f77a23a62852e3f09d58024f43b0aa9701d1  rake-13.3.1.tar.gz
+"

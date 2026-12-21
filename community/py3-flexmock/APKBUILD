@@ -1,0 +1,34 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=py3-flexmock
+pkgver=0.14.0
+pkgrel=0
+pkgdesc="Testing library for creating mocks, stubs and fakes"
+url="https://github.com/flexmock/flexmock"
+license="BSD-2-Clause"
+arch="noarch"
+makedepends="py3-poetry-core py3-gpep517"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://github.com/flexmock/flexmock/archive/v$pkgver/py3-flexmock-$pkgver.tar.gz"
+builddir="$srcdir/flexmock-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	gpep517 install-wheel --destdir "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+027e0a972d1a7071c535e6f3a91ef77a6815e175c34337c24790ceeacb448a044bac2e29a5bbb4c21c5120a71e1d482db95db040e3b7cf1100b574d64a4a83b8  py3-flexmock-0.14.0.tar.gz
+"

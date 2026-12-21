@@ -1,0 +1,39 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=gtranslator
+pkgver=51.0
+pkgrel=0
+pkgdesc="GNOME Translation Editor"
+url="https://gitlab.gnome.org/GNOME/gtranslator"
+arch="all"
+license="GPL-3.0-only"
+makedepends="
+	desktop-file-utils
+	gsettings-desktop-schemas-dev
+	gtk4.0-dev
+	gtksourceview5-dev
+	itstool
+	json-glib-dev
+	libadwaita-dev
+	libsoup3-dev
+	meson
+	"
+subpackages="$pkgname-doc $pkgname-lang"
+source="https://download.gnome.org/sources/gtranslator/${pkgver%%.*}/gtranslator-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+4581f8b60af5e3387fffbdeb9c0c5cf23970f42972731a818b08c005365a53490bbfea5fb042a4754fedfa6402d366457ae6869b4ac6bf6f791cddcdd1b794a3  gtranslator-51.0.tar.xz
+"

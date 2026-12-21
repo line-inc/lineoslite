@@ -1,0 +1,35 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=py3-slugify
+pkgver=9.2.0
+pkgrel=0
+pkgdesc="Python module for creating slugs from unicode strings"
+url="https://github.com/un33k/python-slugify"
+license="MIT"
+arch="noarch"
+depends="py3-unidecode"
+makedepends="py3-gpep517 py3-installer py3-setuptools py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://github.com/un33k/python-slugify/archive/v$pkgver/py3-slugify-$pkgver.tar.gz"
+builddir="$srcdir/python-slugify-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/python_slugify-$pkgver-py3-none-any.whl
+}
+
+sha512sums="
+c496cd6d43d288bed2f5ddeff128b12468bbb322af414b46c5ff0f2c00a176d1beb3170fef49d056c156bbec2b41d3eafaa3c734a0e2b853a6ec549d5de56dad  py3-slugify-9.2.0.tar.gz
+"

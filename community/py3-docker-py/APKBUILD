@@ -1,0 +1,45 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=py3-docker-py
+pkgver=7.2.0
+pkgrel=0
+pkgdesc="Python library for the Docker Engine API"
+url="https://github.com/docker/docker-py"
+arch="noarch"
+license="Apache-2.0"
+options="!check" # no docker avail
+depends="
+	py3-hatchling
+	py3-hatch-vcs
+	py3-packaging
+	py3-requests
+	py3-urllib3
+	py3-websocket-client
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-setuptools_scm
+	py3-wheel
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/docker/docker-py/archive/$pkgver.tar.gz"
+builddir="$srcdir/docker-py-$pkgver"
+
+provides="docker-py=$pkgver-r$pkgrel"
+replaces="docker-py"
+
+build() {
+	export SETUPTOOLS_SCM_PRETEND_VERSION=$pkgver
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer --destdir="$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+a4baaaf7850a51d7ca4ae71084b9bfa9d8f65bef3e1ba9d739f86aefac6319ca87d71e081d049f6bfa1e7ceec70395bcf309904aa316c911f7998b043aeb98bd  py3-docker-py-7.2.0.tar.gz
+"

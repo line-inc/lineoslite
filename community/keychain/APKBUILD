@@ -1,0 +1,30 @@
+# Maintainer: François Chavant <alpine@mail.chavant.info>
+pkgname=keychain
+pkgver=3.0.10
+pkgrel=0
+pkgdesc="Lean manager for long-running ssh-agent and gpg-agent sessions"
+url="https://kernel-seeds.org/projects/keychain/"
+arch="noarch"
+license="GPL-2.0-only"
+depends="procps-ng python3"
+makedepends="perl python3-dev"
+checkdepends="bash openssh-client-common py3-build py3-pytest py3-setuptools py3-wheel"
+source="$pkgname-$pkgver.tar.gz::https://github.com/danielrobbins/keychain/archive/refs/tags/$pkgver.tar.gz"
+
+build() {
+	make
+}
+
+check() {
+	python3 -m venv --clear --system-site-packages testenv
+	testenv/bin/python3 -m pip install -e .
+	testenv/bin/python3 -m pytest
+}
+
+package() {
+	install -Dm755 keychain.pyz "$pkgdir/usr/bin/keychain"
+}
+
+sha512sums="
+f6ab1755e3c680de2915702068236259247a3df95ed106a5f35a08f217168dae642a67c80824e295d8053bda9c829a2bbcce8d9943fa1ee888d48f524c272899  keychain-3.0.10.tar.gz
+"

@@ -1,0 +1,37 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=py3-jellyfin-apiclient-python
+pkgver=1.20.2
+pkgrel=0
+pkgdesc="Python API client for Jellyfin"
+url="https://github.com/jellyfin/jellyfin-apiclient-python"
+arch="noarch"
+license="GPL-3.0-only"
+depends="
+	py3-requests
+	py3-urllib3
+	py3-websocket-client
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+subpackages="$pkgname-pyc"
+source="https://pypi.python.org/packages/source/j/jellyfin_apiclient_python/jellyfin_apiclient_python-$pkgver.tar.gz"
+options="!check" # No tests
+builddir="$srcdir/jellyfin_apiclient_python-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+4b4710037d287ff1ec740c9d1571b3c3401e8c60ba5b5b13969294970195010957b4451f3435718f007726ee59c34afbec8cdb2f697b1d061c492237dad6db60  jellyfin_apiclient_python-1.20.2.tar.gz
+"

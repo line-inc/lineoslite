@@ -1,0 +1,45 @@
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=nerdlog
+pkgver=1.13.0
+pkgrel=1
+_commit=167db1b
+_date=2026-09-26
+pkgdesc="A fast, remote-first, multi-host log TUI, timeline histogram & no central server"
+url="https://github.com/dimonomid/nerdlog"
+license="BSD-2-Clause"
+arch="all"
+makedepends="go libx11-dev"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/dimonomid/nerdlog/archive/refs/tags/v$pkgver.tar.gz
+	update-modules.patch
+	"
+# FIXME:
+# core/lstream_client.go:654:59: github.com/juju/errors.Annotatef call has arguments but no formatting directives
+options="!check net" # go
+
+export GOFLAGS="$GOFLAGS -trimpath -mod=readonly -modcacherw"
+
+build() {
+	go build -o bin/nerdlog -ldflags "\
+			-X 'github.com/dimonomid/nerdlog/version.version=$pkgver' \
+			-X 'github.com/dimonomid/nerdlog/version.commit=$_commit' \
+			-X 'github.com/dimonomid/nerdlog/version.date=$_date' \
+			-X 'github.com/dimonomid/nerdlog/version.builtBy=AlpineLinux' "\
+		./cmd/nerdlog
+}
+
+check() {
+	go test ./... -count 1 -v -p 1
+}
+
+package() {
+	install -Dm0755 bin/"$pkgname" -t "$pkgdir"/usr/bin/
+
+	install -Dm0644 docs/*.md -t "$pkgdir"/usr/share/doc/"$pkgname"/
+}
+
+sha512sums="
+36baa5c0c2555f11be9927090ee62846d9a45185ee012245d74c71002d19d6d4c907c550b98c4304f386a841cab470869d5e381f722155e29cd9a6d5de575212  nerdlog-1.13.0.tar.gz
+43be3962b1b446f75adc9d48a42dd0694d8a830e420ca6c1deffc185378d64b61188b2f9b63cb89c76480f2e2912d0cec9e584f32fa80d37d01c344835b49f7f  update-modules.patch
+"

@@ -1,0 +1,41 @@
+# Contributor: Kiyoshi Aman <kiyoshi.aman@gmail.com>
+# Maintainer: Hannes Braun <hannes@hannesbraun.net>
+pkgname=git-cola
+pkgver=4.20.1
+pkgrel=0
+pkgdesc="GUI application for git built on Python & Qt"
+url="https://git-cola.github.io"
+arch="noarch !armhf" # py3-qt6
+license="GPL-2.0-or-later"
+depends="python3 py3-qt6 py3-qtpy"
+makedepends="py3-setuptools py3-setuptools_scm py3-gpep517 py3-installer py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-doc $pkgname-pyc"
+source="git-cola-$pkgver.tar.gz::https://github.com/git-cola/git-cola/archive/v$pkgver.tar.gz"
+# testsuite hangs after a while.
+options="!check"
+
+build() {
+	export SETUPTOOLS_SCM_PRETEND_VERSION=$pkgver
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 1
+}
+
+check() {
+	pytest
+}
+
+package() {
+	gpep517 install-wheel --destdir "$pkgdir" \
+		.dist/git_cola*.whl
+	make DESTDIR="$pkgdir" prefix=/usr \
+		install-desktop-files \
+		install-icons \
+		install-htmldocs \
+		install-metainfo
+}
+
+sha512sums="
+08b11bda681a5bd96170b46347698eb963d7e50a23f71de33317d4afd9966cfe3c06d83406ac681565e877f9afe50244df30d7ee68c1564789aa2d852f768b32  git-cola-4.20.1.tar.gz
+"

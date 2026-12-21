@@ -1,0 +1,43 @@
+# Contributor: Jacek Pruciak <alpine@juniorjpdj.pl>
+# Maintainer: Jacek Pruciak <alpine@juniorjpdj.pl>
+pkgname=py3-dirty-equals
+pkgver=0.11.0
+pkgrel=0
+pkgdesc="Doing dirty (but extremely useful) things with equals."
+url="https://github.com/samuelcolvin/dirty-equals"
+license="MIT"
+arch="noarch"
+depends="py3-tz"
+makedepends="py3-gpep517 py3-installer py3-wheel py3-hatchling"
+checkdepends="py3-pytest tzdata"
+subpackages="$pkgname-pyc"
+source="https://github.com/samuelcolvin/dirty-equals/archive/v$pkgver/dirty-equals-$pkgver.tar.gz"
+builddir="$srcdir/dirty-equals-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	# needs pytest-examples but that requires ruff that limits it a bunch
+	local ignore="--ignore=tests/test_docs.py"
+
+	# needs pydantic, which introduces circular dep
+	ignore="$ignore --ignore=tests/test_other.py"
+
+	# https://github.com/samuelcolvin/dirty-equals/issues/97
+	local k="not test_is_datetime[unix-int] and not test_is_datetime[unix-float]"
+
+	pytest $ignore -k "$k"
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+eb4e8725305dbe60b76171d7c4ad4c11ccf9d882e8b4adab7fd9937e580abae512e83e8f0691935c483e727b60c2f8d4881e03e15e74376c52556817f5db83b5  dirty-equals-0.11.0.tar.gz
+"

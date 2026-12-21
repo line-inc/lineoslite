@@ -1,0 +1,28 @@
+# Contributor: Milan P. Stanić <mps@arvanta.net>
+# Maintainer: Milan P. Stanić <mps@arvanta.net>
+pkgname=opensbi
+# XXX: Updates require rebuilds of main/u-boot.
+pkgver=1.9
+pkgrel=0
+pkgdesc="risc-v open source supervisor binary interface"
+url="https://github.com/riscv/opensbi"
+arch="riscv64"
+license="BSD-2-Clause"
+options="!check" # no tests
+makedepends="bash python3"
+source="$pkgname-$pkgver.tar.gz::https://github.com/riscv/opensbi/archive/refs/tags/v$pkgver.tar.gz
+	"
+
+build() {
+	make PLATFORM=generic BUILD_INFO=y
+}
+
+package() {
+	mkdir -p "$pkgdir"/usr/share/opensbi/generic/firmware
+	cp $builddir/build/platform/generic/firmware/*elf "$pkgdir"/usr/share/opensbi/generic/firmware
+	cp $builddir/build/platform/generic/firmware/*bin "$pkgdir"/usr/share/opensbi/generic/firmware
+}
+
+sha512sums="
+dbefd522516a63fae91a0ddad13a5230e65888f4171361ebc8d84d21649ea2000a96e3cbd5f862a91962c92e254d27b62ee2ffd27f33ae8fc88a6f0cb93e37d6  opensbi-1.9.tar.gz
+"

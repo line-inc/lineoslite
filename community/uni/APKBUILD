@@ -1,0 +1,34 @@
+# Contributor: omni <omni@gitlab.alpinelinux.org>
+# Maintainer: omni <omni@gitlab.alpinelinux.org>
+maintainer="omni <omni@gitlab.alpinelinux.org>"
+pkgname=uni
+pkgver=2.10.0
+pkgrel=1
+pkgdesc="Query the Unicode database from the commandline"
+url="https://github.com/arp242/uni"
+license="MIT"
+arch="all"
+makedepends="go"
+subpackages="$pkgname-doc"
+options="net" # go
+source="$pkgname-$pkgver.tar.gz::https://github.com/arp242/uni/archive/v$pkgver.tar.gz"
+
+build() {
+	go build -v .
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 uni -t "$pkgdir"/usr/bin/
+
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/"$pkgname"/
+	install -Dm644 CHANGELOG.md README.md -t "$pkgdir"/usr/share/doc/"$pkgname"/
+	install -Dm755 dmenu-uni -t "$pkgdir"/usr/share/doc/"$pkgname"/examples/
+}
+
+sha512sums="
+0791a00e46801df95ae81f83726fdc9234c1b626c3051fa1b170d01749ed2fa2c50c0733a70a9652d7ec4b8d7d661a9bfb19ba2c12aafb850e6bba0fd56aafd7  uni-2.10.0.tar.gz
+"

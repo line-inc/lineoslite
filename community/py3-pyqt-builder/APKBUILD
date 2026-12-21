@@ -1,0 +1,33 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=py3-pyqt-builder
+pkgver=1.21.0
+pkgrel=0
+pkgdesc="The PEP 517 compliant PyQt build system"
+url="https://www.riverbankcomputing.com/software/pyqt-builder/"
+arch="noarch"
+license="custom:sip"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://pypi.python.org/packages/source/P/PyQt-builder/pyqt_builder-$pkgver.tar.gz"
+options="!check" # No tests
+builddir="$srcdir/pyqt_builder-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+0e81e3e5fee69c4eb35ca7b7cac28a7e470f3b7c7b86627d7fd95da5bf28ad16c7e97b49c7b23bff9c7389d31cff32518c5660964e10d5f28f859fd50ed138f8  pyqt_builder-1.21.0.tar.gz
+"

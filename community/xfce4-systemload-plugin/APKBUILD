@@ -1,0 +1,38 @@
+# Maintainer: Daniel Fancsali <fancsali@gmail.com>
+pkgname=xfce4-systemload-plugin
+pkgver=1.4.0
+pkgrel=0
+pkgdesc="System load plugin for the Xfce Panel"
+url="https://docs.xfce.org/panel-plugins/xfce4-systemload-plugin/start"
+arch="all"
+license="BSD-2-Clause"
+makedepends="
+	cmake
+	glib-dev
+	gtk+3.0-dev
+	libgtop-dev
+	libxfce4ui-dev
+	libxfce4util-dev
+	meson
+	upower-dev
+	xfce4-panel-dev"
+subpackages="$pkgname-lang"
+source="https://archive.xfce.org/src/panel-plugins/xfce4-systemload-plugin/${pkgver%.*}/xfce4-systemload-plugin-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+ebb444eb91f032eb64f5b38e14d1a6e9e23ac0c38f41705d389e48878540663556435d26997de88a3116351bd72db8b02718cdd525961f8e35c62a3980438e68  xfce4-systemload-plugin-1.4.0.tar.xz
+"

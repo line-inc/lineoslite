@@ -1,0 +1,25 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -10,7 +10,7 @@ futures = { version = "0.3.34", default-
+ indexmap = { version = "^2.3", default-features = false, features = ["serde", "std"] }
+ libc = { version = "0.2", features = ["extra_traits"] }
+ log = { version = "0.4", features = ["std"] }
+-nix = { version = "0.30", default-features = false }
++nix = { version = "0.31", default-features = false }
+ nom = { version = "7" }
+ regex = { version = "1" }
+ rusty-fork = { version = "0.3.0" }
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2119,9 +2119,9 @@ checksum = "650eef8c711430f1a879fdd01d47
+ 
+ [[package]]
+ name = "nix"
+-version = "0.30.1"
++version = "0.31.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "74523f3a35e05aba87a1d978330aef40f67b0304ac79c1c00b294c9830543db6"
++checksum = "cf20d2fde8ff38632c426f1165ed7436270b44f199fc55284c38276f9db47c3d"
+ dependencies = [
+  "bitflags 2.10.0",
+  "cfg-if",

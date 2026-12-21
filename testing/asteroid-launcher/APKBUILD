@@ -1,0 +1,74 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=asteroid
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=asteroid-launcher
+pkgver=2.1_git20260909
+pkgrel=2
+_commit="c8c4d4bd469c8ae5223f4bb7a58e3c96982eb1d9"
+pkgdesc="AsteroidOS launcher and Wayland compositor based on Qt, QML and QtWayland"
+url="https://github.com/AsteroidOS/asteroid-launcher"
+# armhf blocked by qt6-qtdeclarative
+# loongarch64 blocked due to for some reason not finding the nemo-qml-plugin-calendar QML module
+arch="all !armhf !riscv64 !loongarch64"
+license="BSD-3-Clause AND MIT"
+depends="
+	asteroid-icons-ion
+	asteroid-languages
+	asteroid-wallpapers
+	mce
+	nemo-qml-plugin-calendar
+	nemo-qml-plugin-configuration
+	qt6-qt5compat
+	"
+# Normally we shouldn't hard depend on fonts, but in this case these fonts are
+# hardcoded for some supported watchfaces
+depends="$depends
+	font-noto-emoji
+	font-opensans
+	font-raleway-otf
+	font-roboto
+	"
+makedepends="
+	dsme-dev
+	elogind-dev
+	extra-cmake-modules
+	libmce-qt-dev
+	libngf-qt-dev
+	libusb-moded-qt-dev
+	mce-dev
+	mlite-dev
+	nemo-keepalive-dev
+	qml-asteroid-dev
+	qt6-qtbase-dev
+	qt6-qtbase-private-dev
+	qt6-qtdeclarative-dev
+	qt6-qtdeclarative-private-dev
+	qt6-qtwayland-dev
+	qt6-qtwayland-private-dev
+	samurai
+	timed-dev
+	"
+subpackages="$pkgname-dbg"
+source="$pkgname-$_commit.tar.gz::https://github.com/AsteroidOS/asteroid-launcher/archive/$_commit.tar.gz"
+options="!check" # no tests
+builddir="$srcdir/$pkgname-$_commit"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -dm755 "$pkgdir"/usr/share/translations
+	lrelease6 -idbased i18n/asteroid-launcher.*.ts
+	cp i18n/asteroid-launcher.*.qm "$pkgdir"/usr/share/translations/
+}
+
+sha512sums="
+426765cdbcf4a573394157949ce14db9c758620348c28b4dc5dcb01a440caa2c593ab50768759f204b91dcc439a3dbb448c3f6149da6279e688858adb8ffa8f8  asteroid-launcher-c8c4d4bd469c8ae5223f4bb7a58e3c96982eb1d9.tar.gz
+"

@@ -1,0 +1,39 @@
+# Contributor: Jonas <spameier+alpine@proton.me>
+# Maintainer: Jonas <spameier+alpine@proton.me>
+pkgname=masky
+pkgver=0.2.1
+pkgrel=0
+pkgdesc="Python library with CLI allowing to remotely dump domain user credentials via an ADCS"
+url="https://github.com/Z4kSec/Masky"
+arch="noarch"
+license="MIT"
+depends="
+	py3-asn1
+	py3-asn1crypto
+	py3-colorama
+	py3-cryptography
+	py3-impacket
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://files.pythonhosted.org/packages/source/m/masky/masky-$pkgver.tar.gz"
+options="!check" # no tests provided
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+1437613fd402a32b44aa2b5ec813fb17a5136cd139ebb4f51fcff0c8cc8cbbd981527a64f5d62c7a3a65aaee3d89b01e0a5036f8d91bc17038f60c8e3aef60ec  masky-0.2.1.tar.gz
+"

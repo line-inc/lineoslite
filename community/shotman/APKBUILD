@@ -1,0 +1,42 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=shotman
+pkgver=0.5.1
+pkgrel=0
+pkgdesc="Uncompromising screenshot GUI for Wayland"
+url="https://git.sr.ht/~whynothugo/shotman"
+arch="all"
+license="ISC"
+depends="slurp"
+makedepends="cargo libxkbcommon-dev scdoc cargo-auditable"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="shotman-$pkgver.tar.gz::https://git.sr.ht/~whynothugo/shotman/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-v$pkgver"
+options="net" # fetch dependencies
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	export SHOTMAN_VERSION=$pkgver
+	make build
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	DESTDIR="$pkgdir" PREFIX="/usr" make install --trace
+}
+
+sha512sums="
+8366a4dda398a1bfbb12b6c188000e5126716f8f53c4c29335de329fc08503165edb915ca15d47bd40e6fd9f18ba2fd41df43a50818b4cd0c975e9b7508613ca  shotman-0.5.1.tar.gz
+"

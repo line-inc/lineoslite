@@ -1,0 +1,26 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=drm_info
+pkgver=2.11.0
+pkgrel=0
+pkgdesc="Small utility to dump info about DRM devices"
+url="https://gitlab.freedesktop.org/emersion/drm_info"
+license="MIT"
+arch="all"
+options="!check" # no test suite
+makedepends="meson libdrm-dev pciutils-dev json-c-dev scdoc"
+subpackages="$pkgname-doc"
+source="https://gitlab.freedesktop.org/emersion/drm_info/-/archive/v$pkgver/drm_info-v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-v$pkgver"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+da082128b1bbffc0203e501d5cf333889c5c668f1c699763ee1741872c2841a81c095bc99f69ba90b49ebdf18d8abc4b0a8320cac0bb77de0f7e85f055d91ee2  drm_info-v2.11.0.tar.gz
+"

@@ -1,0 +1,47 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Hugo Osvaldo Barrera <hugo@whynothugo.nl>
+pkgname=py3-slidge-style-parser
+pkgver=0.3.0
+pkgrel=0
+_pkgreal=slidge-style-parser
+pkgdesc="Style parser for Slidge"
+url="https://pypi.org/project/slidge-style-parser/"
+arch="all"
+license="AGPL-3.0-or-later"
+subpackages="$pkgname-pyc"
+makedepends="
+	cargo
+	py3-gpep517
+	py3-setuptools
+	py3-setuptools-rust
+	py3-setuptools_scm
+	py3-wheel
+	"
+checkdepends="py3-pytest"
+source="https://files.pythonhosted.org/packages/source/s/slidge-style-parser/slidge_style_parser-$pkgver.tar.gz"
+builddir="$srcdir/slidge_style_parser-$pkgver"
+options="net" # cargo fetch
+
+prepare() {
+	default_prepare
+
+	cargo fetch --locked
+}
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -Pm pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+4d73fe6c65f3c1a5da2987e0bf8200b39b40dfadd516fc701f888a5f29f5d9731e8750baf7d53f7dcf0fe82aa0e124d50d92012fb87451ad6e711b062b9eb946  slidge_style_parser-0.3.0.tar.gz
+"

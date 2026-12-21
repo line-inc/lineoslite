@@ -1,0 +1,28 @@
+# Contributor: Patrycja Rosa <alpine@ptrcnull.me>
+# Maintainer:
+pkgname=netifrc
+pkgver=0.7.14
+pkgrel=2
+pkgdesc="Gentoo Network Interface Management Scripts"
+url="https://gitweb.gentoo.org/proj/netifrc.git/"
+arch="noarch"
+license="BSD-2-Clause"
+makedepends="eudev-dev"
+subpackages="$pkgname-doc $pkgname-openrc $pkgname-udev"
+source="https://gitweb.gentoo.org/proj/netifrc.git/snapshot/netifrc-$pkgver.tar.gz"
+
+build() {
+	make PREFIX=/usr SYSCONFDIR=/etc SBINDIR=/sbin all
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr SYSCONFDIR=/etc SBINDIR=/sbin install
+}
+
+sha512sums="
+091240d40f72a34d947982474fe57ac2ae38a50b2ab0f75250782b86f92a243e3f5feed7d4373b6ed13d8dc7d486e0f4bbd26c829d7b85f574d955e88c54aa68  netifrc-0.7.14.tar.gz
+"

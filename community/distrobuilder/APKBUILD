@@ -1,0 +1,61 @@
+# Contributor: Carlo Landmeter <clandmeter@alpinelinux.org>
+# Maintainer: Sean McAvoy <seanmcavoy@gmail.com>
+pkgname=distrobuilder
+pkgver=3.4.0
+pkgrel=1
+pkgdesc="System container image builder"
+url="https://linuxcontainers.org/distrobuilder/"
+arch="all !armhf !armv7"
+license="Apache-2.0"
+depends="gnupg xz"
+makedepends="go linux-headers"
+subpackages="$pkgname-lxc::noarch $pkgname-lxd::noarch $pkgname-incus::noarch $pkgname-doc"
+checkdepends="squashfs-tools"
+options="net"
+source="$pkgname-$pkgver.tar.gz::https://github.com/lxc/distrobuilder/archive/refs/tags/v$pkgver.tar.gz
+	skip-testverifyfile.patch
+	"
+options="net"
+
+export GOFLAGS="$GOFLAGS -modcacherw -tags=containers_image_storage_stub,containers_image_docker_daemon_stub,containers_image_openpgp"
+
+build() {
+	go build -o out ./distrobuilder
+}
+
+check() {
+	# FIXME: skip some failing tests
+	go test -v -skip "TestIncus*|TestGetLatestRelease" ./...
+}
+
+package() {
+	install -Dm755 out "$pkgdir"/usr/bin/$pkgname
+	install -Dm644 -t "$pkgdir"/usr/share/doc/distrobuilder doc/*.md
+	install -Dm644 -t "$pkgdir"/usr/share/doc/distrobuilder/examples doc/examples/*.yaml
+}
+
+lxc() {
+	pkgdesc="$pkgdesc (for LXC)"
+	depends="$pkgname"
+	install_if="$pkgname=$pkgver-r$pkgrel lxc"
+	mkdir -p "$subpkgdir"
+}
+
+lxd() {
+	pkgdesc="$pkgdesc (for LXD)"
+	depends="$pkgname squashfs-tools"
+	install_if="$pkgname=$pkgver-r$pkgrel lxd"
+	mkdir -p "$subpkgdir"
+}
+
+incus() {
+	pkgdesc="$pkgdesc (for incus)"
+	depends="$pkgname squashfs-tools"
+	install_if="$pkgname=$pkgver-r$pkgrel incus"
+	mkdir -p "$subpkgdir"
+}
+
+sha512sums="
+2c7033d94bfbe268ed50a2acc5df4b7bdd62b0c4e2b1aee048798e12808a00f8dbc9986a551802c1706ba14766a72d3346f41acc0c2bd296f0b9ada03d83c217  distrobuilder-3.4.0.tar.gz
+fe26a5e906a70f250028498e91358731a12bb5cf750c294e0d1bde90c62bf3412c0571cc1a008230603135ce7a1c69d7210d97dac922f70d9291bcf65569177e  skip-testverifyfile.patch
+"

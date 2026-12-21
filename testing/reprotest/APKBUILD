@@ -1,0 +1,41 @@
+# Contributor: Antoine Fontaine <antoine.fontaine@epfl.ch>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=reprotest
+_pyname=reprotest
+pkgver=0.7.33
+pkgrel=0
+pkgdesc="Build packages and check them for reproducibility"
+url="https://salsa.debian.org/reproducible-builds/reprotest"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="diffoscope py3-rstr py3-distro py3-setuptools"
+makedepends="
+	py3-gpep517
+	py3-wheel
+	"
+checkdepends="dpkg py3-pytest"
+_pypiprefix="${_pyname%"${_pyname#?}"}"
+subpackages="$pkgname-pyc"
+source="https://salsa.debian.org/reproducible-builds/reprotest/-/archive/$pkgver/reprotest-$pkgver.tar.gz"
+options="!check" # missing disorderfs
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+83a78d3c430317f1ca0b4d288eb40f9543f806aa06a4a6bd844ef4ced77e4e1091a10a2ff90406dfcacc318cf2991673684df564e199516068031f47f92e14ca  reprotest-0.7.33.tar.gz
+"

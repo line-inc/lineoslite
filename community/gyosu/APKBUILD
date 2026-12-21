@@ -1,0 +1,23 @@
+maintainer="Hannes Braun <hannes@hannesbraun.net>"
+pkgname=gyosu
+pkgver=0.3.0
+pkgrel=0
+pkgdesc="simple C documentation generator"
+url="https://codeberg.org/emersion/gyosu"
+arch="all"
+license="AGPL-3.0-only"
+makedepends="go"
+source="https://codeberg.org/emersion/gyosu/releases/download/v$pkgver/gyosu-$pkgver.tar.gz"
+options="net !check" # no test suite
+
+build() {
+	go build .
+}
+
+package() {
+	install -Dm755 gyosu -t "$pkgdir"/usr/bin
+}
+
+sha512sums="
+ef229d8cf03425b5def23a88a00cb7574fc2826c97f0f2d86438c95906907fa79d99d24a951db060ad07f347ae408376c55f60cf68c5c9a5145ec1b1ce38ebb0  gyosu-0.3.0.tar.gz
+"

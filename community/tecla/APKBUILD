@@ -1,0 +1,35 @@
+# Contributor: Krassy Boykinov <kboykinov@teamcentrixx.com>
+maintainer="team/gnome <kboykinov@teamcentrixx.com>"
+pkgname=tecla
+pkgver=51.0
+pkgrel=0
+pkgdesc="Libadwaita keyboard layout viewer for the Gnome Desktop"
+url="https://gitlab.gnome.org/GNOME/tecla"
+arch="all"
+license="GPL-2.0-or-later"
+options="!check" # no tests
+makedepends="
+	gtk4.0-dev
+	libadwaita-dev
+	libxkbcommon-dev
+	meson
+	"
+subpackages="$pkgname-dev $pkgname-lang" # !! watch for -doc in future updates
+source="https://download.gnome.org/sources/tecla/${pkgver%%.*}/tecla-$pkgver.tar.xz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	# move pkgconfigs to /usr/lib/
+	mkdir -p "$pkgdir"/usr/lib/
+	mv "$pkgdir"/usr/share/pkgconfig "$pkgdir"/usr/lib/
+
+}
+
+sha512sums="
+4c54087f4742c14b94a80b50be32c3a891591f3ea1ae3ba8f4b677480a610beee9855ca7f000ed9869b8350bf54b61584799e371c35d706724fa3ea8f5406157  tecla-51.0.tar.xz
+"

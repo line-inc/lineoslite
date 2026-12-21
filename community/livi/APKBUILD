@@ -1,0 +1,42 @@
+# Contributor: Krassy Boykinov <kboykinov@teamcentrixx.com>
+maintainer="team/phosh <achill@achill.org>"
+pkgname=livi
+pkgver=0.6.1
+pkgrel=0
+pkgdesc="Small video player targeting mobile devices"
+url="https://gitlab.gnome.org/guidog/livi"
+arch="all"
+license="LGPL-2.1-or-later"
+depends="
+	gst-plugins-rs-gtk4
+	"
+makedepends="
+	desktop-file-utils
+	gst-plugins-bad-dev
+	gst-plugins-base-dev
+	gstreamer-dev
+	gtk4.0-dev
+	libadwaita-dev
+	meson
+	"
+checkdepends="appstream-glib"
+subpackages="$pkgname-lang"
+source="https://sources.phosh.mobi/releases/livi/livi-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+8e212ed1d79cac7b964065a587aab3fc6d5277c9b662a54074299de8514bc63640622e65fd34540291381f995f748f110f9ab7baaf14485d416ab293d8fc92a7  livi-0.6.1.tar.xz
+"

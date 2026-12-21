@@ -1,0 +1,53 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=hyperfine
+pkgver=2.0.0
+pkgrel=1
+pkgdesc="Command-line benchmarking tool"
+url="https://github.com/sharkdp/hyperfine"
+arch="all"
+license="Apache-2.0 AND MIT"
+makedepends="cargo cargo-auditable"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-fish-completion
+	"
+source="https://github.com/sharkdp/hyperfine/archive/v$pkgver/hyperfine-$pkgver.tar.gz"
+options="net"
+
+export CARGO_PROFILE_RELEASE_OPT_LEVEL="z"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	export SHELL_COMPLETIONS_DIR="./completions"
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test all --frozen
+}
+
+package() {
+	install -Dm755 target/release/hyperfine \
+		"$pkgdir"/usr/bin/hyperfine
+	install -Dm644 doc/hyperfine.1 \
+		"$pkgdir"/usr/share/man/man1/hyperfine.1
+
+	install -Dm644 completions/hyperfine.bash \
+		"$pkgdir/usr/share/bash-completion/completions/hyperfine"
+	install -Dm644 completions/_hyperfine \
+		"$pkgdir/usr/share/zsh/site-functions/_hyperfine"
+	install -Dm644 completions/hyperfine.fish \
+		"$pkgdir/usr/share/fish/vendor_completions.d/hyperfine.fish"
+}
+
+sha512sums="
+60d45aad78dca037b766af40bd1b6a37bfc9229b54531e4418d4772357caaf902d9126765895f469c4332ff733f454ca0e4f3dd6203d8611f08ce6991ff8cc43  hyperfine-2.0.0.tar.gz
+"

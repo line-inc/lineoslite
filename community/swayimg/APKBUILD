@@ -1,0 +1,97 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=swayimg
+pkgver=5.7
+pkgrel=1
+pkgdesc="Image viewer for Sway"
+url="https://github.com/artemsen/swayimg"
+# riscv64: blocked by luajit
+# s390x: optional libjxl, but nobody is using this on s390x
+arch="all !riscv64 !s390x"
+license="MIT"
+makedepends="
+	bash-completion-dev
+	cairo-dev
+	exiv2-dev
+	giflib-dev
+	json-c-dev
+	libexif-dev
+	libheif-dev
+	libjpeg-turbo-dev
+	libjxl-dev
+	librsvg-dev
+	libwebp-dev
+	libxkbcommon-dev
+	luajit-dev
+	meson
+	openjpeg-dev
+	wayland-dev
+	wayland-protocols
+	"
+subpackages="
+	$pkgname-full
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/artemsen/swayimg/archive/v$pkgver/swayimg-$pkgver.tar.gz"
+options="!check"  # no tests provided
+
+build() {
+	msg 'Building basic variant'
+	_build output \
+		-Dheif=disabled \
+		-Djxl=disabled \
+		-Dsvg=disabled \
+		-Dwebp=disabled
+
+	msg 'Building full variant'
+	_build output-full \
+		-Dbash=disabled \
+		-Dman=false
+}
+
+_build() {
+	local outdir=$1; shift
+
+	abuild-meson \
+		-Db_lto=true \
+		-Dgif=enabled \
+		-Dheif=enabled \
+		-Djpeg=enabled \
+		-Djp2=enabled \
+		-Djxl=enabled \
+		-Dpng=enabled \
+		-Dsvg=enabled \
+		-Dwebp=enabled \
+		-Dexif=enabled \
+		-Dbash=enabled \
+		-Dzsh=enabled \
+		-Dversion=$pkgver \
+		"$@" \
+		. "$outdir"
+	meson compile -C "$outdir"
+}
+
+package() {
+	pkgdesc="$pkgdesc - with support for basic formats"
+	provider_priority="100"  # highest (other provider is swayimg-full)
+
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	install -D -m644 extra/example.lua "$pkgdir"/etc/xdg/$pkgname/init.lua
+}
+
+full() {
+	pkgdesc="$pkgdesc - with support for all formats"
+	provides="$pkgname=$pkgver-r$pkgrel"
+	provider_priority="10"  # lowest (other provider is swayimg)
+
+	cd "$builddir"
+
+	DESTDIR="$subpkgdir" meson install --no-rebuild -C output-full
+	install -D -m644 extra/example.lua "$subpkgdir"/etc/xdg/$pkgname/init.lua
+}
+
+sha512sums="
+67ed50035c9425aa04dcd24685a2b09c6794fd7ff81c350be6d1c5ea59befc57de697146b39e09a75ffa704194ae5079b991fad7d7e84c23c7a96bc87e3465c9  swayimg-5.7.tar.gz
+"

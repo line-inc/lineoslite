@@ -1,0 +1,25 @@
+# Contributor: Sergiy Stupar <owner@sestolab.pp.ua>
+# Maintainer: Sergiy Stupar <owner@sestolab.pp.ua>
+pkgname=ttyplot
+pkgver=1.7.6
+pkgrel=0
+pkgdesc="Realtime plotting utility for terminal/console with data input from stdin"
+url="https://github.com/tenox7/ttyplot"
+arch="all"
+options="!check" # No tests
+license="Apache-2.0"
+makedepends="ncurses-dev"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/tenox7/ttyplot/archive/$pkgver.tar.gz"
+
+build() {
+	make
+}
+
+package() {
+	make MANPREFIX=/usr/share/man PREFIX=/usr DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+4a30227a97bacb78f384f6010766ec1495ed5774268939c8c2c7a4cb3e06e8fc7cfb1db6400adaa7a3c851ea34ff04626f70034cad49bd70a829a1aea3665cae  ttyplot-1.7.6.tar.gz
+"

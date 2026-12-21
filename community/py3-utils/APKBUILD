@@ -1,0 +1,52 @@
+# Contributor: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+maintainer="Marian Buschsieweke <marian.buschsieweke@posteo.net>"
+pkgname=py3-utils
+_pkgname=python-utils
+pkgver=4.2.2
+pkgrel=0
+pkgdesc="Convenient utilities not included with the standard Python install"
+url="https://github.com/WoLpH/python-utils"
+arch="noarch"
+license="BSD-3-Clause"
+depends="
+	py3-typing-extensions
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-uv-build
+	py3-wheel
+	"
+checkdepends="
+	py3-loguru
+	py3-pytest
+	py3-pytest-asyncio
+	py3-pytest-cov
+	"
+subpackages="$pkgname-pyc"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/wolph/python-utils/archive/refs/tags/v$pkgver.tar.gz
+	"
+
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+e048e6b695c2c5e589bb2f6841f67b696615988a75d3466fe39fa4c747de1a7b3180ad1b558a846cc8682be92037bd226a57dd6d48b95a6ae9bf640a2f4b0c96  py3-utils-4.2.2.tar.gz
+"

@@ -1,0 +1,60 @@
+# Contributor: Anjandev Momi <anjan@momi.ca>
+# Contributor: Guy Godfroy <guy.godfroy@gugod.fr>
+# Maintainer: Ferass El Hafidi <funderscore@postmarketos.org>
+pkgname=biboumi
+pkgver=9.0_git20251207
+pkgrel=1
+pkgdesc="XMPP to IRC gateway"
+options="!check" # has no tests
+url="https://biboumi.codeberg.page/"
+arch="all"
+license="Zlib"
+pkgusers="biboumi"
+pkggroups="biboumi"
+makedepends="
+	botan3-dev
+	cmake
+	expat-dev
+	gnu-libiconv-dev
+	libidn-dev
+	libpq-dev
+	udns-dev
+	util-linux-dev
+	samurai
+	"
+install="$pkgname.pre-install"
+subpackages="$pkgname-doc $pkgname-openrc"
+_commit="bf958d0e34e7d8a39dccfcf3c64f72ef0db41f73"
+source="$pkgname-$pkgver.tar.gz::https://codeberg.org/poezio/biboumi/archive/$_commit.tar.gz
+	$pkgname.initd
+	"
+builddir="$srcdir/$pkgname"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build -G Ninja \
+		-Wno-dev \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+		-DWITH_BOTAN=True \
+		-DWITHOUT_SYSTEMD=False \
+		$CMAKE_CROSSOPTS .
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --build build --target install
+
+	install -Dm755 "$srcdir"/biboumi.initd "$pkgdir"/etc/init.d/biboumi
+	install -Dm644 "$builddir"/conf/biboumi.cfg "$pkgdir"/etc/biboumi/biboumi.cfg.example
+
+	rm -rf "$pkgdir"/usr/lib/systemd
+}
+
+sha512sums="
+52d58ceeb985767da34b6a243623151705eeef362541a1e79a2d9c20d23919d542548c1f8d58abe10b239ce0d74dd5ffd9329d9b7e16a3ecf4deecd80b814bb5  biboumi-9.0_git20251207.tar.gz
+0a7fe41c1455ffc8a9d524795ea3c2591290d8414f3ed51a33dd0548d1acb00a218c5dd451a5705540f754b466097c834ada777db07df892c7347be75d129039  biboumi.initd
+"

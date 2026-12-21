@@ -1,0 +1,36 @@
+# Maintainer: Graham King <grking.email@gmail.com>
+maintainer="Graham King <grking.email@gmail.com>"
+pkgname=ekphos
+pkgver=0.25.10
+pkgrel=0
+pkgdesc="A lightweight, fast, terminal-based markdown research tool inspired by Obsidian"
+url="https://www.ekphos.xyz/"
+arch="all"
+license="MIT"
+options="net" # cargo fetch
+makedepends="cargo cargo-auditable"
+subpackages="$pkgname-doc"
+source="https://github.com/hanebox/ekphos/archive/v$pkgver/ekphos-$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 ./target/release/ekphos "$pkgdir/usr/bin/$pkgname"
+	install -Dm644 ./LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+
+sha512sums="
+d411eeb8c8ec0fe87bdf6dc7755255b39021d53254781d8c72cc74eb37353525ec9367e77dc2f1ea360314e8f4eac726edee1bc632910a23b3d652740120e571  ekphos-0.25.10.tar.gz
+"

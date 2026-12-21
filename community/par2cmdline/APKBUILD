@@ -1,0 +1,28 @@
+# Maintainer: Simon Rupf <simon@rupf.net>
+pkgname=par2cmdline
+pkgver=2.0.0
+pkgrel=0
+pkgdesc="PAR 2.0 compatible file verification and repair tool"
+url="https://github.com/Parchive/par2cmdline#par2cmdline"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="cmake samurai"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/Parchive/par2cmdline/releases/download/v$pkgver/par2cmdline-$pkgver.tar.bz2"
+
+build() {
+	cmake -B build-cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build-cmake
+}
+
+check() {
+	ctest --test-dir build-cmake
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build-cmake
+}
+
+sha512sums="
+0f00347070d1ba17c55f703b0fc8587f19309da963c7f1bdafa4fe9ea7acaf3b07ce34ccf9fa9428face537d8460fc507cb1a6a1634367599137771adb280dc4  par2cmdline-2.0.0.tar.bz2
+"

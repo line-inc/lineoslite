@@ -1,0 +1,97 @@
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: Michał Polański <michal@polanski.me>
+pkgname=container-libs
+pkgver=0.70.0
+pkgrel=0
+pkgdesc="Configuration files for container tools"
+url="https://github.com/podman-container-tools/container-libs"
+license="Apache-2.0"
+arch="noarch"
+options="!check" # no test suite
+makedepends="go-md2man"
+subpackages="$pkgname-doc"
+_podman_ver=6.2.0
+_skopeo_ver=1.25.1
+_buildah_ver=1.46.0
+_shortnames_ver=2025.03.19
+source="$pkgname-$pkgver.tar.gz::https://github.com/podman-container-tools/container-libs/archive/refs/tags/common/v$pkgver.tar.gz
+	https://github.com/containers/podman/archive/v$_podman_ver/podman-$_podman_ver.tar.gz
+	https://github.com/containers/skopeo/archive/v$_skopeo_ver/skopeo-$_skopeo_ver.tar.gz
+	https://github.com/containers/buildah/archive/v$_buildah_ver/buildah-$_buildah_ver.tar.gz
+	https://github.com/containers/shortnames/archive/v$_shortnames_ver/shortnames-$_shortnames_ver.tar.gz
+	"
+builddir="$srcdir/$pkgname-common-v$pkgver"
+
+list_vendors() {
+	unpack
+
+	for tool in podman-$_podman_ver skopeo-$_skopeo_ver buildah-$_buildah_ver; do
+		cd "$srcdir"/$tool
+		msg $tool
+		grep go.podman.io/common go.mod
+		grep go.podman.io/storage go.mod
+		grep go.podman.io/image go.mod
+	done
+}
+
+prepare() {
+	default_prepare
+
+	# set unqualified-search-registries
+	sed -E 's/# (unqualified-search-registries =).*/\1 ["docker.io"]/' -i "$builddir"/image/registries.conf
+}
+
+build() {
+	cd "$builddir"/common
+	make -C docs
+
+	cd "$builddir"/storage
+	make -C docs
+
+	cd "$builddir"/image
+	make docs
+}
+
+package() {
+	provides="containers-common=$pkgver-r$pkgrel"
+	install -d "$pkgdir"/etc/containers/certs.d
+	install -d "$pkgdir"/etc/containers/oci/hooks.d
+	install -d "$pkgdir"/var/lib/containers/sigstore
+
+	cd "$builddir"/common
+	install -Dm644 pkg/config/containers.conf "$pkgdir"/etc/containers/containers.conf
+	install -Dm644 pkg/config/containers.conf "$pkgdir"/usr/share/containers/containers.conf
+	install -Dm644 pkg/seccomp/seccomp.json "$pkgdir"/etc/containers/seccomp.json
+	install -Dm644 pkg/seccomp/seccomp.json "$pkgdir"/usr/share/containers/seccomp.json
+	make -C docs install PREFIX=/usr DESTDIR="$pkgdir"
+
+	cd "$builddir"/storage
+	install -Dm644 storage.conf "$pkgdir"/etc/containers/storage.conf
+	install -Dm644 storage.conf "$pkgdir"/usr/share/containers/storage.conf
+	make -C docs install DESTDIR="$pkgdir"
+
+	cd "$builddir"/image
+	install -Dm644 registries.conf "$pkgdir"/etc/containers/registries.conf
+	make install DESTDIR="$pkgdir"
+
+	cd "$srcdir"/skopeo-$_skopeo_ver
+	install -Dm644 default-policy.json "$pkgdir"/etc/containers/policy.json
+	install -Dm644 default.yaml "$pkgdir"/etc/containers/registries.d/default.yaml
+
+	cd "$srcdir"/shortnames-$_shortnames_ver
+	install -Dm644 shortnames.conf "$pkgdir"/etc/containers/registries.conf.d/00-shortnames.conf
+}
+
+doc() {
+	default_doc
+	provides="containers-common-doc=$pkgver-r$pkgrel"
+	pkgdesc="Man pages for container tools"
+}
+
+sha512sums="
+9f42e25bdce8ffd4d377da4d4e028eda24f939f2dd56319375fee01e3c971b9a778da852579d0e216bd0f7773588ed5be8ad537218e42e624865a767185f0ec8  container-libs-0.70.0.tar.gz
+10b1559e9e34023f30af29903f0bed91b0727feeaffa5aa3dcd6446f41b1cf086e8a0659334d1a932d3bb6cd42f40de1ae899ce4c56d351be1b5f96de4f94bcb  podman-6.2.0.tar.gz
+2e7b50690db3806c853b376c2258afaae91a8411189a23795441d4782773bc2f7d525a1c1b8ea4d3db33c7607da3d5fbe06a429ec64b8a3613f038f3519a42b3  skopeo-1.25.1.tar.gz
+965d70e8d77f83267c0b6ecc12ccc5849939e802a35a26d99d8d6418e936ad2a505ebadc9d26be073e23c8c2d964f7902ce9bb496327aca40b72a9c9e52b4aa1  buildah-1.46.0.tar.gz
+edadadda8920ac4880f2c44f396e5d4c844bf15c964d7ef5d14c68637ac43e0df91f4efd2be747bca74bd0da959ea21cc3200ab14b2b57aba5975cff8f2fbefa  shortnames-2025.03.19.tar.gz
+"

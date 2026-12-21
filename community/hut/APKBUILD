@@ -1,0 +1,34 @@
+# Contributor: Maxim Karasev <mxkrsv@disroot.org>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=hut
+pkgver=0.9.0
+pkgrel=0
+pkgdesc="command-line tool for sr.ht"
+url="https://sr.ht/~xenrox/hut"
+arch="all"
+license="AGPL-3.0-only"
+makedepends="go scdoc"
+subpackages="$pkgname-doc
+	$pkgname-zsh-completion
+	$pkgname-bash-completion
+	$pkgname-fish-completion"
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~xenrox/hut/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-v$pkgver"
+options="chmod-clean net" # fetch go dependencies
+
+build() {
+	make GOFLAGS="$GOFLAGS" all
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr \
+		FISHCOMPDIR=/usr/share/fish/vendor_completions.d install
+}
+
+sha512sums="
+e2f45b64059d3e5fe6b9ae6f0fc70292f4b56bed45fae73dcd17ad7271493a08463010049bdad4c5daa8a1f2ec236214b45b6367b4d4a3d5146802e00a5b1c45  hut-0.9.0.tar.gz
+"

@@ -1,0 +1,41 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=gnome-calendar
+pkgver=51.0
+pkgrel=0
+pkgdesc="Calendar application for GNOME"
+url="https://gitlab.gnome.org/GNOME/gnome-calendar"
+arch="all"
+license="GPL-3.0-or-later"
+depends="gsettings-desktop-schemas"
+makedepends="
+	blueprint-compiler
+	evolution-data-server-dev
+	geoclue-dev
+	geocode-glib-dev>=3.26.4-r1
+	glib-dev
+	gsettings-desktop-schemas-dev
+	gtk4.0-dev
+	libadwaita-dev
+	libical-dev
+	libgweather4-dev
+	meson
+	"
+options="!check" # Can't be run on release builds and we don't want debug asserts
+subpackages="$pkgname-lang"
+source="https://download.gnome.org/sources/gnome-calendar/${pkgver%%.*}/gnome-calendar-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+963af7cca4c13156529b41e96aabe3f695f101687ea155b00b27ec7b2c1f152800689f9b109d69adef828d5173c1a632cf1d726ba250fd91febfe121ebf9c419  gnome-calendar-51.0.tar.xz
+"

@@ -1,0 +1,50 @@
+# Contributor: Jake Buchholz Göktürk <tomalok@gmail.com>
+# Maintainer: Jake Buchholz Göktürk <tomalok@gmail.com>
+pkgname=docker-cli-buildx
+pkgver=0.39.1
+pkgrel=0
+_commit=334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+pkgdesc="A Docker CLI plugin for extended build capabilities"
+url="https://docs.docker.com/engine/reference/commandline/buildx_build"
+arch="all"
+license="Apache-2.0"
+makedepends="go"
+checkdepends="git"
+options="net"
+source="buildx-$pkgver.tar.gz::https://github.com/docker/buildx/archive/v$pkgver.tar.gz"
+
+# secfixes:
+#   0.38.1-r0:
+#     - CVE-2026-111943
+
+_buildx_installdir="/usr/libexec/docker/cli-plugins"
+
+builddir="$srcdir"/buildx-"$pkgver"
+
+build() {
+	PKG=github.com/docker/buildx
+	local ldflags="-X $PKG/version.Version=v$pkgver -X $PKG/version.Revision=$_commit -X $PKG/version.Package=$PKG"
+	go build -v -modcacherw -ldflags "$ldflags" -o docker-buildx ./cmd/buildx
+}
+
+check() {
+	# git_test.go:TestGetGitAttributesBadGitRepo fails outside of rootbld unless these are unset
+	unset GOCACHE GOTMPDIR GOMODCACHE
+	# integration tests need a git repository
+	git init -q .
+	# gitutil tests do not succeed inside abuild environment
+	local pkgs="$(go list -modcacherw ./... | grep -Ev 'gitutil')"
+	# Invalid UTF-8 hostname is rejected with Go 1.27.
+	go test -modcacherw -short \
+		-skip '^TestNormalizeHTTPHost$/^https_\x{FFFD}\.EXAMPLE\.COM$' \
+		$pkgs
+	./docker-buildx version
+}
+
+package() {
+	install -Dm755 docker-buildx "$pkgdir$_buildx_installdir"/docker-buildx
+}
+
+sha512sums="
+35f9fbca1b322c42908d2eeda06ef723e5f3cdd0cca33a2827bf477e287cda9d12763842ea15484f544ffc5ac9e34d14a81e788ee0db6698ce5748f1dc6aa567  buildx-0.39.1.tar.gz
+"

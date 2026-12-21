@@ -1,0 +1,71 @@
+# Contributor: Sean McAvoy <seanmcavoy@gmail.com>
+# Maintainer: Sean McAvoy <seanmcavoy@gmail.com>
+pkgname=exabgp
+pkgver=5.0.15
+pkgrel=0
+pkgdesc="BGP swiss army knife of networking"
+url="https://github.com/Exa-Networks/exabgp"
+arch="noarch"
+license="BSD-3-Clause"
+depends="py3-parsing py3-bitstring"
+makedepends="py3-setuptools py3-gpep517"
+checkdepends="
+	py3-hypothesis
+	py3-psutil
+	py3-pytest
+	py3-pytest-asyncio
+	py3-pytest-benchmark
+	py3-pytest-timeout
+"
+subpackages="$pkgname-doc $pkgname-openrc $pkgname-pyc"
+case "$CARCH" in
+	# tests/integration/test_connection_lifecycle.py opens real TCP sockets
+	# and hangs indefinitely establishing them on these builders; some of
+	# the hanging tests have no pytest-timeout marker, so the job runs
+	# until the 1h CI timeout instead of failing fast.
+	loongarch64|ppc64le|riscv64) options="$options !check" ;;
+esac
+pkgusers="exabgp"
+pkggroups="exabgp"
+install="$pkgname.pre-install"
+source="exabgp-$pkgver.tar.gz::https://github.com/Exa-Networks/exabgp/archive/refs/tags/$pkgver.tar.gz
+	exabgp.initd
+	exabgp.confd
+	"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	# venv must live outside builddir: exabgp's own check_tests_run gate
+	# (new upstream in 5.0.13) walks the whole source tree looking for
+	# stray test-named files, and would otherwise also find the installed
+	# copy of the long-standing, non-pytest src/exabgp/cli/test.py once
+	# it's materialized under a venv's site-packages inside that tree.
+	python3 -m venv --clear --without-pip --system-site-packages "$srcdir"/.testenv
+	"$srcdir"/.testenv/bin/python3 -m installer .dist/*.whl
+	"$srcdir"/.testenv/bin/python3 -m pytest
+}
+
+package() {
+	gpep517 install-wheel --destdir "$pkgdir" \
+		.dist/*.whl
+	rm -rf "$pkgdir"/usr/etc
+	install -Dm644 -t "$pkgdir"/etc/exabgp/ "$builddir"/etc/exabgp/*.conf
+	install -Dm644 -t "$pkgdir"/etc/exabgp/ "$builddir"/etc/exabgp/*.run
+	install -Dm644 -t "$pkgdir"/etc/exabgp/run "$builddir"/etc/exabgp/run/*
+	install -Dm644 "$builddir"/doc/man/exabgp.1 "$pkgdir"/usr/share/man/man1/exabgp.1
+	install -Dm644 "$builddir"/doc/man/exabgp.conf.5 "$pkgdir"/usr/share/man/man5/exabgp.conf.5
+	install -Dm755 "$srcdir"/exabgp.initd "$pkgdir"/etc/init.d/exabgp
+	install -Dm644 "$srcdir"/exabgp.confd "$pkgdir"/etc/conf.d/exabgp
+	PYTHONPATH="$builddir"/build/lib "$pkgdir"/usr/bin/exabgp --fi | sed "s/nobody/$pkgusers/g" > "$pkgdir"/etc/exabgp/exabgp.env
+}
+
+sha512sums="
+81a60c516be28f6c72554aac4f11dc383fd68a93fa6424144f99974e525f6263e43f2f4f64590a954a740c6a9e2a54a41ccbb5428d248e06ae2fb09405614a0e  exabgp-5.0.15.tar.gz
+0a6ee4116632d1d869216804d6ace385238347a871cf243b29cf3a77ed04366395ef4fdc28e749daf8f28f048e6eb8fd80bc82e74ad1e5f80b782548d7746a34  exabgp.initd
+32d54bfd02f13d75c5d544141a4e3569ae873ab1ea77cb697a4475f18329c5b4e15a59ab0345b77a20bdfbe60e8322eb373af1f8530f96d5be07f4fb69ccba80  exabgp.confd
+"

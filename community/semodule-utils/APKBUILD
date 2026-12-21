@@ -1,0 +1,25 @@
+# Contributor: Kevin Daudt <kdaudt@alpinelinux.org>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=semodule-utils
+pkgver=3.11
+pkgrel=0
+pkgdesc="SELinux semodule utilities"
+url="https://github.com/SELinuxProject/"
+arch="all"
+license="GPL-2.0-only"
+makedepends="libsepol-dev"
+options="!check" # No test suite
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/SELinuxProject/selinux/releases/download/$pkgver/semodule-utils-$pkgver.tar.gz"
+
+build() {
+	make
+}
+
+package() {
+	make install DESTDIR="$pkgdir"
+}
+
+sha512sums="
+aafa17a03b5087e70df77f03860c86699e9cb727796dedf760de1bb10bd6e794221f8b4435a25c8e722f2d255010d8a9ef3766ffe998f2138c4e2f947faa05f6  semodule-utils-3.11.tar.gz
+"

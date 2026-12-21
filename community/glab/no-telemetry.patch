@@ -1,0 +1,52 @@
+--- a/cmd/glab/main.go
++++ b/cmd/glab/main.go
+@@ -170,7 +170,6 @@ func main() {
+ 	tableprinter.SetIsTTY(cmdFactory.IO().IsOutputTTY())
+ 
+ 	rootCmd.SetArgs(expandedArgs)
+-	setupTelemetryHook(cfg, cmdFactory, rootCmd, expandedArgs)
+ 
+ 	// Convert markdown [text](url) links in command Long and Example fields to
+ 	// OSC 8 terminal hyperlinks before Fang renders help text.
+@@ -205,7 +204,7 @@ func main() {
+ 	if expandedArgs != nil {
+ 		argCommand = expandedArgs[0]
+ 	}
+-	if !update.ShouldSkipUpdate(argCommand) && !ranFromAgentHook(rootCmd, expandedArgs) && !machineInvoked(rootCmd, expandedArgs) {
++	if !update.ShouldSkipUpdate(argCommand) {
+ 		update.MaybeShowPostUpgradeBanner(cmdFactory.IO(), cmdFactory.Config(), cmdFactory.BuildInfo(), nil)
+ 		checkForUpdate(cmdFactory, rootCmd, debug)
+ 		if cmd, _, err := rootCmd.Find(expandedArgs); err == nil {
+@@ -227,32 +226,6 @@ func runMinderSetup(ctx context.Context,
+ 	return executor.ExecWithIO(ctx, glab, []string{"minder", "setup", "--agents", strings.Join(agents, ",")}, nil, os.Stdin, os.Stderr, os.Stderr)
+ }
+ 
+-// ranFromAgentHook reports whether the command in args ran from an agent's hook
+-// that waits for it. The agent reads the hook's output, and waits for it to
+-// exit.
+-func ranFromAgentHook(rootCmd *cobra.Command, args []string) bool {
+-	cmd, _, err := rootCmd.Find(args)
+-	return err == nil && runByAgentHook(cmd)
+-}
+-
+-// machineInvoked reports whether the command in args is one that telemetry
+-// skips because shells, Git, or glab itself run it, so the update check and
+-// the minder setup offer must not follow it either.
+-func machineInvoked(rootCmd *cobra.Command, args []string) bool {
+-	cmd, _, err := rootCmd.Find(args)
+-	if err != nil {
+-		return false
+-	}
+-	_, _, fullCommand := parseCommand(strings.Split(cmd.CommandPath(), " "))
+-	_, skip := telemetrySkippedCommands[fullCommand]
+-	return skip
+-}
+-
+-func setupTelemetryHook(cfg config.Config, f cmdutils.Factory, rootCmd *cobra.Command, args []string) {
+-	if isTelemetryEnabled(cfg) {
+-		cobra.OnFinalize(addTelemetryHook(f, rootCmd, args))
+-	}
+-}
+ 
+ func checkForUpdate(f cmdutils.Factory, rootCmd *cobra.Command, debug bool) {
+ 	if !isUpdateCheckEnabled(f) {

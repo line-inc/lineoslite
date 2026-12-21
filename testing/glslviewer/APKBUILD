@@ -1,0 +1,61 @@
+# Contributor: Maya <hello@unw.re>
+maintainer="Leon White <badfunkstripe@gmail.com>"
+pkgname=glslviewer
+pkgver=3.5.2
+pkgrel=1
+pkgdesc="Console-based GLSL Sandbox for 2D/3D shaders"
+_vera="cae504ddf35b0d4676b7e4091ec59092507baef0"
+_lygia="0ba6b2537d33b363734f651ab267edfe23bd2f6b"
+url="https://github.com/patriciogonzalezvivo/glslViewer"
+license="BSD-3.0"
+arch="all"
+makedepends="
+	cmake
+	ffmpeg-dev
+	libx11-dev
+	libxcursor-dev
+	libxi-dev
+	libxinerama-dev
+	libxrandr-dev
+	mesa-dev
+	musl-dev
+	samurai
+	"
+# ncurses-dev: disabled dependency because of upstream bug
+source="$pkgname-$pkgver.tar.gz::https://github.com/patriciogonzalezvivo/glslViewer/archive/refs/tags/$pkgver.tar.gz
+	vera-$_vera.tar.gz::https://github.com/patriciogonzalezvivo/vera/archive/$_vera.tar.gz
+	lygia-$_lygia.tar.gz::https://github.com/patriciogonzalezvivo/lygia/archive/$_lygia.tar.gz
+	"
+builddir="$srcdir/glslViewer-$pkgver"
+options="!check" # does not have any tests
+
+prepare() {
+	default_prepare
+
+	rmdir deps/vera
+	ln -sfv "$srcdir"/vera-$_vera \
+		"$builddir"/deps/vera
+
+	rm -f "$srcdir"/vera-$_vera/.gitmodules
+
+	rm -rf "$srcdir"/vera-$_vera/deps/lygia
+	ln -sfv "$srcdir"/lygia-$_lygia \
+		"$srcdir"/vera-$_vera/deps/lygia
+}
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+05de9a752bc5de5468b149a57a8209fc8661a28d4a14ba212058fa9ba648948bf6512e740d2d13ca70fe49952ae7fb96f32c140c5eecdd1b9b3099ec860dbcdf  glslviewer-3.5.2.tar.gz
+035ce02fb676da1d75b949361d3d838578866fa9f591dd74766489d4e671a905e75513dce57b2bdff2190e01bbe1a0caeee8328e01a4cb4b442cec96d0dec070  vera-cae504ddf35b0d4676b7e4091ec59092507baef0.tar.gz
+5161e86a1e74f03669d407e878b4bfbc72a84c7b9d61c0bdc0d82a208eb1e6a911794c3855e56fd0c2a287c4e0d6a4154e0e6e739a48eee22f5b6a9cdc05121c  lygia-0ba6b2537d33b363734f651ab267edfe23bd2f6b.tar.gz
+"

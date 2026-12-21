@@ -1,0 +1,45 @@
+# Contributor: Kevin Daudt <kdaudt@alpinelinux.org>
+# Maintainer: Kevin Daudt <kdaudt@alpinelinux.org>
+pkgname=py3-prawcore
+pkgver=4.0.0
+pkgrel=0
+pkgdesc="Low-level communication layer for PRAW 4+"
+url="https://github.com/praw-dev/prawcore"
+arch="noarch"
+license="BSD-2-Clause"
+depends="
+	py3-requests
+	"
+makedepends="
+	py3-gpep517
+	py3-hatchling
+	py3-installer
+	py3-wheel
+	"
+checkdepends="
+	py3-pytest
+	py3-vcrpy
+	"
+subpackages="$pkgname-pyc"
+source="https://github.com/praw-dev/prawcore/archive/v$pkgver/prawcore-v$pkgver.tar.gz"
+builddir="$srcdir/prawcore-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer --dest="$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+454c0e83ac676b633bfac251e6c1392308e1ed5bed710518116a29db4888d8ea185625c26697ba1b727479da31aa77eef4237e8556a6c76eafe4fe11c6b2204b  prawcore-v4.0.0.tar.gz
+"

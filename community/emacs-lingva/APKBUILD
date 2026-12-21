@@ -1,0 +1,39 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=emacs-lingva
+pkgver=0_git20260805
+pkgrel=0
+_commit=36a41d234f2d803a522365c753d646ca5342acc7
+_pkgreal=lingva
+pkgdesc="Basic interface to Lingva (Google Translate alternative front-end)"
+url="https://codeberg.org/martianh/lingva.el"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="cmd:emacs"
+makedepends="emacs-nox"
+source="$pkgname-$_commit.tar.gz::https://codeberg.org/martianh/lingva.el/archive/$_commit.tar.gz
+	emacs-31.1.patch
+	"
+builddir="$srcdir/lingva.el"
+options="!check" # no tests provided
+
+build() {
+	emacs -batch -q -no-site-file -L . \
+		-eval '(setq byte-compile-error-on-warn t)' \
+		-f batch-byte-compile \
+		./*.el
+}
+
+package() {
+	install -Dvm644 ./*.el ./*.elc \
+		-t "$pkgdir"/usr/share/emacs/site-lisp/
+
+	cd "$pkgdir"/usr/share/emacs/site-lisp
+	emacs -batch -q -no-site-file \
+		-eval "(loaddefs-generate \".\" \"$_pkgreal-loaddefs.el\")"
+}
+
+sha512sums="
+f7638a829fed2990bf2099053bcb185ffbca2f13f869b5ecd740b6fab42ef5a8c68ee4785041841988b8a05f43ba5f4adfc5da43beb74262586d533b5d81c20a  emacs-lingva-36a41d234f2d803a522365c753d646ca5342acc7.tar.gz
+b5b730c3c24417128e9eb3977aa30adfb230a2c37ef00e6d9d40d810e75e687419647b20bc1eb4e1cf6d298f93b02f807c3d60373ac25df9f550345183302e19  emacs-31.1.patch
+"

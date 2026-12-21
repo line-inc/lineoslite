@@ -1,0 +1,31 @@
+# Contributor: Maarten van Gompel <proycon@anaproy.nl>
+# Maintainer: Maarten van Gompel <proycon@anaproy.nl>
+pkgname=ticcutils
+pkgver=0.38
+pkgrel=0
+pkgdesc="Common library with shared functions for Frog, ucto, libfolia, timbl"
+options="!check"
+arch="all"
+url="https://github.com/LanguageMachines/ticcutils"
+license="GPL-3.0-only"
+makedepends="libtool libxml2-dev bzip2-dev icu-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/LanguageMachines/ticcutils/releases/download/v$pkgver/ticcutils-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--localstatedir=/var
+	make
+}
+
+package() {
+	make DESTDIR=$pkgdir install
+}
+
+sha512sums="
+a84b50bd269343aed4bd1f341e1b031a348e9f19f13212bcbab8d2c744e262c1408a67335d498633d09eb03a691dabd28ebae6322181b7622189369b7d276124  ticcutils-0.38.tar.gz
+"

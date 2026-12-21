@@ -1,0 +1,55 @@
+# Contributor: Alex Yam <alex@alexyam.com>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Wen Heping <wenhepingalpine@sohu.com>
+pkgname=pari
+pkgver=2.17.4
+pkgrel=0
+pkgdesc="Computer algebra system designed for fast computations in number theory"
+url="https://pari.math.u-bordeaux.fr/"
+arch="all"
+license="GPL-2.0-or-later"
+depends="$pkgname-libs=$pkgver-r$pkgrel"
+depends_dev="
+	$pkgname=$pkgver-r$pkgrel
+	gmp-dev
+	readline-dev
+	"
+makedepends="
+	$depends_dev
+	perl
+	"
+checkdepends="diffutils" # BusyBox diff: unrecognized option: c
+subpackages="$pkgname-dev $pkgname-libs $pkgname-doc"
+source="https://pari.math.u-bordeaux.fr/pub/pari/unix/pari-$pkgver.tar.gz"
+
+build() {
+	export CFLAGS="${CFLAGS//-Os/-O2} -flto=auto"
+	export CPPFLAGS="${CPPFLAGS//-Os/-O2} -flto=auto"
+	./Configure \
+		--prefix=/usr \
+		--mt=pthread \
+		--with-readline \
+		--with-gmp \
+		--graphic=svg
+	make all
+}
+
+check() {
+	make dobench
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+doc() {
+	default_doc
+
+	amove \
+		usr/share/pari/doc \
+		usr/share/pari/examples
+}
+
+sha512sums="
+795539468cc1df93dca5f7c4b6bfb29fa4304ae4cf8a779e541684177b63980739b04cfe4f49aaa4b4aa5a268412a01d1432373d0bf7a6852784a36b56560315  pari-2.17.4.tar.gz
+"

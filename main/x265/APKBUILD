@@ -1,0 +1,91 @@
+# Contributor: Carlo Landmeter <clandmeter@alpinelinux.org>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=x265
+pkgver=4.2
+pkgrel=0
+pkgdesc="Open Source H265/HEVC video encoder"
+url="https://www.videolan.org/developers/x265.html"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="cmake nasm ninja numactl-dev"
+subpackages="$pkgname-dev $pkgname-libs"
+source="https://bitbucket.org/multicoreware/x265_git/downloads/x265_$pkgver.tar.gz
+	ambient-viewing-environment-sei.patch
+	"
+builddir="$srcdir/${pkgname}_$pkgver"
+
+build() {
+	local cmake_opts=""
+	case "$CARCH" in
+		# It has textrel on x86 so we disable asm.
+		x86) cmake_opts="-DENABLE_ASSEMBLY=OFF";;
+		ppc*) cmake_opts="-DENABLE_ALTIVEC=OFF -DCPU_POWER8=OFF";;
+		# See https://bitbucket.org/multicoreware/x265_git/issues/559
+		*) cmake_opts="-DCMAKE_ASM_NASM_FLAGS=-w-macro-params-legacy";;
+	esac
+
+	# lto fails on riscv64 with: fatal error: target specific builtin not available
+	if [ "$CARCH" != "riscv64" ]; then
+		export CFLAGS="$CFLAGS -flto=auto"
+		export CXXFLAGS="$CXXFLAGS -flto=auto"
+	fi
+
+	# CMAKE_BUILD_TYPE - Don't change to None! This is a video encoder,
+	#   performance is the most important.
+	# shellcheck disable=2046
+	cmake -B build-12 -S source -G Ninja -Wno-dev \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DHIGH_BIT_DEPTH=TRUE \
+		-DMAIN12=TRUE \
+		-DEXPORT_C_API=FALSE \
+		-DENABLE_CLI=FALSE \
+		-DENABLE_SHARED=FALSE \
+		$([ "$CARCH" = "aarch64" ] && echo "-DENABLE_ASSEMBLY=OFF") \
+		-DCMAKE_ASM_NASM_FLAGS=-w-macro-params-legacy \
+		$cmake_opts
+	cmake --build build-12
+
+	# shellcheck disable=2046
+	cmake -B build-10 -S source -G Ninja -Wno-dev \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DHIGH_BIT_DEPTH=TRUE \
+		-DEXPORT_C_API=FALSE \
+		-DENABLE_CLI=FALSE \
+		-DENABLE_SHARED=FALSE \
+		$([ "$CARCH" = "aarch64" ] && echo "-DENABLE_ASSEMBLY=OFF") \
+		-DCMAKE_ASM_NASM_FLAGS=-w-macro-params-legacy \
+		$cmake_opts
+	cmake --build build-10
+
+	ln -s ../build-10/libx265.a build/libx265_main10.a
+	ln -s ../build-12/libx265.a build/libx265_main12.a
+
+	cmake -B build -S source -G Ninja -Wno-dev \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DEXTRA_LIB='x265_main10.a;x265_main12.a' \
+		-DEXTRA_LINK_FLAGS='-L.' \
+		-DLINKED_10BIT=TRUE \
+		-DLINKED_12BIT=TRUE \
+		-DCMAKE_ASM_NASM_FLAGS=-w-macro-params-legacy \
+		$cmake_opts
+
+	cmake --build build
+}
+
+check() {
+	./build/x265 --version
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	rm -fv "$pkgdir"/usr/lib/libx265.a
+}
+
+sha512sums="
+0c4ded0388b79ecdfe28b7f48da095ecb12a7e1fc7cd92f8d35a850087de562081582de69846a7d64e03889d6b8da620b5fa084dac3ab8734a05552f68bf8623  x265_4.2.tar.gz
+39677126f22d8da7f4c4792c315c5435d60d0ec747b3505399561e8372526fe9281ad75d60302df071c7edcc84b2edbb95e6a11b62a07d484486f8974e3402eb  ambient-viewing-environment-sei.patch
+"

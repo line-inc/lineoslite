@@ -1,0 +1,28 @@
+# Contributor: Dennis Krupenik <dennis@krupenik.com>
+# Maintainer: Dennis Krupenik <dennis@krupenik.com>
+pkgname=inxi
+_pkgver=3.3.39-1
+pkgver=${_pkgver/-/.}
+pkgrel=0
+pkgdesc="Fully featured CLI system information tool"
+url="https://smxi.org/"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="perl"
+subpackages="$pkgname-doc"
+source="$pkgname-$_pkgver-1.tar.gz::https://codeberg.org/smxi/inxi/archive/$_pkgver.tar.gz"
+builddir="$srcdir/$pkgname"
+
+check() {
+	# no upstream tests
+	./inxi --version
+}
+
+package() {
+	install -Dm0755 inxi -t "$pkgdir"/usr/bin
+	install -Dm0644 inxi.1 -t "$pkgdir"/usr/share/man/man1
+}
+
+sha512sums="
+3072f7030f8aabc03d498dad451129976a9ddf1f1dcedfcdc0dee6e0b18afc2dbc07aaa5fd0ff68abebd775d30dcd98c16267be7e3f17e36995306d7df722b56  inxi-3.3.39-1-1.tar.gz
+"

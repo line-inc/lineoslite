@@ -1,0 +1,100 @@
+# Maintainer: Simon Zeni <simon@bl4ckb0ne.ca>
+pkgname=intel-graphics-compiler
+pkgver=2.40.13
+pkgrel=0
+pkgdesc="Intel® Graphics Compiler for OpenCL™"
+url="https://github.com/intel/intel-graphics-compiler"
+arch="x86_64"
+license="MIT"
+_llvmver=17.0.6
+_vciver=0.25.0
+_oclclangver=17.0.10
+_spirvllvmver=17.0.27
+options="!check net" # no tests, fetches SPIRV-Headers
+makedepends="bash
+	bison
+	cmake
+	flex-dev
+	py3-mako
+	py3-yaml
+	python3
+	samurai
+	spirv-headers
+	spirv-tools-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/intel/intel-graphics-compiler/archive/refs/tags/v$pkgver.tar.gz
+	fix-includes.patch
+	fix-metadata.patch
+	llvm-stack-size.nopatch
+	https://github.com/llvm/llvm-project/archive/refs/tags/llvmorg-$_llvmver.tar.gz
+	vc-intrinsics-$_vciver.tar.gz::https://github.com/intel/vc-intrinsics/archive/refs/tags/v$_vciver.tar.gz
+	spirv-llvm-translator-$_spirvllvmver.tar.gz::https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/tags/v$_spirvllvmver.tar.gz
+	opencl-clang-$_oclclangver.tar.gz::https://github.com/intel/opencl-clang/archive/refs/tags/v$_oclclangver.tar.gz"
+
+prepare() {
+	default_prepare
+
+	mv ../vc-intrinsics-$_vciver ../vc-intrinsics
+	mv ../llvm-project-llvmorg-$_llvmver ../llvm-project
+	mv ../opencl-clang-$_oclclangver ../llvm-project/llvm/projects/opencl-clang
+	mv ../SPIRV-LLVM-Translator-$_spirvllvmver ../llvm-project/llvm/projects/llvm-spirv
+
+	# Use 8M DefaultStackSize
+	patch -d "$srcdir"/llvm-project -p1 --no-backup-if-mismatch \
+		-i "$srcdir"/llvm-stack-size.nopatch
+
+	# opencl-clang ships clang patches needed by IGC, such as OpenCL 3.1 support
+	for _patch in "$srcdir"/llvm-project/llvm/projects/opencl-clang/patches/clang/*.patch; do
+		case ${_patch##*/} in
+			# Skip backports of patches targeting newer versions of llvm
+			0005-*|0009-*) continue ;;
+		esac
+		msg "Applying ${_patch##*/}"
+		patch -d "$srcdir"/llvm-project -p1 --no-backup-if-mismatch -i "$_patch"
+	done
+}
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		crossopts="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+
+	# https://github.com/intel/intel-graphics-compiler/issues/380
+	CXXFLAGS="$CXXFLAGS -Wno-error=free-nonheap-object -I$srcdir/llvm-project/llvm/projects/llvm-spirv/include"
+
+	cmake -B build -G Ninja \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DIGC_METRICS=OFF \
+		-DIGC_OPTION__ARCHITECTURE_TARGET=Linux64 \
+		-DIGC_OPTION__SPIRV_TOOLS_MODE=Prebuilds \
+		-DIGC_OPTION__USE_PREINSTALLED_SPIRV_HEADERS=ON \
+		-DIGC_OPTION__CLANG_MODE=Source \
+		-DIGC_OPTION__LLD_MODE=Source \
+		-DIGC_OPTION__LLVM_PREFERRED_VERSION="$_llvmver" \
+		-DIGC_OPTION__LLVM_MODE=Source \
+		-DIGC_OPTION__LINK_KHRONOS_SPIRV_TRANSLATOR=ON \
+		-DIGC_OPTION__USE_KHRONOS_SPIRV_TRANSLATOR_IN_SC=ON \
+		-DIGC_OPTION__VC_INTRINSICS_MODE=Source \
+		$crossopts . -Wno-dev
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dm644 LICENSE.md "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+4fe18bfed31a9c94022819618e6fbf1df1899893f6b33df1c945eb0f8716d5e18ab62e65df14994ea51892e58c88216ea9a9742fc262e6e95400586dc9f31522  intel-graphics-compiler-2.40.13.tar.gz
+9fb547a904657c453abf5515c779749d4dbf1f026b8550d4eb8300db97dd6fd78bbd0354c2d907fefe69e1038086e524ee3b624346b5ad06a8838be4356f647d  fix-includes.patch
+ce3ccd44f2d7474b9f1e23f4f279b9e04196ae7d9801b10b20e90380ca9e3cccdceed9cee316c2c012a9535679e4a13c0006778a61bf12d1c73333f07e8c2846  fix-metadata.patch
+2123f01d8075a15cf8c2d8091fc8c92cb99807b1d654af13b436690ddb55f3e893a494593b3c92aeab26e50db4e0500ac688129ab6bc11e4765c0308b90db101  llvm-stack-size.nopatch
+5300a452e706c1b6183ba300233804d97e4468d2588c2c2e0cf59e56ee5c83f20b7e03f5c0782198c34c63653b3e12d7407e4e8bb8214bae7e6532fa22730443  llvmorg-17.0.6.tar.gz
+81a5eed94a7a610d2a6b654b227f0278e35b6649ab687cd627eca7aa220e740e8b0c84b7494e53378e37d194fb9d95a9b742f280c0ed8cc1d0a62efddc447b84  vc-intrinsics-0.25.0.tar.gz
+5a15067bbe4fa4efeb657e6dab77a161ea78d464b86340ed5cf906ffba30fcdce2767e2cba861afd5452a2a33e8e36809ca28528578ddc007248194926ae57f6  spirv-llvm-translator-17.0.27.tar.gz
+c634fea76e8d44c50f998fb5761d3ac4a4d0d1847a40ad746a092f9dfb61f40fb16901a52b348c0be06b694688e2af96e37203b2c1313ca437d5996a5d0680f2  opencl-clang-17.0.10.tar.gz
+"

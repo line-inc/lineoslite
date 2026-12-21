@@ -1,0 +1,60 @@
+# Maintainer: Simon Zeni <simon@bl4ckb0ne.ca>
+pkgname=intel-compute-runtime
+pkgver=26.31.39395.13
+pkgrel=0
+pkgdesc="Intel® Graphics Compute Runtime for oneAPI Level Zero and OpenCL™ Driver"
+url="https://github.com/intel/compute-runtime"
+arch="x86_64"
+license="MIT"
+options="!check" # no tests suit
+makedepends="clang
+	cmake
+	eudev-dev
+	igsc-dev
+	intel-gmmlib-dev
+	intel-graphics-compiler
+	intel-graphics-compiler-dev
+	level-zero
+	libdrm-dev
+	libva-dev
+	opencl-headers
+	samurai"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/intel/compute-runtime/archive/refs/tags/$pkgver.tar.gz
+	clang.patch
+	ctime.patch
+	musl.patch"
+builddir="$srcdir/compute-runtime-$pkgver"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		local crossopts="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DSUPPORT_DG1=ON \
+		-DSUPPORT_DG2=ON \
+		-DDISABLE_WDDM_LINUX=ON \
+		-DNEO_DISABLE_LD_GOLD=ON \
+		-DNEO_SKIP_UNIT_TESTS=ON \
+		-DNEO_DISABLE_LTO=OFF \
+		$crossopts .
+
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dm644 LICENSE.md "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+96f42e5f713cddad45a2d6b2590f5e2141271a98d26e09923597c66c2641ace3a211a57bf566c2ebce50673d839619c88af496ad68d1eade287b3ae02b1d43d2  intel-compute-runtime-26.31.39395.13.tar.gz
+e425b058988aedba9cc98fdb95cab490b6e9796b462377fca66f25413105505c69722c8232afbe367bd681873ec9968cbf0da2561bd3c14869c0dbdbedec0454  clang.patch
+579dbf4feb01737e4afcfa00bad824438a0caa5da03a76ddb67ba4a20667ad3ce3bb653ec9dad553537562654d97ec766069510b544ba96ee9733ecbd5438fb5  ctime.patch
+3077b63b6dc3b65ef6e9a4d73b2ecd34f1be6f2d0eab8c7ef8a6f6b9a6a1f6d4facca38c7051c11bce09d497f40111094ac5673a11e13433e5b12dffdb1c10be  musl.patch
+"

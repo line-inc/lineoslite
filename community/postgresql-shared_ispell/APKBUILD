@@ -1,0 +1,30 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=postgresql-shared_ispell
+_projname=shared_ispell
+pkgver=1.1.0_git20261123
+_gitrev=8c012389c3a59d5cd96c0752e0114846b20618f9
+pkgrel=0
+pkgdesc="PostgreSQL shared ispell dictionary extension"
+url="https://github.com/waaeer/shared_ispell"
+arch="all"
+license="PostgreSQL"
+makedepends="postgresql-dev"
+install="$pkgname.post-install"
+source="https://github.com/waaeer/shared_ispell/archive/$_gitrev/$_projname-$_gitrev.tar.gz"
+builddir="$srcdir/$_projname-$_gitrev"
+options="!check"  # XXX: tests require running PostgreSQL
+
+build() {
+	make USE_PGXS=1
+}
+
+package() {
+	depends="postgresql$(pg_config --major-version)"
+
+	make install USE_PGXS=1 DESTDIR="$pkgdir"
+}
+
+sha512sums="
+433455525c39c46197649856d37d23c5712821f6ec8517805cf42e2676e7346e0733a208ac1913471ac707e560daa68e83380924c5c5f8335ca2cecd0efd7eea  shared_ispell-8c012389c3a59d5cd96c0752e0114846b20618f9.tar.gz
+"

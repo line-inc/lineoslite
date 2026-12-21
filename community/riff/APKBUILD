@@ -1,0 +1,43 @@
+# Maintainer: Jingyun Hua <huajingyun@loongson.cn>
+maintainer="Jingyun Hua <huajingyun@loongson.cn>"
+pkgname=riff
+pkgver=3.7.0
+pkgrel=0
+pkgdesc="Diff wrapper that highlights changed portions of lines"
+url="https://github.com/walles/riff"
+arch="all"
+license="MIT"
+makedepends="cargo cargo-auditable"
+subpackages="$pkgname-doc"
+source="https://github.com/walles/riff/archive/refs/tags/$pkgver/riff-$pkgver.tar.gz
+	fix-testdata-path.patch
+	update-rustix.patch"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	local targetdir="target/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}"
+
+	install -Dvm755 $targetdir/release/riff -t "$pkgdir"/usr/bin/
+
+	install -Dvm644 README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dvm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+323dbda440df26ef0db248ff52bf0fb3aed914e0cd7d1882970754cd452d66f44ec0e9dcc7819079f8eb0a19da67d1d910a0f20df27bafddaf9ffe786baee9d4  riff-3.7.0.tar.gz
+962f59080a4bbb3793829a68f79cedd36d3ab58373e6d3706995efc2a35bb91fd99e5d2b5e988f83b990b52f5f85cca3a63b2dbf8ab54a9c2f17b2e7d9ed5f01  fix-testdata-path.patch
+e27a282581db7cb105504b32b2379de2941d4c59e36900d1d9ca0be0cf4f3d53336d6c2d210b9aaaada800568acce9566152eaa325e75dc529403b5de7ed045f  update-rustix.patch
+"

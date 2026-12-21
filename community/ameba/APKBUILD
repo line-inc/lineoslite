@@ -1,0 +1,37 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ameba
+pkgver=1.7.0
+pkgrel=0
+pkgdesc="Static code analysis tool for Crystal"
+url="https://github.com/crystal-ameba/ameba"
+# others: blocked by crystal
+arch="x86_64 aarch64"
+license="MIT"
+makedepends="
+	crystal
+	libxml2-dev
+	pcre2-dev
+	shards
+	yaml-dev
+	"
+source="https://github.com/crystal-ameba/ameba/archive/v$pkgver/ameba-$pkgver.tar.gz"
+
+export CRYSTAL_CACHE_DIR="$srcdir/.cache"
+export CRFLAGS="--release --progress --verbose"
+
+build() {
+	make
+}
+
+check() {
+	make test SPEC_FLAGS="--no-color"
+}
+
+package() {
+	make install PREFIX="$pkgdir/usr"
+}
+
+sha512sums="
+e11d6cb6c50bc6ccb9709c1b6bd4dd72f85df7f26b94212b20f75ce2b0a80a16aa4e09b5a70820eadbac0f69c6ceb02dd58c0e059930ef6d3bf551214b36202f  ameba-1.7.0.tar.gz
+"

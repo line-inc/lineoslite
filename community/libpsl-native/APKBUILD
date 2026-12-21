@@ -1,0 +1,45 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=libpsl-native
+pkgver=700.0.0
+pkgrel=0
+pkgdesc="This library provides functionality missing from .NET Core via system calls"
+arch="all"
+url="https://github.com/PowerShell/PowerShell-Native"
+license="MIT"
+makedepends="
+	cmake
+	gtest-dev
+	samurai
+	"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/PowerShell/PowerShell-Native/archive/refs/tags/v$pkgver.tar.gz
+	enable-testing-on-arm.patch
+	fix-testing-suite.patch
+	gcc-15.patch
+	"
+builddir="$srcdir"/PowerShell-Native-$pkgver/src/libpsl-native
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5
+	cmake --build build
+}
+
+check() {
+	cd build
+	ctest
+}
+
+package() {
+	install -Dm755 "$builddir"/../powershell-unix/libpsl-native.so "$pkgdir"/usr/lib/libpsl-native.so
+}
+
+sha512sums="
+00cef447322c36803499db3511cd8a66fc1bf6ea75c6ed34d47a78ac91b93b8340f1720cd12f8b87c784b35d41122386172e1b00f0cc5d92385aa1ae1142b7fd  libpsl-native-700.0.0.tar.gz
+7c9dc6f13d96f7071cbfcd77c23973a48b58dd5e89cddec6884ccbafa2cc0d14e269a9582b8554c1a5a98556b7d20cf2375d958131d94d550234a41f94c06955  enable-testing-on-arm.patch
+642b3261f15d869ec7073530763548b3346eba12633a0f0881d30a5acc8e92ade82be773df95f3431ce045b4bdf06bbe5a750dea09c8cbcb02dd5f5262a613a0  fix-testing-suite.patch
+faadddede03c638c9299eaee3c760043035fcf08aebfef76330a784de20057602e6b1a9a699643e034bbfedc1ec2e1de03b9f4da12e8e911d15faebe796983a1  gcc-15.patch
+"

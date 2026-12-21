@@ -1,0 +1,58 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=lua-bitop
+pkgver=1.0.4
+pkgrel=0
+pkgdesc="Bitwise operations on numbers"
+url="https://bitop.luajit.org/"
+arch="all"
+license="MIT"
+source="https://bitop.luajit.org/download/LuaBitOp-$pkgver.tar.gz
+	lua5.3.patch"
+builddir="$srcdir/LuaBitOp-$pkgver"
+
+_luaversions="5.1 5.2 5.3 5.4 5.5"
+for _v in $_luaversions; do
+	makedepends="$makedepends lua$_v-dev"
+	subpackages="$subpackages lua$_v-${pkgname#lua-}:_subpackage"
+done
+
+prepare() {
+	default_prepare
+
+	local lver; for lver in $_luaversions; do
+		cp -r "$builddir" "$builddir-$lver"
+	done
+}
+
+build() {
+	local lver; for lver in $_luaversions; do
+		msg "Building for Lua $lver..."
+		make -C "$builddir-$lver" LUA="lua$lver" INCLUDES="$(pkg-config --cflags lua$lver)"
+	done
+}
+
+check() {
+	local lver; for lver in $_luaversions; do
+		msg "Test for Lua $lver..."
+		make -C "$builddir-$lver" LUA="lua$lver" test
+	done
+}
+
+package() {
+	mkdir -p "$pkgdir"
+}
+
+_subpackage() {
+	local lver="${subpkgname:3:3}"
+	pkgdesc="$pkgdesc (for Lua $lver)"
+	depends="lua$lver"
+	install_if="$pkgname=$pkgver-r$pkgrel lua$lver"
+
+	cd "$builddir-$lver"
+	install -Dm 644 bit.so "$subpkgdir/usr/lib/lua/$lver/bit.so"
+}
+
+sha512sums="
+72ff1d36bf54574c4e9b661c38c32bb2551bf6776ea5f6d3317e6d93881e3bfd78cd73809abe121b1e810166c029b267455fd921b5d6eecb888c85a5014f2486  LuaBitOp-1.0.4.tar.gz
+038f35c47f4bd0b5905ac472cc8890121457f435dce327b20bb568a3a35bc9343802ebaafe085a31e1b7f151e986038a881e633248ff1cfec1ac9eb0e326a2b9  lua5.3.patch
+"

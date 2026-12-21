@@ -1,0 +1,34 @@
+# Contributor: Siva Mahadevan <me@svmhdvn.name>
+# Maintainer: Willow Barraco <contact@willowbarraco.fr>
+pkgname=kakoune-lsp
+pkgver=22.0.0
+pkgrel=0
+pkgdesc="Kakoune Language Server Protocol Client"
+url="https://github.com/kakoune-lsp/kakoune-lsp"
+arch="all"
+license="Unlicense OR MIT"
+makedepends="cargo cargo-auditable"
+options="net" # cargo
+source="$pkgname-$pkgver.tar.gz::https://github.com/kakoune-lsp/kakoune-lsp/archive/refs/tags/v$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test --frozen --release
+}
+
+package() {
+	install -Dvm755 target/release/kak-lsp -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+399969aa018e3c9ba99955a49c549950873be54fbe18e3e6290dd17cca509193b61e9527bfd7a6672a4833912e25c650a53e55fff04b23264536f54cc8130aa9  kakoune-lsp-22.0.0.tar.gz
+"

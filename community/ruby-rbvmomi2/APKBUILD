@@ -1,0 +1,59 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-rbvmomi2
+_gemname=rbvmomi2
+pkgver=3.11.0
+pkgrel=0
+pkgdesc="Ruby interface to the VMware vSphere API"
+url="https://github.com/ManageIQ/rbvmomi2"
+arch="noarch"
+license="MIT"
+depends="
+	ruby
+	ruby-base64
+	ruby-builder
+	ruby-logger
+	ruby-nokogiri
+	ruby-optimist
+	"
+checkdepends="
+	ruby-rake
+	ruby-test-unit
+	"
+source="https://github.com/ManageIQ/rbvmomi2/archive/v$pkgver/$_gemname-$pkgver.tar.gz
+	fix-missing-require-json.patch
+	remove-extra-test-deps.patch
+	"
+builddir="$srcdir/$_gemname-$pkgver"
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	rake test
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+	local geminstdir="$gemdir/gems/$_gemname-$pkgver"
+
+	gem install --local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	rm -r "$gemdir"/cache \
+		"$gemdir"/doc \
+		"$gemdir"/extensions \
+		"$geminstdir"/LICENSE \
+		"$geminstdir"/*.md
+	rmdir "$gemdir"/plugins || true
+}
+
+sha512sums="
+bb6fd70e212f1b7e4065fe4fa7eb65657ca61632ead1c841dc02dec208603a1368c075769efbf34819b58d11550250cfbf706bf50d0c952ddbe9437c9eb702b5  rbvmomi2-3.11.0.tar.gz
+7c67040eaeeed3a88d01dd49a9cf3ad1fc750c8ffbbded2f5d8f7fae780ffd7919113b57de1d55ae6b25519c601aa66e4e1e0828b347c04f1a7c7c721c9bb571  fix-missing-require-json.patch
+726df7a7f107a9a88ae8f5e0f937da9a0e69c793292d2a2bf9d9f77bb6c9dce9c92d62f60b525171717981cde516bfe4e77eeae0f6b2a908f01ae71c64d57862  remove-extra-test-deps.patch
+"

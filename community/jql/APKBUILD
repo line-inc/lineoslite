@@ -1,0 +1,37 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=jql
+pkgver=8.1.2
+pkgrel=0
+pkgdesc="A JSON Query Language CLI tool"
+url="https://github.com/yamafaktory/jql"
+arch="all"
+license="MIT"
+makedepends="cargo cargo-auditable"
+source="https://github.com/yamafaktory/jql/archive/jql-v$pkgver.tar.gz"
+options="net" # fetch dependencies
+builddir="$srcdir/jql-jql-v$pkgver"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	# core::tests::get_property_as_index seems to be broken
+	cargo test --frozen -- \
+		--skip core::tests::get_property_as_index
+}
+
+package() {
+	install -D -m755 target/release/jql -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+d4c8cd832d78e21e3fa5a7bf89e27fff79c1d84aeb7f2e699c902e1fcb5106c2a03e993e3d4488a0c9d4a6f04d73cf1945a927add3d1f8916b4d61637786300c  jql-v8.1.2.tar.gz
+"

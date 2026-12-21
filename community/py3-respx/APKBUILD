@@ -1,0 +1,39 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=py3-respx
+pkgver=0.23.1
+pkgrel=0
+pkgdesc="Simple utility for mocking HTTPX Python library"
+url="https://lundberg.github.io/respx/"
+arch="noarch"
+license="BSD-3-Clause"
+depends="python3 py3-httpx"
+makedepends="py3-setuptools"
+checkdepends="
+	py3-flask
+	py3-pytest
+	py3-pytest-asyncio
+	py3-starlette
+	py3-trio
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/lundberg/respx/archive/refs/tags/$pkgver.tar.gz
+	no-pytest-opts.patch
+	"
+builddir="$srcdir/respx-$pkgver"
+
+build() {
+	python3 setup.py build
+}
+
+check() {
+	pytest
+}
+
+package() {
+	python3 setup.py install --prefix=/usr --root="$pkgdir"
+}
+
+sha512sums="
+eff24c815b91c757435c211ec6c1ee5478729ddf21f03c88b19242ed3f70ea3ffe95fa1b07f6e5afed3eb36f5bf283ba2a875451257fa65a2b6a20eec220efe0  py3-respx-0.23.1.tar.gz
+a794daef5602d8f4895f6cd6b9878136702fd1c2c0aa1abdd72d4282a6321d1ffcec8ab5483bc72dab316bec6f80e916fd60fe6f6829591c609719bf77e37e5f  no-pytest-opts.patch
+"

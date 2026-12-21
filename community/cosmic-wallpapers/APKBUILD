@@ -1,0 +1,23 @@
+# Contributor: WrenIX <dev.alpine@wrenix.eu>
+# Maintainer: team/cosmic <clayton@craftyguy.net>
+pkgname=cosmic-wallpapers
+pkgver=1.12.0
+_upstreamver="${pkgver/_beta/-beta.}"
+_upstreamver="${_upstreamver/_p/.}"
+pkgrel=0
+pkgdesc="Wallpapers for the COSMIC Desktop Environment"
+url="https://github.com/pop-os/cosmic-wallpapers"
+# riscv64: too slow to build
+arch="noarch !riscv64"
+license="GPL-3.0-or-later AND CC-BY-SA-4.0"
+options="!check"  # no tests
+source="$pkgname-$pkgver.tar.gz::https://github.com/pop-os/cosmic-wallpapers/archive/refs/tags/epoch-$_upstreamver.tar.gz"
+builddir="$srcdir/$pkgname-epoch-$_upstreamver"
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+9f2d900b54e9c06a1589745df58a8c884d2b0b30f77ba595092088938aaaa2980f604bf7f8a2619739d05596ecc5ee86944cabf6c17e4e5ea742db4e1c73b8f6  cosmic-wallpapers-1.12.0.tar.gz
+"

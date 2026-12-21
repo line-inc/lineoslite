@@ -1,0 +1,21 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=distribution-gpg-keys
+pkgver=1.124
+pkgrel=0
+pkgdesc="GPG keys used by various Linux distributions to sign packages"
+url="https://github.com/rpm-software-management/distribution-gpg-keys"
+arch="noarch"
+license="CC0-1.0"
+source="https://github.com/rpm-software-management/distribution-gpg-keys/archive/distribution-gpg-keys-$pkgver-1.tar.gz"
+builddir="$srcdir/$pkgname-$pkgname-$pkgver-1"
+options="!check" # no tests
+
+package() {
+	rm -r keys/copr # ~400M
+	mkdir -p "$pkgdir"/usr/share/distribution-gpg-keys/
+	cp -r keys/* "$pkgdir"/usr/share/distribution-gpg-keys/
+}
+
+sha512sums="
+c998fddc7a4f92c50da95bcd2020526ecb2897c111fa9315540d5da5b7bf191809f6b41e4972d99c6be0ad22dbaad9ac91e557ebedad09fb48e730d3ca4afc61  distribution-gpg-keys-1.124-1.tar.gz
+"

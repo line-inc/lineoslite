@@ -1,0 +1,173 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Contributor: Valery Kartel <valery.kartel@gmail.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=weston
+pkgver=16.0.0
+pkgrel=0
+_libname=lib$pkgname
+_libdir=$_libname-${pkgver%%.*}
+pkgdesc="Reference Wayland server"
+url="https://wayland.freedesktop.org/"
+arch="all"
+license="MIT"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+_lua_version="5.5"
+makedepends="
+	colord-dev
+	dbus-dev
+	doxygen
+	freerdp-dev
+	glslang
+	glu-dev
+	graphviz
+	gst-plugins-base-dev
+	gstreamer-dev
+	lcms2-dev
+	libdisplay-info-dev
+	libevdev-dev
+	libinput-dev
+	libjpeg-turbo-dev
+	libseat-dev
+	libunwind-dev
+	libva-dev
+	libwebp-dev
+	libxcb-dev
+	libxcursor-dev
+	libxkbcommon-dev
+	linux-pam-dev
+	lua$_lua_version-dev
+	meson
+	mtdev-dev
+	neatvnc-dev
+	pango-dev
+	pipewire-dev
+	py3-breathe
+	py3-sphinx
+	py3-sphinx_rtd_theme
+	vulkan-loader-dev
+	wayland-dev
+	wayland-protocols
+	xcb-util-cursor-dev
+	xkeyboard-config
+	xwayland-dev
+	"
+_shell="
+	shell-desktop
+	shell-ivi
+	shell-kiosk
+	shell-lua
+	"
+_client="terminal"
+_backend="
+	backend-drm
+	backend-headless
+	backend-pipewire
+	backend-rdp
+	backend-wayland
+	backend-x11
+	"
+for _sub in $_shell $_client $_backend; do
+	subpackages="$subpackages $pkgname-$_sub:_sub"
+done
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$subpackages
+	$pkgname-clients
+	$_libname:libs
+	$pkgname-xwayland
+	$pkgname-desktop-x11:_x11:noarch
+	"
+source="
+	https://gitlab.freedesktop.org/wayland/weston/-/releases/$pkgver/downloads/weston-$pkgver.tar.xz
+	lua.patch
+	"
+options="!check"
+install="$pkgname.pre-install"
+
+prepare() {
+	default_prepare
+
+	# dodge git version
+	git init -q .
+}
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dbackend-vnc=false \
+		-Dsystemd=false \
+		-Dtests=false \
+		-Ddoc=true \
+		build
+	meson compile -C build
+}
+
+# Does not run through, see also:
+# https://github.com/alpinelinux/aports/pull/1689
+check() {
+	meson test --print-errorlogs -C build
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C build
+
+	mkdir -p "$pkgdir"/usr/lib
+	mv "$pkgdir"/usr/share/pkgconfig/* "$pkgdir"/usr/lib/pkgconfig/
+}
+
+libs() {
+	depends="xkeyboard-config"
+	default_libs
+}
+
+clients() {
+	pkgdesc="Weston example clients"
+	mkdir -p "$subpkgdir"/usr/bin
+	mv "$pkgdir"/usr/bin/$pkgname-* "$subpkgdir"/usr/bin
+}
+
+xwayland() {
+	pkgdesc="Wayland module to run X Clients"
+	mkdir -p "$subpkgdir"/usr/lib/$_libdir
+	mv "$pkgdir"/usr/lib/$_libdir/xwayland.so \
+		"$subpkgdir"/usr/lib/$_libdir
+}
+
+_x11() {
+	pkgdesc="Weston desktop helper pack (x11 backend)"
+	depends="$pkgname $pkgname-shell-desktop $pkgname-xwayland
+		$pkgname-backend-x11 $pkgname-terminal"
+	mkdir -p "$subpkgdir"
+}
+
+_sub() {
+	local name path
+	case $subpkgname in
+	*-shell-*)
+		name=${subpkgname#"$pkgname"-shell-}
+		path=usr/lib/$pkgname
+		pkgdesc="Weston shell: $name"
+		name="*$name-shell*"
+		;;
+	*-backend-*)
+		name=${subpkgname#"$pkgname"-backend-}
+		path=usr/lib/$_libdir
+		pkgdesc="Weston backend: $name"
+		name=$name-backend.so
+		grep -q cairo "$pkgdir"/$path/$name && depends="mesa-dri-gallium"
+		;;
+	*)
+		name=$subpkgname
+		path=usr/bin
+		[ -x "$pkgdir"/$path/$name ] || name=${subpkgname#"$pkgname"-}
+		pkgdesc="Weston client: $name"
+		;;
+	esac
+	amove $path/$name
+}
+
+sha512sums="
+23b7a1138833f8aacc57758231d14c2f1bc9ec20ad2fef125ffffb8d63853968e8a8ed2d8bbf6ad1600d7f40358a705ca24838a683e01b1c84279cf8ae1cfe48  weston-16.0.0.tar.xz
+cdbcf5f72558aaffa4d434dc7ca6ac728572e9b17ecabb07daba7ba83a447979bcc813faf1324c9653ffe6418af75798ee54659af4850ce85f5fa238d6a5bf8d  lua.patch
+"

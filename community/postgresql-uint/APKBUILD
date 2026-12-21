@@ -1,0 +1,37 @@
+# Maintainer: Patrick Gansterer <paroga@paroga.com>
+pkgname=postgresql-uint
+_pkgname=pguint
+pkgver=1.20260630
+pkgrel=1
+pkgdesc="Unsigned and other extra integer types for PostgreSQL"
+url="https://github.com/petere/pguint"
+# x86: fails to build
+arch="all !x86"
+license="PostgreSQL"
+makedepends="postgresql-dev python3"
+subpackages="$pkgname-bitcode"
+source="$pkgname-$pkgver.tar.gz::https://github.com/petere/pguint/archive/$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+options="!check"  # XXX: installcheck requires running PostgreSQL
+
+build() {
+	make
+}
+
+package() {
+	depends="postgresql$(pg_config --major-version)"
+
+	make DESTDIR="$pkgdir" install
+}
+
+bitcode() {
+	pkgdesc="$pkgdesc (bitcode for JIT)"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	install_if="postgresql$(pg_config --major-version)-jit $pkgname=$pkgver-r$pkgrel"
+
+	amove usr/lib/postgresql*/bitcode
+}
+
+sha512sums="
+f1b2e380b3162910a880681e62614fc437176d4c4064aede567e2c922693812faee741969021cd904d74ecb307402b2ef41d7d34035ab9db5f5aff777e8fe1ec  postgresql-uint-1.20260630.tar.gz
+"

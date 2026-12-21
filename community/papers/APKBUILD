@@ -1,0 +1,95 @@
+maintainer="team/gnome <achill@achill.org>"
+pkgname=papers
+pkgver=51.1
+pkgrel=0
+pkgdesc="simple document viewer for GNOME desktop"
+url="https://apps.gnome.org/Papers/"
+arch="all"
+license="GPL-2.0-or-later"
+depends="
+	adwaita-icon-theme
+	gsettings-desktop-schemas
+	"
+depends_dev="
+	gobject-introspection-dev
+	gtk4.0-dev
+	libadwaita-dev
+	libspectre-dev
+	poppler-dev
+	tiff-dev
+	"
+makedepends="
+	$depends_dev
+	appstream
+	blueprint-compiler
+	adwaita-icon-theme-dev
+	cairo-dev
+	cargo
+	dbus-dev
+	desktop-file-utils
+	djvulibre-dev
+	exempi-dev
+	gdk-pixbuf-dev
+	glib-dev
+	itstool
+	libarchive-dev
+	libadwaita-dev
+	libsecret-dev
+	meson
+	nautilus-dev
+	"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-lang
+	$pkgname-nautilus
+	$pkgname-libs
+"
+# needed to download rust crates
+options="net"
+source="https://download.gnome.org/sources/papers/${pkgver%.*}/papers-$pkgver.tar.xz
+	fix-pc-ver.patch
+	upgrade-rustix-for-ppc64le.patch
+	"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Ddocumentation=false \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test -v -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+nautilus() {
+	pkgdesc="$pkgname (Nautilus extension)"
+	install_if="$pkgname=$pkgver-r$pkgrel nautilus"
+
+	amove usr/lib/nautilus
+}
+
+libs() {
+	default_libs
+	amove usr/lib/papers
+	amove usr/lib/girepository-1.0
+}
+
+doc() {
+	default_doc
+	if [ -d "$pkgdir"/usr/share/help ]; then
+		mv "$pkgdir"/usr/share/help "$subpkgdir"/usr/share/
+	fi
+}
+
+sha512sums="
+835f28d9c01a59a720c2dba4cd8fdb5b7c97a4cfbdad97023eccb5069ba0e04a573f4a742a3ae019a19d3459cbca6d36fa43fe68a1ca52efb100001c5cb70895  papers-51.1.tar.xz
+252e8f8bdffa6c745c6cf51926d6bb465a4aec4831dc78e21a302d00e47095314a47c9c06775cb00d629de1762ebd854d31ebb95d9180a28a95669c5116c3d9d  fix-pc-ver.patch
+3036543682d38fdeedcacddbedb6650edb74308ab3b8b5bf44f0479d64f2dc0d5434dd78b0ee3938779c73bd953df369a68d9ed5a65f3c4a3d13c1d6c8c0cd70  upgrade-rustix-for-ppc64le.patch
+"

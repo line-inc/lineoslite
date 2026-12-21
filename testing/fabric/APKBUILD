@@ -1,0 +1,62 @@
+# Contributor: Danilo Falcão <danilo@falcao.org>
+# Maintainer: Fabian Affolter <fabian@affolter-engineering.ch>
+pkgname=fabric
+_pkgname=fabric
+pkgver=3.2.3
+pkgrel=0
+pkgdesc="simple pythonic remote deployment tool"
+url="https://www.fabfile.org/"
+arch="noarch"
+license="BSD-2-Clause"
+depends="
+	py3-decorator
+	py3-deprecated
+	py3-invoke
+	py3-paramiko
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="
+	bash
+	py3-icecream
+	py3-mock
+	py3-pytest-relaxed
+	"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/${_pkgname:0:1}/$_pkgname/$_pkgname-$pkgver.tar.gz
+	py3-invoke-3.patch
+	"
+
+prepare() {
+	default_prepare
+
+	# patch for pytest 8+ support
+	sed -i -e 's/def setup(self):/def setup_method(self):/' \
+		-e 's/def teardown(self):/def teardown_method(self):/' \
+		tests/*.py
+}
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest tests
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+4505be72d4734cdd6ead10a403a2e726b1773c37f705cb975c78349bfcfefa775163750bd751c8f76e0d88dd499620066ffdb9c0fda4ed96020bdd0ea6ef6cf7  fabric-3.2.3.tar.gz
+845a3d5253aaf4844437618d92d088d67b575e8f25c266c47f7a24b78a4ba429d59d8d72134131c0258dc7caede409a84d5998e10d2c1c9f493ca2babb592145  py3-invoke-3.patch
+"

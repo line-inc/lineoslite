@@ -1,0 +1,42 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=feh
+pkgver=3.13.1
+pkgrel=1
+pkgdesc="Fast, lightweight image viewer which uses imlib2"
+url="https://feh.finalrewind.org"
+arch="all"
+license="MIT-feh"
+subpackages="$pkgname-doc"
+makedepends="
+	curl-dev
+	file-dev
+	imlib2-dev
+	libjpeg-turbo-dev
+	libpng-dev
+	libxinerama-dev
+	libxt-dev
+	"
+checkdepends="perl-utils perl-test-command"
+source="https://feh.finalrewind.org/feh-$pkgver.tar.bz2"
+
+build() {
+	make magic=1 inotify=1 PREFIX=/usr
+}
+
+check() {
+	make test
+}
+
+package() {
+	make PREFIX=/usr DESTDIR="$pkgdir" \
+		bin_dir="$pkgdir"/usr/bin \
+		man_dir="$pkgdir"/usr/share/man \
+		doc_dir="$pkgdir"/usr/share/doc/$pkgname \
+		example_dir="$pkgdir"/usr/share/doc/$pkgname/examples \
+		install
+}
+
+sha512sums="
+991e418c09ae414c5b70902b9d06b3bbd11da73c9db7c1ec31bba493f9f86f99c355c7cb201fe3cf4103221f51597813d24aa1992f8b8184479b16c372488a57  feh-3.13.1.tar.bz2
+"

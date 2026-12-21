@@ -1,0 +1,44 @@
+# Based on Arch's uusi package
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=uusi
+pkgver=0.4.4
+pkgrel=0
+pkgdesc="Tweak cabal package descriptions"
+url="https://github.com/berberman/uusi"
+arch="aarch64 x86_64" # ghc
+license="MIT"
+makedepends="ghc patchelf"
+subpackages="$pkgname-doc"
+source="https://github.com/berberman/uusi/archive/$pkgver/uusi-$pkgver.tar.gz
+	"
+options="!check" # needs HUnit package
+
+build() {
+	runhaskell Setup configure -O \
+		--enable-shared \
+		--enable-executable-dynamic \
+		--disable-library-vanilla \
+		--prefix=/usr \
+		--docdir=/usr/share/licenses/$pkgname \
+		--datasubdir=$pkgname \
+		--disable-tests \
+		--dynlibdir=/usr/lib \
+		--libsubdir=\$compiler/site-local/\$pkgid \
+		--ghc-option=-optl-Wl\,-z\,relro\,-z\,now \
+		--ghc-option='-pie'
+
+	runhaskell Setup build
+}
+
+package() {
+	runhaskell Setup copy --destdir="$pkgdir"
+
+	# Trim rpath containing $builddir
+	patchelf --shrink-rpath --allowed-rpath-prefixes /usr/lib \
+		"$pkgdir"/usr/bin/gen-setup
+}
+
+sha512sums="
+c4d5464795c6b74e69f9c13f0af78bd39c18669a8390353ab08f468240ea2ae51134b46250f81d2fe8961cc8d5eb72e23db2ebbbbc26c91f3d4707f227b41c1e  uusi-0.4.4.tar.gz
+"

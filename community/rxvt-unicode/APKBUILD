@@ -1,0 +1,81 @@
+# Contributor: Moritz Wilhelmy
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Contributor: Jakub Skrzypnik <j.skrzypnik@openmailbox.org>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=rxvt-unicode
+pkgver=9.32
+pkgrel=0
+pkgdesc="rxvt fork with improved unicode support"
+url="http://software.schmorp.de/pkg/rxvt-unicode.html"
+arch="all"
+options="!check"  # No test suite.
+license="GPL-3.0-or-later"
+depends="$pkgname-terminfo"
+makedepends="libx11-dev libxft-dev libxt-dev ncurses fontconfig-dev libptytty-dev
+	gdk-pixbuf-dev libxrender-dev perl-dev startup-notification-dev libxext-dev"
+subpackages="$pkgname-doc $pkgname-terminfo::noarch"
+source="http://dist.schmorp.de/rxvt-unicode/rxvt-unicode-$pkgver.tar.bz2
+	gentables.patch
+	rxvt-unicode-kerning.patch
+	string-print.patch
+	line-rewrap.patch
+	"
+
+# secfixes:
+#   9.31-r0:
+#     - CVE-2022-4170
+#   9.26-r0:
+#     - CVE-2021-33477
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--enable-256-color \
+		--enable-font-styles \
+		--enable-xim \
+		--enable-keepscrolling \
+		--enable-selectionscrolling \
+		--enable-smart-resize \
+		--enable-pixbuf \
+		--enable-transparency \
+		--enable-frills \
+		--enable-perl \
+		--enable-mousewheel \
+		--enable-text-blink \
+		--enable-fading \
+		--enable-startup-notification \
+		--enable-unicode3 \
+		--disable-utmp \
+		--disable-wtmp \
+		--disable-lastlog
+	make
+}
+
+package() {
+	# despite having a separate terminfo subpackage
+	# TERMINFO env var is used by rxvt-unicode makefile
+	# leaving it as is ~skrzyp
+	export TERMINFO="$pkgdir/usr/share/terminfo"
+	install -d "$TERMINFO"
+
+	make DESTDIR="$pkgdir" install
+}
+
+terminfo() {
+	pkgdesc="$pkgdesc (terminfo data)"
+	depends=
+
+	install -d "$subpkgdir"/usr/share/terminfo
+	mv -v "$pkgdir"/usr/share/terminfo/* \
+		"$subpkgdir"/usr/share/terminfo/
+}
+
+sha512sums="
+1832525e1d2d70b1e1109e31b6c78b7b13ad58e40761b1d3baa977582c4ff08d6a8fb695c8331334ab29335a301fb3c83bddc79ebdc5fdf187e33cea46aea08f  rxvt-unicode-9.32.tar.bz2
+2a973e001dacf900895d0c1045dfffd5a1ca7650669853bd5fdf09819b19a750bb59d913f8bdc83b103e5e0e7cce7f0d2b6184f36a29c1bac86e90c08ae6a475  gentables.patch
+d2fb68b3e11a78328ded4d2d646ffbaae657e9f23f3b4b81e11bc4350dd3e1e7585eeaeee47a70246bdfb7e12fbb667e40a7766989154235064f56ed4ad0a987  rxvt-unicode-kerning.patch
+10b680b33340612569ee6c60873f17a114da474f3ff41b701975b5d14a7e83ea488c4439a81a6ac41e20facfee0a6d35542fea458724631d8d2b3f723eb2a1b0  string-print.patch
+931d1397c44fc965ee53f9f201df5d6fafc37f783c67d44b8b413ce8c7674a2e6c8d6cddc62cc161cef2f84a79f284d8a7699d9af83d60fff8cc6f039c81c054  line-rewrap.patch
+"

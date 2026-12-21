@@ -1,0 +1,53 @@
+# Contributor: Stuart Cardall <developer@it-offshore.co.uk>
+# Maintainer: Stuart Cardall <developer@it-offshore.co.uk>
+pkgname=py3-opencl
+_pkgreal=pyopencl
+pkgver=2026.1.4
+pkgrel=0
+pkgdesc="Python3 wrapper for OpenCL"
+url="https://pypi.org/project/pyopencl"
+arch="all"
+license="MIT"
+depends="py3-platformdirs py3-numpy py3-mako py3-pytools"
+makedepends="
+	libffi-dev
+	mesa-dev
+	opencl-dev
+	py3-gpep517
+	py3-nanobind
+	py3-numpy-dev
+	py3-scikit-build-core
+	python3-dev
+	"
+checkdepends="py3-pytest py3-mako"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/${_pkgreal:0:1}/$_pkgreal/$_pkgreal-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+# check: requires OpenCL platform
+options="!check"
+
+replaces="py-opencl" # Backwards compatibility
+provides="py-opencl=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+	# Remove incorrectly installed files
+	find "$pkgdir" \( -name .gitignore -o -name pyproject.toml \) -delete
+}
+
+sha512sums="
+5428bd03fdfac2d85c6bf708e929e1f29cba8afad5dbeefee882e140738f6fd623a34f72c163b5ea1907e0d9b42cdc9e61257198e6e98e8a29d53b2f69d509d5  pyopencl-2026.1.4.tar.gz
+"

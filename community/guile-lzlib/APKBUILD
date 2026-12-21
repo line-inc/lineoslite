@@ -1,0 +1,41 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=guile-lzlib
+pkgver=0.4.1
+pkgrel=0
+pkgdesc="Guile bindings for lzlib"
+url="https://codeberg.org/guile-compression/guile-lzlib"
+arch="all"
+license="GPL-3.0-or-later"
+depends="guile lzlib-dev"
+makedepends="autoconf automake guile-dev"
+source="$pkgname-$pkgver-1.tar.gz::https://codeberg.org/guile-compression/guile-lzlib/archive/$pkgver.tar.gz"
+builddir="$srcdir/$pkgname"
+
+prepare() {
+	default_prepare
+	autoreconf -vfi
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+41d77f41299cccb4070485141aa6d49db40b6813818984c7c9c92d634cf063807aff5db902f0960cff71b5397990d0adf59acbf3865f5fc73e1429c589b12e11  guile-lzlib-0.4.1-1.tar.gz
+"

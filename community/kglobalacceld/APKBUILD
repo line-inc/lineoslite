@@ -1,0 +1,62 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-plasma
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kglobalacceld
+pkgver=6.8.4
+pkgrel=0
+pkgdesc="Daemon providing Global Keyboard Shortcut (Accelerator) functionality"
+# armhf blocked by qt6-qtdeclarative -> kio
+arch="all !armhf"
+url="https://invent.kde.org/plasma/kglobalacceld"
+license="LGPL-2.0-or-later AND LGPL-2.0-only AND LGPL-2.1-or-later"
+depends_dev="$pkgname
+	kconfig-dev
+	kcoreaddons-dev
+	kcrash-dev
+	kdbusaddons-dev
+	kglobalaccel-dev
+	kio-dev
+	knotifications-dev
+	kservice-dev
+	qt6-qtbase-dev
+	xcb-util-keysyms-dev
+	"
+makedepends="$depends_dev
+	doxygen
+	extra-cmake-modules
+	graphviz
+	qt6-qttools-dev
+	samurai
+	"
+checkdepends="
+	dbus
+	xwayland-run
+	"
+subpackages="$pkgname-dev"
+case "$pkgver" in
+	*.*.9*) _rel=unstable;;
+	*) _rel=stable;;
+esac
+_repo_url="https://invent.kde.org/plasma/kglobalacceld.git"
+source="https://download.kde.org/$_rel/plasma/$pkgver/kglobalacceld-$pkgver.tar.xz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	# shortcutstest fails to register dbus service
+	dbus-run-session wlheadless-run -- ctest --test-dir build \
+		-E "(shortcuts|migrateconfig)test"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+sha512sums="
+c57e4c223d60fe0a4af9322b5bd3a476fc7f6cc5bc2ce662b779a914c078b087df882b22be0eb499b980d591d8c4cd55dd522e99ed82532ad77642a7dabd6ddb  kglobalacceld-6.8.4.tar.xz
+"

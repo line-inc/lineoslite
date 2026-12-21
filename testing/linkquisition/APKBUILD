@@ -1,0 +1,55 @@
+# Contributor: mekyt <hello@mek.yt>
+# Maintainer: mekyt <hello@mek.yt>
+pkgname=linkquisition
+pkgver=3.2.0
+pkgrel=0
+pkgdesc="Desktop browser chooser written in GO"
+url="https://github.com/Strobotti/linkquisition"
+arch="all"
+license="MIT"
+depends="
+	libdecor
+	mesa-egl
+	mesa-gl
+	"
+makedepends="
+	bash
+	go
+	libxkbcommon-dev
+	mesa-dev
+	scdoc
+	wayland-dev
+	"
+subpackages="$pkgname-doc"
+
+source="$pkgname-$pkgver.tar.gz::https://github.com/Strobotti/linkquisition/archive/refs/tags/v$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	bash ./scripts/generate-wayland-protocols.sh
+}
+
+build() {
+	go build -mod=vendor -tags release,wayland -ldflags "-s -w -X main.version=$pkgver" -o $pkgname ./cmd/
+
+	scdoc < doc/$pkgname.1.scd > $pkgname.1
+	scdoc < doc/$pkgname.5.scd > $pkgname.5
+}
+
+check() {
+	go test -v -mod=vendor -tags wayland ./...
+}
+
+package() {
+	install -Dm755 $pkgname -t "$pkgdir"/usr/bin/
+	install -Dm644 templates/$pkgname.desktop \
+		-t "$pkgdir"/usr/share/applications/
+	install -Dm644 Icon.png "$pkgdir"/usr/share/pixmaps/$pkgname.png
+	install -Dm644 $pkgname.1 -t "$pkgdir"/usr/share/man/man1/
+	install -Dm644 $pkgname.5 -t "$pkgdir"/usr/share/man/man5/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+2b8bd1fb33072d6a8dd5fec738325ef4f5e0f66edeb8423981f4bc7802269c7dc8261e5bd20a5b58dada2b5c20d2540341653ef894bc02554f03dbb390de314a  linkquisition-3.2.0.tar.gz
+"

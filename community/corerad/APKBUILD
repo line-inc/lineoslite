@@ -1,0 +1,43 @@
+# Contributor: Mark Pashmfouroush <mark@markpash.me>
+# Maintainer: Kevin Daudt <kdaudt@alpinelinux.org>
+pkgname=corerad
+pkgver=1.4.0
+pkgrel=1
+pkgdesc="Extensible and observable IPv6 Neighbor Discovery Protocol router advertisement daemon"
+url="https://corerad.net/"
+license="Apache-2.0"
+arch="all"
+options="net" # Requires net for getting go module dependencies
+makedepends="go"
+install="$pkgname.pre-install"
+subpackages="$pkgname-openrc"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/mdlayher/corerad/archive/v$pkgver.tar.gz
+	corerad.initd
+	"
+
+# access denied for ipv6 autoconfiguration
+[ "$CARCH" = "s390x" ] && options="$options !check"
+
+build() {
+	make VERSION="$pkgver"
+
+	# create a minimal configuration file
+	./cmd/corerad/corerad -init
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 cmd/corerad/corerad "$pkgdir"/usr/sbin/corerad
+
+	install -Dm755 "$srcdir"/corerad.initd "$pkgdir"/etc/init.d/corerad
+	install -Dm644 corerad.toml "$pkgdir"/etc/corerad/config.toml
+}
+
+sha512sums="
+3c8c9a8e5c67ec60f10eefe0e5675e1ab5b1647db875b560639adb725bd3372859019ae9f17dabf108a33359ed7c081077931b2022c296248a1aef890924e6f1  corerad-1.4.0.tar.gz
+f0e6249e2430a6b1d3d826fd5dd4e9df936af4d21ad9d42c6655b28c92847a2ae41874c313bc054fa3067915d7af02769794f3fb4d2ce70b47c029793da7dd76  corerad.initd
+"

@@ -1,0 +1,32 @@
+# Contributor: August Klein <amatcoder@protonmail.com>
+# Maintainer: August Klein <amatcoder@protonmail.com>
+pkgname=seergdb
+pkgver=2.8
+pkgrel=0
+pkgdesc="Gui frontend to gdb"
+url="https://github.com/epasveer/seer"
+arch="all !armhf" # armhf blocked by qt6-qtcharts
+license="GPL-3.0-or-later"
+depends="gdb"
+makedepends="cmake qt6-qtcharts-dev samurai"
+source="$pkgname-$pkgver.tar.gz::https://github.com/epasveer/seer/archive/refs/tags/v$pkgver.tar.gz"
+options="!check" # no testsuite
+builddir="$srcdir/seer-$pkgver/src"
+
+build() {
+	cmake -B build \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DQTVERSION=QT6
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dm644 resources/seergdb.desktop -t "$pkgdir/usr/share/applications"
+}
+
+sha512sums="
+52a102d08adb42e3846191b268a4e01bd06d59fcdc6a3887d42e5322392a54d884ab567cbf8950a801c17acd5f6cbc32b9bdcd2331036388f63790ae8fc7f840  seergdb-2.8.tar.gz
+"

@@ -1,0 +1,84 @@
+# Maintainer: Kevin Daudt <kdaudt@alpinelinux.org>
+pkgname=openbao
+pkgver=2.7.3
+_pkgver=${pkgver/_/-}
+pkgrel=0
+pkgdesc="solution to manage, store, and distribute sensitive data including secrets, certificates, and keys"
+url="https://openbao.org/"
+arch="all"
+license="MPL-2.0"
+makedepends="go"
+install="$pkgname.pre-install $pkgname.post-upgrade"
+pkgusers="openbao"
+pkggroups="openbao"
+subpackages="$pkgname-openrc"
+options="!check net" # many tests require docker
+source="https://github.com/openbao/openbao/archive/v$_pkgver/openbao-$_pkgver.tar.gz
+	openbao.confd
+	openbao.hcl
+	openbao.initd
+	"
+
+# secfixes:
+#   2.5.4-r0:
+#     - CVE-2026-3605
+#     - CVE-2026-5807
+#     - CVE-2026-33757
+#     - CVE-2026-33758
+#     - CVE-2026-39388
+#     - CVE-2026-39396
+#     - CVE-2026-39946
+#     - CVE-2026-40264
+#     - CVE-2026-45808
+#     - CVE-2026-46358
+#     - CVE-2026-46405
+#   2.4.3-r0:
+#     - CVE-2025-62513
+#     - CVE-2025-62705
+#   2.4.1-r0:
+#     - CVE-2025-59043
+#   2.3.2-r0:
+#     - CVE-2025-54996
+#     - CVE-2025-54997
+#     - CVE-2025-54998
+#     - CVE-2025-54999
+#     - CVE-2025-55000
+#     - CVE-2025-55003
+#   2.3.1-r0:
+#     - CVE-2025-52894
+#     - CVE-2025-52893
+#   2.2.2-r0:
+#     - CVE-2025-4166
+
+build() {
+	ldflags="
+		-X github.com/openbao/openbao/v2/internal/version.fullVersion=$pkgver
+	"
+	go build -v -ldflags="$ldflags" -o bao .
+}
+
+check() {
+	make test
+}
+
+package() {
+	install -Dm0755 -t "$pkgdir/usr/bin/" bao
+
+	install -m755 -D "$srcdir/$pkgname.initd" \
+		"$pkgdir/etc/init.d/$pkgname"
+
+	install -m644 -D "$srcdir/$pkgname.confd" \
+		"$pkgdir/etc/conf.d/$pkgname"
+
+	install -m640 -o root -g openbao -D "$srcdir/$pkgname.hcl" \
+		"$pkgdir/etc/$pkgname.hcl"
+
+	install -m750 -o openbao -g openbao -d "$pkgdir/var/lib/$pkgname"
+}
+
+sha512sums="
+37f278410bf06d0953ef8da61fb8cf7cfe54a7e3826f83419945c420b6e281d4b72b1a7e3be228d917d87fce3b1fe942b14d67960722c7c11ef1aafd1e5f2700  openbao-2.7.3.tar.gz
+f6ab6bf696085c350f08952084b865aa9bbf191a627f73cbf811632ed9282a31188e7386380dd89ffce38e4e8c4686b39fe15d46a2ff468c1347a773b64dc7ff  openbao.confd
+bfcb2550c22dd66531d66b0197989145a4887cb9acf504c1bfee7c7ad3c22485de54c98d21c5444058f2442b5f71bbb0c21cca502ee4264c5eee823aa293578a  openbao.hcl
+8d835dee70418eaec091f30efd2c3254537b584802d3bd4a5c4d2367b5e1ca1f7b4cc99015ba6346e597ca9b07eddc75f067f9688eed44ee439ef2cdc67def57  openbao.initd
+"

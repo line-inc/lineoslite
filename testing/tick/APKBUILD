@@ -1,0 +1,28 @@
+# Contributor: Coco Liliace <coco@liliace.dev>
+# Maintainer: Coco Liliace <coco@liliace.dev>
+pkgname=tick
+pkgver=1.3.0
+pkgrel=0
+pkgdesc="A preset-oriented metronome TUI"
+url="https://sr.ht/~liliace/tick/"
+arch="all"
+license="MPL-2.0"
+makedepends="alsa-lib-dev scdoc"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~liliace/tick/archive/$pkgver.tar.gz"
+
+build() {
+	make
+}
+
+check() {
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX="/usr" install
+}
+
+sha512sums="
+74d3d1fa00697a1a59542799ffe3512e73a0d00503003fbc4d18df635b161c24d2bc54532a10e207e007e6768cef495eedd9d647f996636ae78f1ad20475ddb9  tick-1.3.0.tar.gz
+"

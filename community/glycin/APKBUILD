@@ -1,0 +1,98 @@
+maintainer="team/gnome <achill@achill.org>"
+pkgname=glycin
+pkgver=2.2.6
+pkgrel=0
+# NOTE: community/glycin, community/libglycin & community/libglycin-gtk4 MUST be kept in sync.
+#       These packages are split in seperate packages, to be distributed across
+#       the build chain which resolves cyclic dependencies.
+# NOTE: Please review upstream's default loaders on upgrade & adapt _loaders.
+pkgdesc="Sandboxed and extendable image decoding"
+url="https://gitlab.gnome.org/GNOME/glycin"
+arch="noarch"
+license="MPL-2.0 OR LGPL-2.0-or-later"
+makedepends="
+	cargo
+	clang-dev
+	cmake
+	gdk-pixbuf-dev
+	gobject-introspection-dev
+	lcms2-dev
+	libheif-dev
+	libjxl-dev
+	librsvg-dev
+	libseccomp-dev
+	meson
+	vala
+	"
+subpackages="
+	$pkgname-loaders-all:loaders_all
+	$pkgname-thumbnailer::all
+	"
+source="https://gitlab.gnome.org/GNOME/glycin/-/archive/$pkgver/glycin-$pkgver.tar.gz
+	bwrap-blocked.patch
+	libglycindep.patch
+	rustix.patch
+	"
+# !check: depends on gtk4, which breaks bootstrap (cyclic dep)
+# net: cargo crates
+options="!check net"
+
+_loaders="heif image-rs jxl svg"
+for i in $_loaders; do subpackages="$subpackages $pkgname-$i:loader:all"; done
+
+provides="glycin-loaders=$pkgver-r$pkgrel" # for backward compatibility
+replaces="glycin-loaders" # for backward compatibility
+
+build() {
+	_split=; for i in $_loaders; do _loaders_opt="${_loaders_opt}$_split$pkgname-$i"; _split=,; done
+	abuild-meson \
+		-Dlibglycin=false \
+		-Dlibglycin-gtk4=false \
+		-Dloaders="$_loaders_opt" \
+		-Dtest_skip_install=true \
+		-Dtests="$(want_check && echo true || echo false)" \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+loader() {
+	pkgdesc="$pkgdesc ($subpkgname loader)"
+	depends=
+
+	case "$subpkgname" in
+		$pkgname-image-rs|$pkgname-svg) install_if="libglycin~$pkgver" ;;
+	esac
+
+	amove usr/libexec/glycin-loaders/2+/$subpkgname
+	amove usr/share/glycin-loaders/2+/conf.d/$subpkgname.conf
+	amove usr/share/thumbnailers/$subpkgname.thumbnailer
+}
+
+loaders_all() {
+	pkgdesc="$pkgdesc (all loaders)"
+	for i in $_loaders; do depends="$depends $pkgname-$i"; done
+
+	mkdir -p "$subpkgdir"
+}
+
+thumbnailer() {
+	pkgdesc="$pkgdesc (thumbnailer)"
+	depends=
+
+	amove usr/bin/glycin-thumbnailer
+}
+
+sha512sums="
+daefd001f2cc51055f3335e15e1be073b64ce66b099268d139b35aa6545e5d3882627b626e13f99b4893ec7c73508b7ba74d6179df067ae85ce4075dc169dd05  glycin-2.2.6.tar.gz
+34dede4a2c97f3af1092a099d94583286616888ca32fd2fefc7d58c52f52c721f60f7cd48fa37d8927a167e7ce931218c8c99c6ffb1e12d63184ec13ccb9acca  bwrap-blocked.patch
+0473e964efd62bb2a6b46a9d05c1be6d0f75d86ce220bb69990dfeb9db54333ec76aee44639693cc9883ff44f2e00a741b73bf379cd2963a8b1ff0fb7b624f7b  libglycindep.patch
+fc9985296cca1c0b50e08ca74bc0202e4539e199cd8b6c8810f5a4aa4250308b390bf48942a9d79d0f1609eba08030abab287a728c9f226d0556f429af4b594b  rustix.patch
+"

@@ -1,0 +1,34 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=smassh
+pkgver=3.2.1
+pkgrel=0
+pkgdesc="TUI-based typing test application inspired by MonkeyType"
+url="https://github.com/kraanzu/smassh"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="
+	python3
+	py3-click
+	py3-platformdirs
+	py3-requests
+	py3-textual
+	"
+makedepends="py3-gpep517 py3-hatchling"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/kraanzu/smassh/archive/refs/tags/v$pkgver.tar.gz"
+options="!check" # no testsuite
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+2ce3297c658144bae72d59244499e88ca5fdda5b947b8116da3f8cd591d2100a3088efed46514dd764c43cac3331c6f2ecbcc8b9c901cecb879356dfafbfff4a  smassh-3.2.1.tar.gz
+"

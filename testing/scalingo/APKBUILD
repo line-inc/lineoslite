@@ -1,0 +1,30 @@
+# Contributor: Thomas Kienlen <kommander@laposte.net>
+# Maintainer: Thomas Kienlen <kommander@laposte.net>
+pkgname=scalingo
+pkgver=1.53.0
+pkgrel=0
+pkgdesc="Command-line client for Scalingo PaaS"
+url="https://doc.scalingo.com/cli"
+arch="all"
+license="BSD-4-Clause"
+makedepends="go"
+checkdepends="tzdata"
+source="https://github.com/Scalingo/cli/archive/$pkgver/cli-$pkgver.tar.gz"
+options="net chmod-clean"
+builddir="$srcdir/cli-$pkgver"
+
+build() {
+	go build -trimpath -o bin/scalingo ./scalingo
+}
+
+check() {
+	go test -v ./...
+}
+
+package() {
+	install -Dm755 bin/scalingo "$pkgdir"/usr/bin/scalingo
+}
+
+sha512sums="
+f2a58d881830a05be6b03aff5ef7e5ab8d0c770e1da9a9d7e30ce68125aa91086e5838d020dc61ea59268869ccb74ebca7a1918fcdd148c19dc30e9f4eae56c4  cli-1.53.0.tar.gz
+"

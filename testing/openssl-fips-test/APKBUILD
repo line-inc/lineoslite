@@ -1,0 +1,24 @@
+# Contributor: Holger Jaekel <holger.jaekel@gmx.de>
+maintainer="Holger Jaekel <holger.jaekel@gmx.de>"
+pkgname=openssl-fips-test
+pkgver=1.1
+pkgrel=0
+pkgdesc="Test that OpenSSL is configured to be FIPS-compliant"
+url="https://github.com/chainguard-sandbox/openssl-fips-test"
+arch="all"
+license="Apache-2.0"
+depends="openssl-dev"
+options="!check"  # no tests
+source="openssl-fips-test-$pkgver.tar.gz::https://github.com/chainguard-sandbox/openssl-fips-test/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+de155434c82937ccd38d18bba8d63c5ba3cfe48ebd973c1ce7d4ca9c6dafa4248e4921fe693fea85ad41a717a76bf57205ddbb254baf6217d58b90a1106cd7cc  openssl-fips-test-1.1.tar.gz
+"

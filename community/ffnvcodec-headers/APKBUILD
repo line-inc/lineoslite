@@ -1,0 +1,23 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=ffnvcodec-headers
+pkgver=13.1.15.0
+pkgrel=1
+pkgdesc="FFmpeg version of headers required to interface with Nvidias codec APIs"
+url="https://git.videolan.org/?p=ffmpeg/nv-codec-headers.git"
+arch="noarch"
+license="MIT"
+source="https://github.com/FFmpeg/nv-codec-headers/releases/download/n$pkgver/nv-codec-headers-$pkgver.tar.gz"
+builddir="$srcdir/nv-codec-headers-$pkgver"
+options="!check" # no tests
+
+build() {
+	make PREFIX=/usr
+}
+
+package() {
+	make PREFIX=/usr DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+3acf4343c2c0d747a42f75132fcf09748017ef4c9206a8fb36f333811dce02878a8607893f3d04fdb7fe472e326ed2d76d0a840531c0f55f4eb80eb32cb55057  nv-codec-headers-13.1.15.0.tar.gz
+"

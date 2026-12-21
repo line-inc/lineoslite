@@ -1,0 +1,40 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=libxtst
+pkgver=1.2.6
+pkgrel=0
+pkgdesc="X11 Testing -- Resource extension library"
+url="https://wiki.freedesktop.org/xorg/"
+arch="all"
+license="MIT"
+options="!check"  # No test suite.
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+makedepends="xorgproto libx11-dev libxext-dev libxi-dev util-macros"
+source="https://www.x.org/releases/individual/lib/libXtst-$pkgver.tar.xz
+	"
+builddir="$srcdir"/libXtst-$pkgver
+
+# secfixes:
+#   1.2.6-r0:
+#     - CVE-2026-94286
+#     - CVE-2026-109088
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--enable-static
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -Dm644 COPYING "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+c1ce90e1274d91c0c7e18b9f004a583bc4104d461cb85642cc01a104cab854f14fc2960a578af56c9ae8d307a20d5efe2a40062cc0c4352765ea8db540d5f34e  libXtst-1.2.6.tar.xz
+"

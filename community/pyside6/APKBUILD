@@ -1,0 +1,157 @@
+# Contributor: Luca Weiss <luca@lucaweiss.eu>
+# Maintainer: John Vogel <jvogel@stygian.me>
+maintainer="John Vogel <jvogel@stygian.me>"
+pkgname=pyside6
+pkgver=6.12.0
+pkgrel=0
+_llvmver=21
+pkgdesc="Enables the use of Qt6 APIs in Python applications"
+url="https://doc.qt.io/qtforpython-6/"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+license="LGPL-3.0-only AND GPL-2.0-only"
+depends_dev="py3-pyside6"
+makedepends="
+	bash
+	clang$_llvmver-dev
+	clang$_llvmver-extra-tools
+	clang$_llvmver-static
+	cmake
+	graphviz
+	llvm$_llvmver-dev
+	llvm$_llvmver-gtest
+	llvm$_llvmver-static
+	py3-numpy-dev
+	py3-setuptools
+	py3-sphinx
+	py3-wheel
+	python3-dev
+	qt6-qtbase-dev
+	qt6-qtcharts-dev
+	qt6-qtconnectivity-dev
+	qt6-qtdatavis3d-dev
+	qt6-qtdeclarative-dev
+	qt6-qtdeclarative-private-dev
+	qt6-qthttpserver-dev
+	qt6-qtlocation-dev
+	qt6-qtmultimedia-dev
+	qt6-qtnetworkauth-dev
+	qt6-qtpositioning-dev
+	qt6-qtquick3d-dev
+	qt6-qtremoteobjects-dev
+	qt6-qtscxml-dev
+	qt6-qtsensors-dev
+	qt6-qtserialbus-dev
+	qt6-qtserialport-dev
+	qt6-qtspeech-dev
+	qt6-qtsvg-dev
+	qt6-qttools-dev
+	qt6-qtwebchannel-dev
+	qt6-qtwebsockets-dev
+	samurai
+	"
+subpackages="
+	py3-pyside6:pyside
+	py3-shiboken6:pyshiboken
+	$pkgname-dev
+	"
+source="$pkgname-$pkgver.tar.xz::https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-$pkgver-src/pyside-setup-everywhere-src-$pkgver.tar.xz
+	0001-Fix-lookupEnum-on-32-bit.patch
+	"
+builddir="$srcdir/pyside-setup-everywhere-src-$pkgver"
+options="!check" # Tests fail
+
+case "$CARCH" in
+	armhf|armv7|s390x|riscv64) makedepends="$makedepends qt6-qt3d-dev" ;;
+	x86) ;;
+	*) makedepends="$makedepends qt6-qt3d-dev qt6-qtwebview-dev" ;;
+esac
+
+build() {
+	export LLVM_INSTALL_DIR=/usr/lib/llvm$_llvmver
+	CFLAGS="$CFLAGS $(pkg-config --cflags python3-embed) -flto=auto" \
+	CXXFLAGS="$CXXFLAGS -I/usr/lib/llvm$_llvmver/include -flto=auto" \
+	cmake -B build -G Ninja -Wno-dev \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_BUILD_RPATH_USE_ORIGIN=ON \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_SHARED_LIBS=True \
+		-DSHIBOKEN_PYTHON_LIBRARIES="$(pkg-config --libs python3-embed)" \
+		-DNO_QT_TOOLS=yes \
+		-DBUILD_TESTS="$(want_check && echo ON || echo OFF)"
+
+	PYTHONPATH="$PWD/build/sources" \
+	cmake --build build
+}
+
+package() {
+	local _pypath="$(python3 -c "from sysconfig import get_path; print(get_path('platlib'))")"
+
+	DESTDIR="$pkgdir" cmake --install build
+
+	# FIX: the one installed wrongly defines the paths to the typesystems
+	#      and glue modules. Install one that actually works.
+	install -Dm644 -t "$pkgdir"/usr/lib/cmake/PySide6 \
+		build/sources/pyside6/libpyside/PySide6Config.abi3.cmake
+
+	# Move the shiboken6 generator now, else it gets overwritten in the
+	# install_scripts step
+	mv "$pkgdir"/usr/bin/shiboken6 \
+		"$pkgdir/$_pypath"/shiboken6_generator/shiboken6
+
+	# Install the pyside6 and shiboken6 python wrapper scripts
+	python3 setup.py install_scripts \
+		--install-dir="$pkgdir"/usr/bin \
+		--qtpaths=/usr/lib/qt6/bin/qtpaths
+
+	# Add symlinks for tools used by pyside_tool.py
+	mkdir -p "$pkgdir/$_pypath"/PySide6/Qt/libexec
+	for _f in qmlcachegen qmlimportscanner qmltyperegistrar rcc uic; do
+		ln -sf /usr/lib/qt6/libexec/"$_f" \
+			"$pkgdir/$_pypath/PySide6/Qt/libexec/$_f"
+	done
+	for _f in assistant balsam balsamui designer linguist lrelease lupdate \
+		qmlformat qmllint qmlls qsb; do
+		ln -sf /usr/lib/qt6/bin/"$_f" "$pkgdir/$_pypath/PySide6/$_f"
+	done
+
+	# Install egg info
+	PATH="/usr/lib/qt6/bin:$PATH" \
+		python3 setup.py egg_info --egg-base "$pkgdir/$_pypath"
+
+	# These don't belong in standard path location
+	mkdir -p "$pkgdir/$_pypath"/PySide6/scripts
+	for _f in android_deploy.py deploy_lib deploy.py metaobjectdump.py \
+		project_lib project.py pyside_tool.py qml.py qtpy2cpp_lib \
+		qtpy2cpp.py requirements-android.txt; do
+		mv "$pkgdir/usr/bin/$_f" "$pkgdir/$_pypath/PySide6/scripts/$_f"
+	done
+
+	mkdir -p "$pkgdir/$_pypath"/shiboken6_generator/scripts
+	mv "$pkgdir"/usr/bin/shiboken_tool.py \
+		"$pkgdir/$_pypath"/shiboken6_generator/scripts/shiboken_tool.py
+}
+
+pyshiboken() {
+	pkgdesc="qt shiboken6 python module"
+
+	amove usr/bin/shiboken6* # shiboken6 python wrappers
+	amove usr/lib/libshiboken6* # python object
+	amove usr/lib/python3.*/site-packages/shiboken6*
+}
+
+pyside() {
+	pkgdesc="qt pyside6 python module"
+	depends="qt6-qtbase"
+
+	amove usr/bin/pyside6-* # pyside6 python wrappers for qt6 dev utils
+	amove usr/lib/libpyside6* # python object
+	amove usr/lib/python3.*/site-packages/PySide6*
+	amove usr/share/PySide6
+}
+
+sha512sums="
+b7d5e494bc31ced40b27d1911ab495fb7337cfda136b1f1543a45e51458adeda21b4a7c3c6a4fbf0109968cd0692d1ad0875cde23cfaf3108077ec7fd13f5d94  pyside6-6.12.0.tar.xz
+8f393456b986ddaef604b5dce775eb2b8886d5f6d9b118832f0ad93d110cec6a4d8fd348e9b701b3a9fff379c1be576451a5dbd510d57d428acc35d9e52de8c6  0001-Fix-lookupEnum-on-32-bit.patch
+"

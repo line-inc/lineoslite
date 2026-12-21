@@ -1,0 +1,28 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=postgresql-hypopg
+_projname=hypopg
+pkgver=1.4.5
+pkgrel=0
+pkgdesc="An extension adding hypothetical indexes in PostgreSQL"
+url="https://github.com/HypoPG/hypopg"
+arch="all"
+license="PostgreSQL"
+makedepends="postgresql-dev"
+source="https://github.com/HypoPG/hypopg/archive/$pkgver/$pkgname-$pkgver.tar.gz"
+builddir="$srcdir/$_projname-$pkgver"
+options="!check"  # tests require running PostgreSQL
+
+build() {
+	make
+}
+
+package() {
+	depends="postgresql$(pg_config --major-version)"
+
+	make install DESTDIR="$pkgdir"
+}
+
+sha512sums="
+4aefe6d7aac32d9a093c6b1f9c39d836a54b8b1a916b2890be7d52aedaadb12ce231300a67329b4faebc26f9e0f7fb0f64ad0e50ae551e58e9e36568e6631381  postgresql-hypopg-1.4.5.tar.gz
+"

@@ -1,0 +1,41 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=emacs-closql
+pkgver=2.5.0
+pkgrel=0
+_pkgreal=closql
+pkgdesc="Store uniform EIEIO objects in an EmacSQL database"
+url="https://github.com/magit/closql"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="
+	cmd:emacs
+	emacs-compat
+	emacs-cond-let
+	emacs-emacsql-sqlite
+	emacs-llama
+	"
+makedepends="emacs-nox"
+source="https://github.com/magit/closql/archive/v$pkgver/closql-v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+options="!check" # no tests provided
+
+build() {
+	emacs -batch -q -no-site-file -L . \
+		-eval '(setq byte-compile-error-on-warn t)' \
+		-f batch-byte-compile \
+		./*.el
+}
+
+package() {
+	install -Dvm644 ./*.el ./*.elc \
+		-t "$pkgdir"/usr/share/emacs/site-lisp/
+
+	cd "$pkgdir"/usr/share/emacs/site-lisp
+	emacs -batch -q -no-site-file \
+		-eval "(loaddefs-generate \".\" \"$_pkgreal-loaddefs.el\")"
+}
+
+sha512sums="
+191253e580b306da3a96ab2356139f14a9458aa531c1c63db232e4fbee9e90ea7ee1146ed1739347b5b6eae739b4f4dd514fba4b5910db69806549f5eccdb225  closql-v2.5.0.tar.gz
+"

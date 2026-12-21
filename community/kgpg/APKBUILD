@@ -1,0 +1,64 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kgpg
+pkgver=26.08.3
+pkgrel=0
+# armhf blocked by extra-cmake-modules
+# s390x and riscv64 blocked by qt6-qtwebengine -> akonadi-contacts
+arch="all !armhf !s390x !riscv64"
+url="https://kde.org/applications/utilities/org.kde.kgpg"
+pkgdesc="A simple interface for GnuPG, a powerful encryption utility"
+license="GPL-2.0-or-later"
+makedepends="
+	akonadi-contacts-dev
+	extra-cmake-modules
+	gpgme-dev
+	karchive-dev
+	kcodecs-dev
+	kcontacts-dev
+	kcoreaddons-dev
+	kcrash-dev
+	kdbusaddons-dev
+	kdoctools-dev
+	ki18n-dev
+	kiconthemes-dev
+	kio-dev
+	kjobwidgets-dev
+	knotifications-dev
+	kservice-dev
+	kstatusnotifieritem-dev
+	ktextwidgets-dev
+	kwidgetsaddons-dev
+	kwindowsystem-dev
+	kxmlgui-dev
+	qt6-qtbase-dev
+	samurai
+	"
+_repo_url="https://invent.kde.org/utilities/kgpg.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/kgpg-$pkgver.tar.xz"
+subpackages="$pkgname-doc $pkgname-lang"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	# kgpg-import fails too often
+	# kgpg-encrypt and kgpg-export are broken
+	# del-key fails randomly
+	# genkey fails on arm on builders
+	ctest --test-dir build -E "kgpg-(genkey|import|encrypt|export|del-key|change-trust|verify)" -j1
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+d47966243e2ef11a5ffa23209720630d3b8ac18bb217f7f95ed13de99d2e9f9cf359621420797ff01170fd42bec15d4bb7a09fcb6666051e721e9bfe325b6dc7  kgpg-26.08.3.tar.xz
+"

@@ -1,0 +1,62 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-drf-spectacular
+_pyname=drf-spectacular
+pkgver=0.30.0
+pkgrel=0
+pkgdesc="Sane and flexible OpenAPI 3 schema generation for Django REST framework"
+url="https://pypi.python.org/project/drf-spectacular"
+arch="noarch"
+license="BSD-3-Clause"
+depends="
+	py3-django-rest-framework
+	py3-jsonschema
+	py3-uritemplate
+	py3-yaml
+	py3-inflection
+	py3-django-oauth-toolkit
+	py3-jwcrypto
+	"
+makedepends="
+	py3-setuptools
+	py3-gpep517
+	py3-wheel
+	"
+checkdepends="
+	py3-pytest
+	py3-pytest-django
+	py3-pytest-cov
+	py3-flake8
+	py3-mypy
+	py3-isort
+	py3-psycopg2
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/tfranzel/drf-spectacular/archive/refs/tags/$pkgver.tar.gz
+	test-fields.patch
+	"
+builddir="$srcdir"/$_pyname-$pkgver
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	# tests/contrib: relies on a bunch of unpackaged optional dependencies
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -v \
+		--ignore=tests/contrib
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+0b5203a8b0795733c584b7ccce51a515d7b7666dfcb9e5ecaef8c42c0b4c28a53ef2b7ea097d9405b719e74e507c0d234502f840793bcbf0e0e2ca312bbed1f6  py3-drf-spectacular-0.30.0.tar.gz
+3cec183a10a53668725316d8cb9755d7910c48151046e29bfdda1bf4a0a6229eceacbf6c8ec9c1a33a6ae15a2ade88cfcf7dd30bdcfd5438c83ebdfe474e09d5  test-fields.patch
+"

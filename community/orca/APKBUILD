@@ -1,0 +1,56 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=orca
+pkgver=51.2
+pkgrel=0
+pkgdesc="Orca is an extensible screen reader"
+url="https://orca.gnome.org"
+arch="noarch"
+license="LGPL-2.1-or-later"
+depends="
+	at-spi2-core
+	gst-plugins-good
+	gtk+3.0
+	libatk-1.0
+	py3-atspi
+	py3-dasbus
+	py3-gobject3
+	py3-xdg
+	python3
+	"
+makedepends="
+	at-spi2-core-dev
+	gstreamer-dev
+	gtk-update-icon-cache
+	intltool
+	itstool
+	meson
+	py3-gobject3-dev
+	"
+subpackages="
+	$pkgname-lang
+	$pkgname-doc
+	$pkgname-pyc
+	$pkgname-systemd
+	"
+source="https://download.gnome.org/sources/orca/${pkgver%%.*}/orca-$pkgver.tar.xz"
+
+build() {
+	# TODO: enable mathcat
+	abuild-meson \
+		-Dmathcat=false \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+11a79e549ade81b7f7a3d0c82a79e404eecd05b3a1f2f4b5194271631f249f256886740163c559f0fc26a30225b39beafe5e5c1ce5d34236dc57a97c582c787c  orca-51.2.tar.xz
+"

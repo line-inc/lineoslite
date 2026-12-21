@@ -1,0 +1,66 @@
+# Contributor: Pedro Filipe <xpecex@outlook.com>
+# Contributor: ScrumpyJack <scrumpyjack@st.ilet.to>
+# Contributor: omni <omni+alpine@hack.org>
+# Maintainer: ScrumpyJack <scrumpyjack@st.ilet.to>
+pkgname=opencpn
+pkgver=5.14.2
+pkgrel=0
+pkgdesc="OpenCPN is a cross platform electronic navigation system"
+url="https://opencpn.org/"
+arch="all"
+license="GPL-2.0-or-later AND MIT"
+depends="gpsd"
+makedepends="
+	cmake
+	curl-dev
+	elfutils-dev
+	eudev-dev
+	glew-dev
+	glu-dev
+	jasper-dev
+	libarchive-dev
+	libexif-dev
+	libusb-dev
+	linux-headers
+	lsb-release
+	lz4-dev
+	portaudio-dev
+	rapidjson-dev
+	samurai
+	shapelib-dev
+	sqlite-dev
+	tinyxml-dev
+	wxwidgets-dev
+	"
+subpackages="$pkgname-doc $pkgname-lang"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/OpenCPN/OpenCPN/archive/refs/tags/Release_$pkgver.tar.gz
+	mdns.patch
+	rapidjson.patch
+	"
+builddir="$srcdir/OpenCPN-Release_$pkgver"
+options="!check" # todo
+
+build() {
+	CXXFLAGS="$CXXFLAGS -flto=auto" \
+	cmake3.5 -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=/usr/lib \
+		-DOCPN_BUNDLE_GSHHS=CRUDE \
+		-DOCPN_BUNDLE_TCDATA=ON \
+		-DOCPN_USE_BUNDLED_LIBS=OFF \
+		-DOCPN_BUILD_TEST="$(want_check && echo ON || echo OFF)" \
+		-DOCPN_BUNDLE_DOCS=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+e58ba90ec619a9915449a8a0f9f039ad55ada289f903efb035adf23a936025421dd88b973535d0192c824cd19079a2c56530c90b03ede074d244de9836a796c5  opencpn-5.14.2.tar.gz
+d1b95b2ba4bd4b3d1513e6b2a21b6d854eb321d8a3321db0d7d294247912fa3082bf7ec94a6c582a8816d08bb17b99c5bcb257b75b7702e0e1a780dd0e2bfae2  mdns.patch
+c199f092ff30417add2a47728c5f50a1ec5ca4314c29c6b0a7b605e4cf420f75a67a202745180b180fb416d679f8c3f9b22dced201ef5a81396fe5fb0018479d  rapidjson.patch
+"

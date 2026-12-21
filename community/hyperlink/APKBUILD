@@ -1,0 +1,36 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=hyperlink
+pkgver=0.3.2
+pkgrel=0
+pkgdesc="Very fast link checker for CI"
+url="https://github.com/untitaker/hyperlink"
+arch="all"
+license="MIT"
+makedepends="cargo-auditable"
+source="$pkgname-$pkgver.tar.gz::https://github.com/untitaker/hyperlink/archive/refs/tags/$pkgver.tar.gz"
+options="net" # cargo fetch
+
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+}
+
+check() {
+	# Tests try to execute the compiled binary. Without `--release`, they
+	# attempt to run the debug binary, which is not present and tests fail.
+	cargo test --release --frozen
+}
+
+package() {
+	install -Dm 0755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+}
+
+sha512sums="
+7ff71d56be6df27b8ed07a18b15058b6db7207834881a8b2c23c1e64ca4e32387230db63afe594ec9a6046aef0923a99b4f2e6b96e8379b1d3344579bbbf95fd  hyperlink-0.3.2.tar.gz
+"

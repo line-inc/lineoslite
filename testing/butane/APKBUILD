@@ -1,0 +1,28 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=butane
+pkgver=0.29.0
+pkgrel=2
+pkgdesc="Butane to Ignition config generator"
+url="https://github.com/coreos/butane"
+arch="all"
+license="Apache-2.0"
+makedepends="go"
+source="$pkgname-$pkgver.tar.gz::https://github.com/coreos/butane/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	go build -o butane \
+		-ldflags "-X github.com/coreos/butane/internal/version.Raw=v$pkgver"\
+		internal/main.go
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 butane -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+3a590525fad13f0cdeaccf3066e2325f7506c4e0331acc07fc9ceae7929d49e1037c885af3186eb72dd745341c3802061d2567ec756669492527c274d4b159dc  butane-0.29.0.tar.gz
+"

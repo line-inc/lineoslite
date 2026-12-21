@@ -1,0 +1,30 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=go-kdfs
+pkgver=0_git20260828
+_commit=705e3079158966576bbbb61dd6d427a7fcebe379
+pkgrel=1
+pkgdesc="Go CLI for the Khronos Data Format Specification"
+url="https://gitlab.freedesktop.org/emersion/go-kdfs"
+arch="all"
+license="MIT"
+makedepends="go"
+subpackages="$pkgname-doc"
+source="https://gitlab.freedesktop.org/emersion/go-kdfs/-/archive/$_commit/go-kdfs-$_commit.tar.gz"
+builddir="$srcdir/$pkgname-$_commit"
+
+build() {
+	go build ./cmd/kdfs
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 kdfs -t "$pkgdir"/usr/bin/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+4f29dd52312b2d7c90e6b96abb59751cb24130adc2062e5a292e8ec856b1dc8b09968e7cee740823198db61fc89142e1e83821a4d42c559c5f99ac6cb56cd5fb  go-kdfs-705e3079158966576bbbb61dd6d427a7fcebe379.tar.gz
+"

@@ -1,0 +1,35 @@
+# Contributor: Tycho Andersen <tycho@docker.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=libsemanage
+pkgver=3.11
+pkgrel=0
+pkgdesc="SELinux binary policy manipulation library"
+url="https://github.com/SELinuxProject/selinux/wiki"
+arch="all"
+license="LGPL-2.0-or-later"
+makedepends="
+	audit-dev
+	bison
+	bzip2-dev
+	flex
+	libselinux-dev
+	libsepol-dev
+	python3
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/SELinuxProject/selinux/releases/download/$pkgver/libsemanage-$pkgver.tar.gz
+	basename.patch
+	"
+
+build() {
+	make PYTHON=python3
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+cafcdac9ba9a65f7940929f3e36e7e35ece6ef5cb97723e459ba7fdaaf937708873cb1c273733830f7fc54679c4cf6ae0189322231748d318a6db2851db1d11a  libsemanage-3.11.tar.gz
+6fa6d11621f6363c7ce3c461c838ae354a44a113389cf13b4b636ec4877519f2d621eb604562884f19266018cad436b005e9c33db1b47752dbc1472f59fac059  basename.patch
+"

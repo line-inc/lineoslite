@@ -1,0 +1,41 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=guile-sqlite3
+pkgver=0.2.0
+pkgrel=0
+pkgdesc="Guile bindings for SQLite"
+url="https://codeberg.org/guile-sqlite3/guile-sqlite3"
+arch="all"
+license="LGPL-3.0-or-later"
+depends="guile sqlite-dev"
+makedepends="automake autoconf guile-dev"
+source="$pkgname-$pkgver-1.tar.gz::https://codeberg.org/guile-sqlite3/guile-sqlite3/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname"
+
+prepare() {
+	default_prepare
+	autoreconf -vfi
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+ac357cdcb3124a3829b1522609086cf4983ba88fab7ac249f86cbb39e0d9645a2b02297e620fefa027ae5001d129241c5b3f061a57cfdb59bbc082bb52e5efd4  guile-sqlite3-0.2.0-1.tar.gz
+"

@@ -1,0 +1,50 @@
+# Maintainer: Jingyun Hua <huajingyun@loongson.cn>
+maintainer="Jingyun Hua <huajingyun@loongson.cn>"
+pkgname=inko
+pkgver=0.21.1
+pkgrel=0
+_llvmver=21
+pkgdesc="Language for building concurrent software"
+url="https://inko-lang.org/"
+arch="aarch64 x86_64"
+license="MPL-2.0"
+depends="
+	cmd:cc
+	cmd:git
+	musl-dev
+	"
+makedepends="
+	cargo
+	cargo-auditable
+	llvm$_llvmver-dev
+	"
+subpackages="$pkgname-doc"
+
+source="https://github.com/inko-lang/inko/archive/refs/tags/v$pkgver/inko-$pkgver.tar.gz
+	cargo-auditable.patch"
+
+# use system llvm
+export LLVM_SYS_181_PREFIX=/usr/lib/llvm$_llvmver
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	make build
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+dddf147ac83a9e2f33942329f0edf6e3002ff355bb53bbf76eb86a2f4b36a569ac2d0d0f605dfcca281c4fc4ceb169d1bdba5fc272586d67d898f1bff2f1ec59  inko-0.21.1.tar.gz
+33ae969646ce4f634776813373ac3744b09887c8d79ae6ea8aac4ae7d98f849793a8a19a4f2b3527733b589438a54a6ef90bdf9f75a4c5773aa60b14b95c13ef  cargo-auditable.patch
+"

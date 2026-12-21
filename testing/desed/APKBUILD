@@ -1,0 +1,37 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=desed
+pkgver=1.2.2
+pkgrel=0
+pkgdesc="Demystify and debug your sed scripts, from comfort of your terminal"
+url="https://github.com/SoptikHa2/desed"
+arch="all"
+license="GPL-3.0-or-later"
+depends="sed"  # needs GNU sed
+makedepends="cargo cargo-auditable"
+subpackages="$pkgname-doc"
+source="https://github.com/SoptikHa2/desed/archive/v$pkgver/desed-$pkgver.tar.gz"
+
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -D -m755 target/release/$pkgname -t "$pkgdir"/usr/bin/
+	install -D -m644 $pkgname.1 -t "$pkgdir"/usr/share/man/man1/
+}
+
+sha512sums="
+8e24cc5580c6297c1fcd49ac77af4ff96c5c7a480301bd927cae85064b718400504e62de23e07a09dac7fa4103a721017b71aa27f7a9426f1da35b5773665883  desed-1.2.2.tar.gz
+"

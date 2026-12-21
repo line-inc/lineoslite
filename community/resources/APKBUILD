@@ -1,0 +1,46 @@
+maintainer="team/gnome <achill@achill.org>"
+pkgname=resources
+pkgver=51.0
+pkgrel=0
+pkgdesc="Powerful monitor for your system resources and processes"
+url="https://gitlab.gnome.org/GNOME/Incubator/resources"
+license="GPL-2.0-or-later"
+arch="all"
+depends="lscpu"
+# also depends on cmd:udevadm OR dmidecode, but thats not easily possible here
+makedepends="
+	appstream-glib
+	cargo
+	desktop-file-utils
+	glib-dev
+	gtk4.0-dev
+	libadwaita-dev
+	libsoup3-dev
+	meson
+	ninja
+"
+subpackages="$pkgname-lang"
+source="https://download.gnome.org/sources/resources/${pkgver%.*}/resources-$pkgver.tar.xz
+	type-fix.patch
+	"
+options="net" # no test suite and download rust packages
+
+build() {
+	abuild-meson \
+		-Dprofile=release \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+d0b8f9a0c9a07c9f6a72d945d189e486a7f8956ba61a087e838e00febb2fb5390e4087530fde539d092a7f2eac3b3e332f3e4151ba5d89782558f1841844f5c5  resources-51.0.tar.xz
+10b5864a47db1c3b4c68919a787fabd85bb558cba15dea031f0935ff790242a728bf31b6d524d1eac7eb829ac98575e94f715e5b0fb40d8059ec9fd21bddf42f  type-fix.patch
+"

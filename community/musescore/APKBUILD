@@ -1,0 +1,110 @@
+# Contributor: Justin Berthault <justin.berthault@zaclys.net>
+# Contributor: Antoni Aloy <aaloytorrens@gmail.com>
+# Maintainer: Robert Mongold <rtmongold@gmail.com>
+pkgname=musescore
+pkgver=4.7.6
+pkgrel=0
+_mnxdom_commit=488aa8757ec602c20ff8cf599a2c6857339d8e93
+_json_schema_validator_commit=40af3ec39670e768fc3f01f935140af311d71024
+pkgdesc="Create, play and print beautiful sheet music"
+url="https://musescore.org/"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+license="GPL-3.0-only"
+depends="
+	kirigami-addons
+	sonnet
+	"
+makedepends="
+	clang
+	cmake
+	doxygen
+	flac
+	jack-dev
+	harfbuzz-dev
+	lame-dev
+	libopusenc-dev
+	libsndfile-dev
+	nlohmann-json
+	portmidi-dev
+	pulseaudio-dev
+	qt6-qt5compat-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtnetworkauth-dev
+	qt6-qtscxml-dev
+	qt6-qtsvg-dev
+	qt6-qttools-dev
+	samurai
+	"
+subpackages="$pkgname-doc $pkgname-lang"
+source="$pkgname-$pkgver.tar.gz::https://github.com/musescore/MuseScore/archive/v$pkgver.tar.gz
+	mnxdom-$_mnxdom_commit.tar.gz::https://github.com/rpatters1/mnxdom/archive/$_mnxdom_commit.tar.gz
+	json-schema-validator-$_json_schema_validator_commit.tar.gz::https://github.com/pboettch/json-schema-validator/archive/$_json_schema_validator_commit.tar.gz
+	no-fetch-mnxdom.patch
+	fix-destdir-symlinks.patch
+	qt-6.12-qmlcache-unity.patch
+	no-fetch-mnxdom-deps.diff
+	"
+builddir="$srcdir"/MuseScore-$pkgver
+options="!check" # todo
+
+prepare() {
+	default_prepare
+	patch -p1 -d "$srcdir/mnxdom-$_mnxdom_commit" -i "$srcdir/no-fetch-mnxdom-deps.diff"
+}
+
+build() {
+	# FIXME https://gitlab.alpinelinux.org/alpine/aports/-/issues/17612
+	CMAKE_PREFIX_PATH="/usr" \
+	PATH="$PATH:/usr/lib/qt6/bin" \
+	CC=clang \
+	CXX=clang++ \
+	CFLAGS="${CFLAGS/-fstack-clash-protection} -O2 -DNDEBUG" \
+	CXXFLAGS="${CXXFLAGS/-fstack-clash-protection} -O2 -DNDEBUG -D_LARGEFILE64_SOURCE" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DFETCHCONTENT_FULLY_DISCONNECTED=ON \
+		-DJSON_SCHEMA_VALIDATOR_SOURCE_DIR="$srcdir/json-schema-validator-$_json_schema_validator_commit" \
+		-DCMAKE_SKIP_RPATH=ON \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DMNXDOM_SOURCE_DIR="$srcdir/mnxdom-$_mnxdom_commit" \
+		-DMUSESCORE_BUILD_CONFIGURATION=app \
+		-DMUSE_MODULE_UPDATE=OFF \
+		-DMUSE_APP_BUILD_MODE=release \
+		-DMUSE_ENABLE_UNIT_TESTS="$(want_check && echo ON || echo OFF)" \
+		-DMUE_COMPILE_USE_SYSTEM_FLAC=ON \
+		-DMUE_COMPILE_USE_SYSTEM_FREETYPE=ON \
+		-DMUE_COMPILE_USE_SYSTEM_HARFBUZZ=ON \
+		-DMUE_COMPILE_USE_SYSTEM_OPUS=ON \
+		-DMUE_COMPILE_USE_SYSTEM_OPUSENC=ON \
+		-DMUE_DOWNLOAD_SOUNDFONT=OFF \
+		-DNLOHMANN_JSON_MIN_VERSION=3.11.3 \
+		-DUSE_SYSTEM_NLOHMANN_JSON=ON
+	cmake --build build --target all MuseScore_lrelease
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+lang() {
+	pkgdesc="Translations for $pkgname"
+	install_if="$pkgname=$pkgver-r$pkgrel lang"
+
+	amove usr/share/mscore-*/locale
+}
+
+sha512sums="
+dc30e6d4b19f1b411568048625847b1bc867006a1155c27cd07c9ce82239f5d113c485f8fb5ca2d9c174cb5e8d2e0d85dfbb68877899e31185904749d7a951a1  musescore-4.7.6.tar.gz
+137fc8843f6f52275d7df43774ea4599431dd3a702fb607d76927c7670c74146287622ef733813d0c470bd2e9a1cb2f69785ab1b4bcfca2fb02354d83da97dee  mnxdom-488aa8757ec602c20ff8cf599a2c6857339d8e93.tar.gz
+7baa8b6a0465dad2ce7ea0932bb0033940711bb44f4e239484e7007ef2f542852c828bb6a4aec517c0bdedc6cd217bce47e97c95631b4aadfad93393622258dc  json-schema-validator-40af3ec39670e768fc3f01f935140af311d71024.tar.gz
+2573a375fe0264b91d6b594b82c461ccef1b4021605c91aba544dc0c5a8dc120b45285323d882fc749c5bbe4ba542b908ce3ba35446432c39a1b3dd90190fa7a  no-fetch-mnxdom.patch
+33d289d167a7b373625cbb02e44655d3412f555140e65722bb5eb9f5af25f1f3985f99f55f8cfdd55b1627c1f8e69441d11ae4fd29a04cae0bfd905efcda65e6  fix-destdir-symlinks.patch
+f472f671ec538bac65111ba169a07d02b517e28bc456e082bb9890c1fc08cf9561416699e15e50e62c9ab037788e1418ad3f7a6dbc637dca53c87f36c95e5ee2  qt-6.12-qmlcache-unity.patch
+d9b91e85748a808a2fc919e0f2783e362b7814bc8837d6be76a78e2254aeb54852913187742cb04f8ad441abca8b105a959741164609de48c8be9b42b35c038a  no-fetch-mnxdom-deps.diff
+"

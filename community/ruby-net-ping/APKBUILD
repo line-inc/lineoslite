@@ -1,0 +1,52 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-net-ping
+_gemname=net-ping
+pkgver=3.0.0
+pkgrel=0
+pkgdesc="Collection of classes that provide different ways to ping computers"
+url="https://github.com/eitoball/net-ping"
+arch="noarch"
+license="Artistic-2.0"
+depends="ruby"
+checkdepends="ruby-bundler ruby-rake ruby-test-unit"
+source="https://github.com/eitoball/net-ping/archive/net-ping-$pkgver.tar.gz
+	gemspec.patch
+	"
+builddir="$srcdir/$_gemname-$_gemname-$pkgver"
+options="!check"  # tests seems to be broken
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	local gemhome="$(pwd)/.gems"
+
+	# TODO: Install from aports after we create aport for webmock.
+	# Don't export GEM_HOME, gem install --build-root in package() would use it.
+	GEM_HOME="$gemhome" bundle install
+
+	GEM_HOME="$gemhome" "$gemhome"/bin/rake test
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Remove unnecessary files and empty directories.
+	cd "$gemdir"
+	rm -r build_info cache doc extensions
+	rmdir plugins || true
+}
+
+sha512sums="
+f58ca97abb729fe4c79f7c5e8e36758ef56ae520699f94affdf27212063f4edb8364f374708930d8c1c84b519c5fef6aa31f205b8b35af10f4336cdc619c3131  net-ping-3.0.0.tar.gz
+5899ca2f65f5a59566a77d20334d079cfa8683dd520b577397925b7092262a5f7bc297aa4e71e5ab016768bf05b98aa90da9e0e0edb3317b1994e9502a21bad4  gemspec.patch
+"

@@ -1,0 +1,46 @@
+# Contributor: Duncan Bellamy <dunk@denkimushi.com>
+# Maintainer: Duncan Bellamy <dunk@denkimushi.com>
+pkgname=py3-asyncssh
+_relname=${pkgname#"py3-"}
+pkgver=2.24.1
+pkgrel=0
+pkgdesc="provides an asynchronous client and server implementation of the SSHv2 protocol on top of the Python 3.6+ asyncio framework"
+url="https://asyncssh.readthedocs.io/en/latest/"
+arch="all"
+license="EPL-2.0"
+depends="python3 py3-cryptography py3-typing-extensions"
+makedepends="py3-gpep517 py3-installer py3-setuptools py3-wheel"
+checkdepends="py3-bcrypt py3-ifaddr py3-openssl py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/a/asyncssh/asyncssh-$pkgver.tar.gz"
+builddir="$srcdir/$_relname-$pkgver"
+
+# secfixes:
+#   2.24.1-r0:
+#     - CVE-2026-54591
+#     - CVE-2026-62949
+#   2.14.2-r0:
+#     - CVE-2023-48795
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest \
+		--deselect tests/test_x11.py \
+		--deselect tests/test_connection.py \
+		--deselect tests/test_encryption.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+54b8e6a9519781f5e5d5c394b2b5780d7d88880c3c17ccdd30edf856d21c9201d6a390dcfb348f736ecc4158e8e3b053ceb48ba5e6f285598b8fed12b056d0e1  asyncssh-2.24.1.tar.gz
+"

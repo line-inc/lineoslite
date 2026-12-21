@@ -1,0 +1,42 @@
+# Contributor: Oleg Titov <oleg.titov@gmail.com>
+# Maintainer: Oleg Titov <oleg.titov@gmail.com>
+pkgname=zim-tools
+pkgver=3.8.0
+pkgrel=2
+pkgdesc="Various ZIM command line tools"
+url="https://github.com/openzim/zim-tools"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="
+	docopt-cpp-dev
+	file-dev
+	gtest-dev
+	gumbo-parser-dev
+	libzim-dev
+	meson
+	mustache
+	zlib-dev
+	"
+replaces="zimwriterfs"
+provides="zimwriterfs=$pkgver-r$pkgrel"
+subpackages="$pkgname-doc"
+source="zim-tools-$pkgver.tar.gz::https://github.com/openzim/zim-tools/archive/$pkgver.tar.gz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}
+
+sha512sums="
+08f22784918238965a89fa968b6d625b035c3ef2275d2372aa808f3ea144a6c2bd1db3f6241fd282bd8d8a7421d236ca35df976ab6f2214a41b2be06b3ebd08b  zim-tools-3.8.0.tar.gz
+"

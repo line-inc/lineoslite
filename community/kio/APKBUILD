@@ -1,0 +1,92 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-frameworks
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kio
+pkgver=6.32.0
+pkgrel=0
+pkgdesc="Resource and network access abstraction"
+# armhf blocked by qt6-qtdeclarative -> ki18n, qt6-qtmultimedia -> knotifications
+arch="all !armhf"
+url="https://community.kde.org/Frameworks"
+license="LGPL-2.1-only AND LGPL-2.1-or-later AND (LGPL-2.1-only OR LGPL-3.0-only)"
+depends="kded"
+depends_dev="
+	acl-dev
+	karchive-dev
+	kbookmarks-dev
+	kcompletion-dev
+	kconfig-dev
+	kconfigwidgets-dev
+	kcoreaddons-dev
+	kcrash-dev
+	kdbusaddons-dev
+	kded-dev
+	ki18n-dev
+	kiconthemes-dev
+	kitemviews-dev
+	kjobwidgets-dev
+	knotifications-dev
+	kservice-dev
+	kwallet-dev
+	kwidgetsaddons-dev
+	kwindowsystem-dev
+	solid-dev
+	"
+makedepends="$depends_dev
+	doxygen
+	extra-cmake-modules
+	kde-qdoc-common
+	kdoctools-dev
+	libxml2-dev
+	libxslt-dev
+	qt6-qttools-dev
+	samurai
+	"
+checkdepends="xwayland-run"
+subpackages="
+	$pkgname-dev
+	$pkgname-dbg
+	$pkgname-lang
+	$pkgname-kwallet
+	"
+_repo_url="https://invent.kde.org/frameworks/kio.git"
+source="https://download.kde.org/stable/frameworks/${pkgver%.*}/kio-$pkgver.tar.xz
+	0001-kio-testtrash-pass-itemSize-to-lambda-in-a-test.patch
+	"
+# Checks fails due to requiring physical devices not normally available and test 14 hangs
+options="!check"
+
+build() {
+	export KDE_DOCS=/usr/share/kde/documentation
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+
+	cmake --build build --target prepare_docs
+	cmake --build build --target generate_docs
+	cmake --build build --target generate_qch
+}
+
+check() {
+	wlheadless-run ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	DESTDIR="$pkgdir" cmake --build build --target install_html_docs
+	DESTDIR="$pkgdir" cmake --build build --target install_qch_docs
+}
+
+kwallet() {
+	pkgdesc="$pkgname KWallet integration"
+
+	amove usr/lib/qt6/plugins/kf6/kiod/kpasswdserver.so
+}
+
+sha512sums="
+e7b8532bc414f171265123e0b4160466806d06d63ace2246d1d7b0bbdc6d0e8a1860e83399d488011bdfa4df200813fe5ef77c7d2e6c55c9a054b2cb268b83c7  kio-6.32.0.tar.xz
+c504b403cd457e3131b48c1a02aaccfb01bf94ed52dd0815ac3e5dcce4cdeda5bd171fff7f56b192eb387a9e2b4a3f1bac98b2da9731e2e73bf4ca1d88d6439b  0001-kio-testtrash-pass-itemSize-to-lambda-in-a-test.patch
+"

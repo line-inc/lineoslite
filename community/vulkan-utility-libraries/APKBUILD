@@ -1,0 +1,34 @@
+# Maintainer: Simon Zeni <simon@bl4ckb0ne.ca>
+pkgname=vulkan-utility-libraries
+_pkgname=Vulkan-Utility-Libraries
+pkgver=1.4.360
+pkgrel=0
+pkgdesc=" Utility libraries for Vulkan developers "
+url="https://github.com/KhronosGroup/Vulkan-Utility-Libraries"
+arch="all"
+license="Apache-2.0"
+options="!check" # TODO sort out the dependency download mess
+makedepends="cmake samurai python3 vulkan-headers gtest-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/KhronosGroup/Vulkan-Utility-Libraries/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_TESTS="$(want_check && echo ON || echo OFF)"
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+eb605976b9e59bdd27c6f41d0c4ec170f2b8964cabf861d07363b94489b4cca91a920e0f8db54fbabfc4aea81bc8585975065157d16fee2029c2e7a7161f57bf  vulkan-utility-libraries-1.4.360.tar.gz
+"

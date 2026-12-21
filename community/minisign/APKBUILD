@@ -1,0 +1,33 @@
+# Contributor: Michael Zuo <muh.muhten@gmail.com>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Daniel Néri <dne+alpine@mayonnaise.net>
+maintainer="Daniel Néri <dne+alpine@mayonnaise.net>"
+pkgname=minisign
+pkgver=2.0.0
+pkgrel=0
+pkgdesc="Simple tool to sign files and verify signatures"
+url="https://jedisct1.github.io/minisign/"
+arch="all"
+license="ISC"
+makedepends="cmake libsodium-dev samurai"
+subpackages="$pkgname-doc"
+source="https://github.com/jedisct1/minisign/archive/$pkgver/minisign-$pkgver.tar.gz"
+options="!check" # no test suite
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_BUILD_TYPE=MinSizeRel
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dvm644 LICENSE \
+		-t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+deea529ae9e64b0f9982ca14775773b010f05bcc359f3d42cbc0a94d8bec0b092e409ba58a6e45946643c4561954f5d142128f1d11d05245cc4656dbc77476d2  minisign-2.0.0.tar.gz
+"

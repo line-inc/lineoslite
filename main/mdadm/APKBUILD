@@ -1,0 +1,63 @@
+# Contributor: Valery Kartel <valery.kartel@gmail.com>
+# Contributor: Carlo Landmeter <clandmeter@alpinelinux.org>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=mdadm
+pkgver=4.6
+pkgrel=0
+pkgdesc="a tool for managing Linux Software RAID arrays"
+url="https://docs.kernel.org/admin-guide/md.html"
+arch="all"
+license="GPL-2.0-only"
+depends="lsblk"
+makedepends="eudev-dev groff linux-headers"
+checkdepends="bash eudev e2fsprogs"
+subpackages="$pkgname-doc $pkgname-udev::noarch $pkgname-misc::noarch $pkgname-openrc"
+source="https://git.kernel.org/pub/scm/utils/mdadm/mdadm.git/snapshot/mdadm-$pkgver.tar.gz
+	$pkgname.initd
+	$pkgname.confd
+	$pkgname-raid.initd
+	no-werror.patch
+	"
+options="!check"
+
+build() {
+	make CXFLAGS="$CFLAGS -DNO_LIBUDEV"
+	make raid6check
+}
+
+# This doesn't build in Alpine CI. But it should work on bare-metal as root.
+check() {
+	export PATH="$PWD:$PATH" # Test needs built binaries
+	make test
+	./test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -Dm755 raid6check "$pkgdir"/sbin/raid6check
+	install -Dm644 raid6check.8 "$pkgdir"/usr/share/man/man8/raid6check.8
+
+	install -Dm644 documentation/$pkgname.conf-example "$pkgdir"/etc/$pkgname.conf
+	install -Dm644 "$srcdir"/$pkgname.confd "$pkgdir"/etc/conf.d/$pkgname
+	install -Dm755 "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+	install -Dm755 "$srcdir"/$pkgname-raid.initd "$pkgdir"/etc/init.d/$pkgname-raid
+}
+
+misc() {
+	pkgdesc="$pkgdesc (misc scripts)"
+	depends="$pkgname bash"
+
+	cd "$builddir"
+
+	install -Dm755 misc/mdcheck "$subpkgdir"/usr/sbin/mdcheck
+	install -Dm755 misc/syslog-events "$subpkgdir"/usr/sbin/handle-mdadm-events
+}
+
+sha512sums="
+d11eefdffedefecea0786f7ec034305339b7d93d75916eb9501726de0a296dc668c8d0091d1c130805a5d47122ad6d944e46bd723430c15414a360c35d8b06be  mdadm-4.6.tar.gz
+b30a6b11bdc2d2a9a0df6cd26234da884ecf218d33f8d77033105cc05dbd69d1bce4864e3e44965663d5bb037e5398588a04f80988019da50932c7d9a8faf696  mdadm.initd
+7d45bf489ef93a4f217ffcf72311eb661b8de7fbf63a5344697252c0d3a684b0123ff60efa5f218da4eb4cda7c88d91c2ef3625d5e44a588e3e1210cb60b0ab9  mdadm.confd
+10d2456ca82c353c9b8540ca996de48575a60b83ede5b0bb7e960b4dd28aac2aa73eaeff4bdb99d03ce9630f986c2023b38fe332c5be74e0234985af6273a934  mdadm-raid.initd
+e01f1eeb35c0890505004f1e35c8f73de5d1b406c64bc24d0d8577ab3fdbd60b1b912f9321e266a298251cbd92f0fe35a8663d174eedd4c77609e1613c57368c  no-werror.patch
+"

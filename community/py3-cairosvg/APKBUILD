@@ -1,0 +1,58 @@
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=py3-cairosvg
+pkgver=2.9.1
+pkgrel=0
+pkgdesc="Cairo-based SVG renderer for python"
+url="https://cairosvg.org/"
+arch="noarch"
+license="LGPL-3.0-or-later"
+depends="
+	py3-cairocffi
+	py3-cssselect2
+	py3-defusedxml
+	py3-pillow
+	py3-tinycss2
+"
+makedepends="
+	cairo-dev
+	python3-dev
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/C/CairoSVG/cairosvg-$pkgver.tar.gz"
+builddir="$srcdir"/cairosvg-$pkgver
+
+replaces="py-cairosvg" # Backwards compat
+provides="py-cairosvg=$pkgver-r$pkgrel" # Backwards compat
+
+# secfixes:
+#   2.9.0-r0:
+#     - CVE-2026-31899
+#   2.7.0-r0:
+#     - CVE-2023-27586
+#   2.5.1-r0:
+#     - CVE-2021-21236
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+0cc0e21fa0de9636960c0895219e8fbdcf1e62f75cb11a8e33cf79fba940a5c60c015a224aff30abf20d03b26708234a8f2bb7106fa86da3329d060b99bb9898  cairosvg-2.9.1.tar.gz
+"

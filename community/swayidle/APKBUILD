@@ -1,0 +1,46 @@
+# Contributor: Henrik Riomar <henrik.riomar@gmail.com>
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=swayidle
+pkgver=1.9.1
+pkgrel=0
+pkgdesc="Idle management daemon for Wayland"
+url="https://swaywm.org/"
+license="MIT"
+arch="all"
+makedepends="
+	meson
+	scdoc
+	elogind-dev
+	wayland-dev
+	wayland-protocols
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-openrc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/swaywm/swayidle/archive/v$pkgver/swayidle-$pkgver.tar.gz
+	swayidle.initd
+	"
+options="!check" # no test suite
+
+build() {
+	abuild-meson \
+		-Dlogind=enabled \
+		-Dlogind-provider=elogind \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	install -Dm755 "$srcdir"/swayidle.initd "$pkgdir"/etc/user/init.d/swayidle
+}
+
+sha512sums="
+307ac7cfd72502975c8190e4f128ce8a863d7c0ae2e200cb2b3a001dc58fe370eac89e9fb699025f1ca0778c4f693f3e89f87fad02b26ecc7d045db40d2d659d  swayidle-1.9.1.tar.gz
+1682867ffdb8fbb61d09b7969e1c71309c8b3e12d5d3b5338111dbaf8668db848dfc80c9f3e213b6bcaa57c8dea40c2e68b208509718c623081b9c16d75de424  swayidle.initd
+"

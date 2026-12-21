@@ -1,0 +1,56 @@
+# Contributor: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+# Maintainer: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+pkgname=kicad-library
+pkgver=10.0.8
+pkgrel=0
+pkgdesc="KiCad component and footprint libraries"
+url="https://kicad.github.io/"
+# limited by kicad
+arch="noarch !armv7 !armhf !riscv64 !s390x"
+license="GPL-3.0-or-later"
+makedepends="cmake samurai"
+depends="kicad"
+subpackages="
+	$pkgname-3d:three_d
+	"
+source="
+	https://gitlab.com/kicad/libraries/kicad-symbols/-/archive/$pkgver/kicad-symbols-$pkgver.tar.gz
+	https://gitlab.com/kicad/libraries/kicad-footprints/-/archive/$pkgver/kicad-footprints-$pkgver.tar.gz
+	https://gitlab.com/kicad/libraries/kicad-packages3D/-/archive/$pkgver/kicad-packages3D-$pkgver.tar.gz
+	"
+options="!check" # package only provides data files, so not tests possible
+builddir="$srcdir"
+
+build() {
+	cd "$srcdir"/kicad-symbols-$pkgver
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+
+	cd "$srcdir"/kicad-footprints-$pkgver
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+
+	cd "$srcdir"/kicad-packages3D-$pkgver
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install "$srcdir"/kicad-symbols-$pkgver/build
+	DESTDIR="$pkgdir" cmake --install "$srcdir"/kicad-footprints-$pkgver/build
+}
+
+three_d() {
+	pkgdesc="3D models for KiCad component and footprint libraries"
+	depends="$pkgname"
+	DESTDIR="$subpkgdir" cmake --install "$srcdir"/kicad-packages3D-$pkgver/build
+}
+
+sha512sums="
+0937b2b99f3fd6082ab2b08917c3c11116a5181045e46a2fa698025f18ef9b779c99ecdc87e32e12452fa1491c68275f39e585f3b75c402f4a4fe6c48657f0c3  kicad-symbols-10.0.8.tar.gz
+b59896fa4ca1d08395658de4663db8405436e2cd9e34552629568a1556ec82d83c73f0b8471131ebdea7ae38545c3b0a932657dd521d8eadf600b351c84ba6f9  kicad-footprints-10.0.8.tar.gz
+0f8f0557eab713e61e50392e3019a61ced4c0fc4f4e15679cb6c5620236dc4186065520299da8dc826c8cc7b19b709a30a238277107fc0ab779af6764d5efd3d  kicad-packages3D-10.0.8.tar.gz
+"

@@ -1,0 +1,107 @@
+# Contributor: Milan P. Stanić <mps@arvanta.net>
+# Contributor: Maxim Karasev <begs@disroot.org>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=arm-trusted-firmware
+pkgver=2.14.15
+_gittag="lts-v$pkgver"
+_libfdt_ver=1.8.1
+pkgrel=0
+pkgdesc="ARM Trusted Firmware-A (TF-A)"
+url="https://github.com/ARM-software/arm-trusted-firmware"
+arch="all"
+license="BSD-3-Clause"
+makedepends="
+	clang
+	dtc
+	lld
+	llvm
+	openssl-dev
+	"
+subpackages="$pkgname-tools"
+source="$pkgname-$pkgver.tar.gz::https://github.com/ARM-software/arm-trusted-firmware/archive/refs/tags/$_gittag.tar.gz
+	https://kernel.org/pub/software/utils/dtc/dtc-$_libfdt_ver.tar.xz
+	0001-rk-3399-fix-build-with-alpine.patch
+	0002-fiptool-fix-build-on-musl.patch
+	0003-define-key-t-as-1.patch
+	revert-81844f5-fix-psci-make-sure-cmos-on-struct-psci.patch
+	"
+options="!check" # No tests
+builddir="$srcdir"/$pkgname-$_gittag
+
+_plats="
+	imx8mq
+	rk3328
+	rk3399
+	rk3568
+	rk3588
+	sun50i_a64
+	sun50i_h6
+	sun50i_h616
+	"
+
+prepare() {
+	default_prepare
+
+	# dtc to $builddir/contrib/dtc
+	rmdir "$builddir"/contrib/dtc
+	mv "$srcdir"/dtc-$_libfdt_ver "$builddir"/contrib/dtc
+
+	# configure tools
+	make -C tools/fiptool BUILD_PLAT=fvp PLAT=fvp
+	make -C tools/cert_create BUILD_PLAT=fvp PLAT=fvp
+}
+
+build() {
+	unset LDFLAGS
+	if [ "$CARCH" = "aarch64" ]; then
+		for plat in $_plats; do
+			case "$plat" in
+				sun50i_a64|sun50i_h6)
+					local opts="SUNXI_SETUP_REGULATORS=1 SUNXI_AMEND_DTB=1"
+					;;
+			esac
+
+			msg "Building ATF for $plat (opts='$opts')"
+			make E=0 PLAT=$plat bl31 $opts
+		done
+	fi
+
+	# build tools
+	make -C tools/fiptool BUILD_PLAT=fvp PLAT=fvp all
+	make -C tools/cert_create BUILD_PLAT=fvp PLAT=fvp all
+}
+
+package() {
+	install -d "$pkgdir"/usr/share/$pkgname
+	if [ "$CARCH" = "aarch64" ]; then
+		for plat in $_plats; do
+			case $plat in
+			rk3*)
+				local path="$builddir"/build/$plat/release/bl31/bl31.elf
+				;;
+			*)
+				local path="$builddir"/build/$plat/release/bl31.bin
+				;;
+			esac
+			install -D $path -t "$pkgdir"/usr/share/$pkgname/$plat/
+		done
+	fi
+	install -Dm755 -t "$pkgdir"/usr/bin tools/fiptool/fvp/tools/fiptool/fiptool
+	install -Dm755 -t "$pkgdir"/usr/bin tools/cert_create/fvp/tools/cert_create/cert_create
+}
+
+tools() {
+	pkgdesc="$pkgdesc (tools)"
+
+	amove usr/bin/fiptool
+	amove usr/bin/cert_create
+}
+
+sha512sums="
+018623ee36418fc5b592d5abf987f2c800b1363aac2e1da2ce3a904a0931844101252ed9eb353a37ce5ef06a419f024ac1435ff7c80984190016a482c5f26528  arm-trusted-firmware-2.14.15.tar.gz
+9a2987aab1e3be91b71a72e5aea7a4e3f88e66521e68fea25345f5e1f86189c0ed82668e31d4ce7869cb0e0277289ffa3b62bc2a002f2d18849be84aa4fab757  dtc-1.8.1.tar.xz
+d8e2c0d96faa52c63cdcb3cd890c8480aefd16502232331a79dbcd3847aaedcd4f07f0d6b335505aca360c1055c5caf28f3dc4cad0b3083c0ce8a022235be5a2  0001-rk-3399-fix-build-with-alpine.patch
+8860d728baef70abdee808af7fd0a7530d736302edadb5438098bce84e2e6f6b8edf572f4f306afb5edf588492e6243334e7394b9ad64257416ef37037e55558  0002-fiptool-fix-build-on-musl.patch
+7758beb7e81c0b8c1ef1f2dcc0c053ebf6fb172beef50a76de0aa7ff9c1e061ceae9bf276ec1c7b265e53a3a274d67d6708713d85cdd585be9649f6b180f08ed  0003-define-key-t-as-1.patch
+5447335437d394b99eb7ec4c1c7f9f365e9e122973305e906aec730c7b5d983bcbf0eb43e6a3f470b0179d7c758a3b4f1a1a1833cec63b161b7e8ddf62ae1d93  revert-81844f5-fix-psci-make-sure-cmos-on-struct-psci.patch
+"

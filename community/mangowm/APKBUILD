@@ -1,0 +1,49 @@
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=mangowm
+pkgver=0.19.11
+pkgrel=0
+pkgdesc="Lightweight, high-performance Wayland compositor built on dwl"
+arch="all"
+url="https://mangowm.github.io/"
+license="GPL-3.0-or-later"
+makedepends="muon
+	cjson-dev
+	pango-dev
+	pcre2-dev
+	scenefx-dev
+	wlroots0.20-dev
+	wayland-protocols
+	"
+install="$pkgname.post-upgrade"
+subpackages="$pkgname-doc $pkgname-systemd"
+source="$pkgname-$pkgver.tar.gz::https://github.com/mangowm/mango/archive/refs/tags/$pkgver.tar.gz
+	$pkgname-mck-18.sh::https://github.com/user-attachments/files/33058895/migrate-config-keys.sh
+	"
+builddir="$srcdir/mango-$pkgver"
+
+build() {
+	abuild-muon output .
+	ninja -C output
+}
+
+check() {
+	./output/mango -v
+}
+
+package() {
+	DESTDIR="$pkgdir" muon -C output install
+	provides="mangowc=$pkgver-r$pkgrel" # renamed with the 0.14.0 upgrade
+
+	# 0.18 config migration helper script
+	install -Dm755 "$srcdir/$pkgname-mck-18.sh" \
+		"$pkgdir"/usr/share/"$pkgname"/migrate-config-keys.bash
+
+	install -dm755 "$pkgdir"/usr/share/doc/"$pkgname"/
+	mv docs/* "$pkgdir"/usr/share/doc/"$pkgname"/
+}
+
+sha512sums="
+9317a70b0fa10363f6e725a199eddf5d529b3ee3b7ec3b7451d9dc795688cfe91687fd3b5b1bd4d806564504be817226a237baeff02caee0cf4ca7132a12f8db  mangowm-0.19.11.tar.gz
+0631b1f1aba138220e79e007f7e17c9339057bd27354ab7488086d38f30a6d6fd4e19131f531526d4681ab3a60b202c07c1da09f1a4d5efca3094ff65f38e930  mangowm-mck-18.sh
+"

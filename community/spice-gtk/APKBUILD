@@ -1,0 +1,94 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=spice-gtk
+pkgver=0.43
+pkgrel=0
+pkgdesc="GTK+ widget for SPICE clients"
+url="https://www.spice-space.org/spice-gtk.html"
+arch="all"
+license="LGPL-2.1-or-later"
+depends="libcap-ng"
+makedepends="
+	meson
+	gstreamer-dev
+	gst-plugins-base-dev
+	spice-protocol
+	json-glib-dev
+	gtk+3.0-dev
+	usbredir-dev
+	libusb-dev
+	asciidoc
+	lz4-dev
+	opus-dev
+	glib-dev
+	cyrus-sasl-dev
+	gobject-introspection-dev
+	vala
+	libjpeg-turbo-dev
+	cairo-dev
+	zlib-dev
+	pixman-dev
+	openssl-dev>3
+	libx11-dev
+	libepoxy-dev
+	libva-dev
+	py3-parsing
+	perl
+	acl-dev
+	polkit-dev
+	"
+options="suid"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-lang
+	$pkgname-tools
+	spice-glib
+	"
+source="https://gitlab.freedesktop.org/-/project/64/uploads/88f5d31a961da9921add46ca3f0be904/spice-gtk-$pkgver.tar.xz
+	disable-test-relying-on-usb.patch
+	"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dgtk=enabled \
+		-Dwebdav=disabled \
+		-Dbuiltin-mjpeg=false \
+		-Dusbredir=enabled \
+		-Dpolkit=enabled\
+		-Dpie=true \
+		-Dintrospection=enabled \
+		-Dvapi=enabled \
+		-Dlz4=enabled \
+		-Dsasl=enabled \
+		-Dopus=enabled \
+		-Dsmartcard=disabled \
+		-Dgtk_doc=disabled \
+		-Dcoroutine=gthread \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+tools() {
+	pkgdesc="$pkgdesc (tooling)"
+	amove usr/bin
+}
+
+glib() {
+	pkgdesc="$pkgdesc (glib library)"
+	amove usr/lib/*-glib-*.so*
+	amove usr/lib/girepository-*/SpiceClientGLib-*.typelib
+}
+
+sha512sums="
+b9e19a1f38b1ff6fb80d04fb9b7a5c0c97b3de6e7bc7dd8781701bb7a9b07de3d3e97558e2b408521c39a14ad647ceb44a1b493235ec8aec063f3669dd4ebed4  spice-gtk-0.43.tar.xz
+49af336eb9c4a785b557b3e0e4e9781bccc9fbfd85d2d98bff6bd57c80d9e49f17b27915c720f49da8670f7ab197496f5a7e2a85cc478a9cb0051b0a11a2bf5f  disable-test-relying-on-usb.patch
+"

@@ -1,0 +1,38 @@
+# Contributor: Łukasz Jendrysik <scadu@yandex.com>
+# Contributor: Carlo Landmeter <clandmeter@alpinelinux.org>
+# Maintainer: Łukasz Jendrysik <scadu@yandex.com>
+pkgname=gitolite
+pkgver=3.6.15
+pkgrel=0
+pkgdesc="Centralized git server, with very fine-grained access control and many powerful features"
+url="https://github.com/sitaramc/gitolite"
+arch="noarch"
+license="GPL-2.0-only"
+options="!check" # fixme: setup test environment
+depends="git perl"
+install=$pkgname.pre-install
+pkgusers="git"
+pkggroups="git"
+source="$pkgname-$pkgver.tar.gz::https://github.com/sitaramc/gitolite/archive/v$pkgver.tar.gz"
+
+# secfixes:
+#   3.6.11-r0:
+#     - CVE-2018-20683
+
+check() {
+	GITOLITE_TEST=y prove
+}
+
+package() {
+	install -d "$pkgdir"/usr/bin
+	install -d "$pkgdir"/usr/lib/gitolite
+
+	./install -to "$pkgdir"/usr/lib/gitolite
+	echo $pkgver > "$pkgdir"/usr/lib/gitolite/VERSION
+	ln -s /usr/lib/gitolite/gitolite "$pkgdir"/usr/bin/
+	install -o git -g git -d -m 700 "$pkgdir"/var/lib/git
+}
+
+sha512sums="
+80823797df026d5ce1592fb8ce4e5ca80ef483cc033454f8a1d7cc722bf2f737bb83ace95a6bacb5a2a6920f3cd40ef7f97ff6dce6b7a659a45de5d976d83259  gitolite-3.6.15.tar.gz
+"

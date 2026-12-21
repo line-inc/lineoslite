@@ -1,0 +1,27 @@
+# Contributor: Carlo Landmeter <clandmeter@alpinelinux.org>
+# Maintainer: Carlo Landmeter <clandmeter@alpinelinux.org>
+pkgname=py3-lxc
+pkgver=7.0.0
+pkgrel=0
+pkgdesc="Python3 bindings for LXC"
+options="!check" # No testsuite
+url="https://linuxcontainers.org"
+arch="all"
+license="LGPL-2.1-or-later"
+depends="python3"
+makedepends="lxc-dev python3-dev py3-gpep517 py3-setuptools py3-wheel"
+subpackages="$pkgname-pyc"
+source="https://linuxcontainers.org/downloads/lxc/python3-lxc-$pkgver.tar.gz"
+builddir="$srcdir/python3_lxc-$pkgver"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+b04e750c04edca626c00f44e96062fee943a487a47c5caaed3844cbdf72ce838c0dd66151b074d73b5edfdf2db1e060235cd068273885df1a9f678c21617e39f  python3-lxc-7.0.0.tar.gz
+"

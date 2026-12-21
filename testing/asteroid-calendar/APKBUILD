@@ -1,0 +1,42 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=asteroid
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=asteroid-calendar
+pkgver=2.1.0_git20260906
+pkgrel=0
+_commit="02b78a66bb2c317212506f87197717b817e12afa"
+pkgdesc="Default calendar app for AsteroidOS"
+url="https://github.com/AsteroidOS/asteroid-calendar"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+license="GPL-3.0-or-later"
+depends="
+	mapplauncherd
+	nemo-qml-plugin-calendar
+	qt6-qtvirtualkeyboard
+	"
+makedepends="
+	extra-cmake-modules
+	qml-asteroid-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	samurai
+	"
+source="$pkgname-$_commit.tar.gz::https://github.com/AsteroidOS/asteroid-calendar/archive/$_commit.tar.gz"
+options="!check" # No tests
+builddir="$srcdir/$pkgname-$_commit"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+dcfd9e7be123034b41caf29b46cde1caa60470e1afb0e50cb2315b75de45c40e74c9af8d821800a3fbeea295da94c5070db0f7f43a2f7d975e3e0a6845678ac2  asteroid-calendar-02b78a66bb2c317212506f87197717b817e12afa.tar.gz
+"

@@ -1,0 +1,39 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-i18n
+_gemname=${pkgname#ruby-}
+pkgver=1.15.2
+pkgrel=0
+pkgdesc="New wave Internationalization support for Ruby"
+url="https://github.com/ruby-i18n/i18n"
+arch="noarch"
+license="MIT"
+depends="ruby ruby-concurrent-ruby"
+options="!check"  # tests require additional deps that we don't have yet
+source="$pkgname-$pkgver.tar.gz::https://github.com/ruby-i18n/i18n/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$_gemname-$pkgver"
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install --local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Remove unnecessary files.
+	cd "$gemdir"
+	rm -r cache/ build_info/ doc/ extensions/
+	rmdir plugins || true
+	cd gems/$_gemname-$pkgver
+	rm -r -- lib/i18n/tests/ *.md *LICENSE*
+}
+
+sha512sums="
+906963eb8c4a9e318b4ab8d5dab394eebe9f388cbb432637502b2b2d6988a0442a7c48f18b2b8d58dc1dd22b89b4a4cba600a0ecabe616b4f54ca67e2797bcf4  ruby-i18n-1.15.2.tar.gz
+"

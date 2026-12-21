@@ -1,0 +1,27 @@
+# Contributor: Hugo Osvaldo Barrera <hugo@whynothugo.nl>
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=snooze
+pkgver=0.6
+pkgrel=0
+pkgdesc="Run a command at a particular time"
+url="https://github.com/leahneukirchen/snooze"
+arch="all"
+license="CC0-1.0"
+subpackages="$pkgname-doc"
+source="snooze-$pkgver.tar.gz::https://github.com/leahneukirchen/snooze/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	make all
+}
+
+check() {
+	./snooze -v -H* -M* -S* echo test
+}
+
+package() {
+	make install DESTDIR="$pkgdir" PREFIX=/usr
+}
+
+sha512sums="
+7380b4f72ec8dc51f3404dc04ec2cfe19a0fa91313f0cf70d75d1c18fdc24b213e4093de3693b0f38acc9731f76035b7749676d6481d418f463c6402d5d2fff6  snooze-0.6.tar.gz
+"

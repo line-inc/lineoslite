@@ -1,0 +1,38 @@
+# Contributor: Anil Madhavapeddy <anil@recoil.org>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=clasp
+pkgver=3.4.1
+pkgrel=0
+pkgdesc="Answer set solver for (extended) normal logic programs"
+url="https://potassco.org/"
+arch="all"
+license="MIT"
+makedepends="cmake samurai"
+source="https://github.com/potassco/clasp/releases/download/v$pkgver/clasp-$pkgver-source.tar.gz"
+builddir="$srcdir/clasp-$pkgver-source"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCLASP_BUILD_APP=ON \
+		-DCLASP_BUILD_TESTS=ON \
+		$CMAKE_CROSSOPTS
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+add72cf638cc0482d5f0125f1701c7be330423d1d174239269e7e5319eb2e0c2ae0e48790a84b7976af26d1f404ebae380a6f4af796794a1714d935d1d057f51  clasp-3.4.1-source.tar.gz
+"

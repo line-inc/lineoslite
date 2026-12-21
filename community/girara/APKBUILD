@@ -1,0 +1,49 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Contributor: Andrew Hills <ahills@ednos.net>
+# Contributor: Jean-Louis Fuchs <safe.pen2857@rhizoome.ch>
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=girara
+pkgver=2026.07.18
+pkgrel=1
+pkgdesc="GTK user interface that focuses on simplicity and minimalism"
+url="https://pwmt.org/projects/girara/"
+arch="all"
+license="Zlib"
+makedepends="
+	check-dev
+	doxygen
+	libnotify-dev
+	muon
+	ncurses
+	"
+checkdepends="xvfb-run"
+subpackages="
+	$pkgname-doc
+	$pkgname-dev
+	"
+source="https://pwmt.org/projects/girara/download/girara-$pkgver.tar.xz"
+
+build() {
+	abuild-muon \
+		-Ddefault_library=shared \
+		-Ddocs="$(subpackage_types_has doc && echo enabled || echo disabled)" \
+		build .
+	ninja -C build
+}
+
+check() {
+	xvfb-run -a muon -C build test -j "${JOBS:-0}" -R -d dots
+}
+
+package() {
+	DESTDIR="$pkgdir" muon -C build install
+
+	local docdir="$pkgdir"/usr/share/doc/$pkgname/
+	mkdir -p "$docdir"
+	cp -r build/doc/html/* "$docdir"
+}
+
+sha512sums="
+cbb5c6888efc964c7dbccd6743b89a0b12fe19fec44386372c0732f1eb513e1ea8d465662aa8435f309b52329cb042db03dcb68bdc0404eb27feb24a05c726cf  girara-2026.07.18.tar.xz
+"

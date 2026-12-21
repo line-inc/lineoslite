@@ -1,0 +1,169 @@
+# Maintainer: Lauri Tirkkonen <lauri@hacktheplanet.fi>
+pkgname=netbird
+pkgver=0.84.0
+pkgrel=0
+pkgdesc="WireGuard-based overlay network and mesh VPN"
+url="https://netbird.io/"
+arch="all"
+license="BSD-3-Clause"
+options="net !check" # tests require root
+depends="openresolv"
+# nodejs 24.18.0 segfaults in pnpm install on riscv64, but -current works
+makedepends="go go-task nodejs-current pnpm webkit2gtk-6.0-dev jq envsubst esbuild rollup node-lightningcss node-tailwindcss-oxide"
+subpackages="
+$pkgname-doc
+$pkgname-openrc
+$pkgname-bash-completion
+$pkgname-fish-completion
+$pkgname-zsh-completion
+$pkgname-mgmt
+$pkgname-signal
+$pkgname-relay
+$pkgname-mgmt-openrc
+$pkgname-signal-openrc
+$pkgname-relay-openrc
+$pkgname-ui
+"
+install="
+$pkgname.pre-install
+$pkgname-mgmt.pre-install
+$pkgname-relay.pre-install
+$pkgname-signal.pre-install
+"
+source="
+https://github.com/netbirdio/netbird/archive/refs/tags/v$pkgver/netbird-$pkgver.tar.gz
+pnpm-workspace.yaml
+netbird.initd
+netbird-mgmt.initd
+netbird-relay.initd
+netbird-signal.initd
+netbird.confd
+netbird-mgmt.confd
+netbird-relay.confd
+netbird-signal.confd
+"
+
+_build_frontend() {
+	local esbuild_ver=$(esbuild --version)
+	# override pnpm settings and regenerate lockfile to avoid
+	# native binary downloads and to force use of system esbuild
+	ESBUILD_VER=$esbuild_ver \
+		envsubst '$ESBUILD_VER' <"$srcdir"/pnpm-workspace.yaml >client/ui/frontend/pnpm-workspace.yaml
+	export ESBUILD_BINARY_PATH=/usr/lib/node_modules/esbuild/bin/esbuild
+	pnpm -C client/ui/frontend install --lockfile-only
+
+	# XXX: packaging wails3 is probably a good idea at some point,
+	# instead of this
+	go build -mod=mod -o bin/wails3 github.com/wailsapp/wails/v3/cmd/wails3
+	# client/ui/build install:frontend:deps has a "pnpm --version"
+	# precondition, which fails on armv7, armhf, loongarch64,
+	# ppc64le, and riscv64 with
+	# 	[ERROR] Cannot verify the identity of the @pnpm/exe.linux-arm native binary: it is missing from pnpm-lock.yaml.
+	# this is https://github.com/pnpm/pnpm/issues/13622 and it
+	# happens because package.json sets packageManager to a
+	# specific version of pnpm. so, remove packageManager from
+	# package.json before trying to build the ui, so that it will
+	# use the system-installed pnpm.
+	jq 'del(.packageManager)' client/ui/frontend/package.json >tmp.json
+	mv tmp.json client/ui/frontend/package.json
+	PATH=$PWD/bin:$PATH go-task -d client/ui common:build:frontend
+}
+
+build() {
+	mkdir -p build bin
+
+	_build_frontend
+
+	go build -v -o build \
+		-tags wayland \
+		-ldflags "-X github.com/netbirdio/netbird/version.version=$pkgver -extldflags \"$LDFLAGS\"" \
+		./client ./client/ui ./management ./signal ./relay
+}
+
+_install_completions() {
+	local bashdir="$pkgdir"/usr/share/bash-completion/completions
+	local fishdir="$pkgdir"/usr/share/fish/vendor_completions.d
+	local zshdir="$pkgdir"/usr/share/zsh/site-functions
+
+	local prog="$1"
+
+	mkdir -p "$bashdir" "$fishdir" "$zshdir"
+	"$pkgdir"/usr/bin/$prog completion bash >"$bashdir"/$prog
+	"$pkgdir"/usr/bin/$prog completion fish >"$fishdir"/$prog.fish
+	"$pkgdir"/usr/bin/$prog completion zsh >"$zshdir"/_$prog
+}
+
+package() {
+	install -Dm0755 build/client "$pkgdir"/usr/bin/netbird
+	install -Dm0644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+
+	if [ -x build/ui ]; then
+		install -Dm0755 build/ui "$pkgdir"/usr/bin/netbird-ui
+		install -Dm0644 client/ui/build/linux/netbird.desktop "$pkgdir"/usr/share/applications/netbird.desktop
+		install -Dm0644 client/ui/assets/netbird.png "$pkgdir"/usr/share/pixmaps/netbird.png
+	fi
+
+	install -Dm0755 build/management "$pkgdir"/usr/bin/netbird-mgmt
+	install -Dm0755 build/signal "$pkgdir"/usr/bin/netbird-signal
+	install -Dm0755 build/relay "$pkgdir"/usr/bin/netbird-relay
+
+	install -Dm0755 $srcdir/netbird.initd "$pkgdir"/etc/init.d/netbird
+	install -Dm0755 $srcdir/netbird-signal.initd "$pkgdir"/etc/init.d/netbird-signal
+	install -Dm0755 $srcdir/netbird-mgmt.initd "$pkgdir"/etc/init.d/netbird-mgmt
+	install -Dm0755 $srcdir/netbird-relay.initd "$pkgdir"/etc/init.d/netbird-relay
+	install -Dm0644 $srcdir/netbird.confd "$pkgdir"/etc/conf.d/netbird
+	install -Dm0644 $srcdir/netbird-signal.confd "$pkgdir"/etc/conf.d/netbird-signal
+	install -Dm0600 $srcdir/netbird-mgmt.confd "$pkgdir"/etc/conf.d/netbird-mgmt
+	install -Dm0600 $srcdir/netbird-relay.confd "$pkgdir"/etc/conf.d/netbird-relay
+
+	_install_completions netbird
+	_install_completions netbird-mgmt
+	_install_completions netbird-signal
+}
+
+ui() {
+	pkgdesc="Graphical user interface for NetBird"
+	amove usr/bin/netbird-ui usr/share
+}
+
+mgmt() {
+	license="AGPL-3.0-only"
+	depends=""
+
+	amove usr/bin/netbird-mgmt
+}
+
+signal() {
+	license="AGPL-3.0-only"
+	depends=""
+
+	amove usr/bin/netbird-signal
+}
+
+relay() {
+	license="AGPL-3.0-only"
+	depends=""
+
+	amove usr/bin/netbird-relay
+}
+
+openrc() {
+	local subpkg="${subpkgname%-openrc}"
+	depends="$depends_openrc"
+	install_if="openrc $subpkg=$pkgver-r$pkgrel"
+
+	amove etc/init.d/$subpkg etc/conf.d/$subpkg
+}
+
+sha512sums="
+282e9447efac472db43bb2a02066b513e2ae290117948ad2bac6f0725c921f5372c4389a98eff96dc7cc0f30d98a18cf06fafe3008b09815240d0fe48b6bcbb5  netbird-0.84.0.tar.gz
+89f3dca555aa06f28419f5c59172222b7861d12e8960a2ead2ebe027eaa9d59f54984bb42bb40ada1cb054ef9719b391d24d82a161b923e01faa498d6755bbeb  pnpm-workspace.yaml
+a71c8e4d0e625fb3cc8d7aac64d1d6a93e56dc2b811058e079c39cd37bfe9aa0b914478a3028171a561b0f0a75ac000190d2b0dff2759aab08985b67e717e625  netbird.initd
+856bc20ead943255eaadd5ad5e1b7c43ce73b9995ca2c6b61779540f7361e92160470dcb1301f98a7073c774872c6573e96ff6cc9a98adcdfaa9f6f216f270c0  netbird-mgmt.initd
+c2125963716fe341419eab4a44c819e2577e5b06ca70b0bf26d6b8ea67430d599da2cb2320b5a87544651c82a27ef24504e0dd97e7d93d0489fc84fb5264b3d1  netbird-relay.initd
+09c60aa1aaf3c9a1e365d32b2bc552c7d7614b37d6bd4313c0341eb728975238143c7d9b7e47091717f18729eea90ac3432ef41158173815c1eb3088717e3f78  netbird-signal.initd
+d33b59ca7286dec5627c5f6aab3e372898968d1a20fa9b3f5eb22805128f39d4f196e95180c99d26e95953b938f0500592482bc09fa49fe84c434a896841220b  netbird.confd
+21fa5dc0d8a47d5d5b45cf99dc00383a7cdfed400fb421ab8cfc94cfac09c09c9e86f88abad2995a1132d05d22ea9408880a84013bb6add7ce38164e7a95c2e0  netbird-mgmt.confd
+180126bd36cc9b8e0f50418df6619f8f58fcafc1cabadbc298233ec511f74cab9ead66c6bd582787ef6b4e3720dfaa148d220f1595692c4ca87eeabff094d45e  netbird-relay.confd
+f5e17f8e000cbcddf78f538760ef1a6bc12ff78d0f681b447f8c3da2d47a70a2ca161c1cc2e5e526d9ba1cdd1b4fd9e450757ef70f257dd05e852f043bbc1bde  netbird-signal.confd
+"

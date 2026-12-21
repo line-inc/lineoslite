@@ -1,0 +1,52 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+# Maintainer: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+maintainer="Iztok Fister, Jr. <iztok@iztok.dev>"
+pkgname=py3-typer
+pkgver=0.29.2
+pkgrel=0
+pkgdesc="Building CLI applications"
+url="https://github.com/fastapi/typer"
+arch="noarch"
+license="MIT"
+depends="
+	py3-annotated-doc
+	py3-pydantic
+	py3-rich
+	py3-shellingham
+	"
+makedepends="
+	py3-gpep517
+	py3-pdm-backend
+	"
+checkdepends="
+	py3-pytest-cov
+	py3-pytest-xdist
+	py3-pytest-sugar
+	"
+subpackages="$pkgname-doc $pkgname-pyc"
+source="https://github.com/fastapi/typer/archive/$pkgver/typer-$pkgver.tar.gz"
+builddir="$srcdir/typer-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	PYTHONPATH="$PWD" TERMINAL_WIDTH=120 .testenv/bin/python3 -m pytest -n auto
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/typer-$pkgver-py3-none-any.whl
+
+	install -Dm644 CITATION.cff -t "$pkgdir"/usr/share/doc/$pkgname
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/$pkgname
+}
+
+sha512sums="
+5619f91b6dc1013ba089c51b2a06e0e3a362f8c4cedfe6bd922ebe76c4ff82a543ee6c62c04ab6fa266fe0b031cf237ff20e7284321c99cb2df3bc4757f87da5  typer-0.29.2.tar.gz
+"

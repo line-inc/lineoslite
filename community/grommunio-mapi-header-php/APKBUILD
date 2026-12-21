@@ -1,0 +1,22 @@
+# Contributor: Noel Kuntze <noel.kuntze@contauro.com>
+# Maintainer: Miguel da Silva <midas@contauro.com>
+pkgname=grommunio-mapi-header-php
+pkgver=2.4
+pkgrel=1
+pkgdesc="Common PHP MAPI header files for grommunio"
+arch="noarch"
+url="https://grommunio.com/"
+license="AGPL-3.0-or-later"
+source="$pkgname-$pkgver.tar.gz::https://github.com/grommunio/mapi-header-php/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/mapi-header-php-$pkgver/"
+options="!check" # No test suite
+
+package() {
+	mkdir -p "$pkgdir"
+	make install DESTDIR="$(realpath $pkgdir)"
+
+}
+
+sha512sums="
+bd0754b90a4d56cef6d758b357eb311c6931bef9cea149d4def87ccedefd85f068ff3695a2520e3bcc078b48f2a07b7eed0947460ac366d149af5cc953fa2de1  grommunio-mapi-header-php-2.4.tar.gz
+"

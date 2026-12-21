@@ -1,0 +1,41 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-jekyll-sass-converter
+_gemname=jekyll-sass-converter
+pkgver=2.2.0
+pkgrel=4
+pkgdesc="A Sass converter for Jekyll"
+url="https://github.com/jekyll/jekyll-sass-converter"
+arch="noarch"
+license="MIT"
+depends="ruby ruby-sassc~2"
+source="https://github.com/jekyll/jekyll-sass-converter/archive/v$pkgver/$_gemname-$pkgver.tar.gz
+	gemspec.patch
+	"
+builddir="$srcdir/$_gemname-$pkgver"
+options="!check"  # circular dependency with jekyll
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Remove unnecessary files and rubbish...
+	cd "$gemdir"
+	rm -r cache build_info doc extensions
+	rmdir plugins || true
+}
+
+sha512sums="
+2704defb5ded854afb3620e876045e222e3f4bf03344f9a060fcfc0b1f2e6bebfef776aff69e592ba8484516060d4c5a75499fc343fcab5f9c96cc2f6658f344  jekyll-sass-converter-2.2.0.tar.gz
+35d2a7f18d1d5df1e4b985d83b046efae33fd402978ce0c57fd4d7cc77b3e2290feaaf573c38efd141d281cc3080587116a5f1e3f3e993e6562cb678e1630fac  gemspec.patch
+"

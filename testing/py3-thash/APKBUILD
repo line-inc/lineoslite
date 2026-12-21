@@ -1,0 +1,31 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=py3-thash
+_pkgname=thash
+pkgver=1.2.1
+pkgrel=0
+pkgdesc="Compact representation of an image placeholder"
+url="https://github.com/Jannchie/thumbhash-py"
+arch="noarch"
+license="MIT"
+makedepends="py3-gpep517 py3-hatchling"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/t/$_pkgname/$_pkgname-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -c "import thash"
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+3b8a3517fc0a53ae73d0a58bf94305f90f6f79dbf01e04e6d8c3b64e35ba15c4b3f3511ec36c5790b76c2655f6670e5ccc75c056043c1154295d2e5a572c7cea  thash-1.2.1.tar.gz
+"

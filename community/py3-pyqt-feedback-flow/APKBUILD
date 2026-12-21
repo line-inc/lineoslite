@@ -1,0 +1,43 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+# Maintainer: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+pkgname=py3-pyqt-feedback-flow
+_pkgorig=pyqt-feedback-flow
+pkgver=0.3.7
+pkgrel=0
+pkgdesc="Show feedback in toast-like notifications"
+url="https://github.com/firefly-cpp/pyqt-feedback-flow"
+# armhf: blocked by py3-qt6 -> qt6-qtdeclarative
+arch="noarch !armhf"
+license="MIT"
+depends="python3 py3-emoji py3-qt6"
+makedepends="py3-gpep517 py3-poetry-core py3-wheel"
+checkdepends="py3-pytest-qt xvfb-run"
+subpackages="$pkgname-doc $pkgname-pyc"
+source="https://github.com/firefly-cpp/pyqt-feedback-flow/archive/$pkgver/$_pkgorig-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgorig-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	xvfb-run -a .testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/pyqt_feedback_flow-$pkgver-py3-none-any.whl
+
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/$pkgname
+	install -Dm644 CITATION.cff -t "$pkgdir"/usr/share/doc/$pkgname
+
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+d1f32f767be892655c30fdf694c9ee069d6908a0fa46436acc4902866a42a2c258a665a04406b87bbe476d577ca89dc576d024ba830f7223163c7468467d808b  pyqt-feedback-flow-0.3.7.tar.gz
+"

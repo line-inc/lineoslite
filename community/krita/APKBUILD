@@ -1,0 +1,106 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=krita
+pkgver=5.3.3
+_tarball_pkgver=6.0.3
+pkgrel=2
+# armhf blocked by qt5-qtdeclarative -> ki18n
+arch="all !armhf"
+url="https://krita.org/"
+pkgdesc="Free digital painting application. Digital Painting, Creative Freedom!"
+license="GPL-2.0-or-later"
+depends="qt5-qtbase-sqlite"
+makedepends="
+	boost-dev
+	eigen-dev
+	exiv2-dev
+	extra-cmake-modules
+	fftw-dev
+	fribidi-dev
+	giflib-dev
+	gsl-dev
+	immer
+	karchive5-dev
+	kcompletion5-dev
+	kconfig5-dev
+	kcoreaddons5-dev
+	kcrash5-dev
+	kguiaddons5-dev
+	ki18n5-dev
+	kitemmodels5-dev
+	kitemviews5-dev
+	krita-kseexpr-dev
+	kwidgetsaddons5-dev
+	kwindowsystem5-dev
+	lager
+	lcms2-dev
+	libheif-dev
+	libjpeg-turbo-dev
+	libjxl-dev
+	libmypaint-dev
+	libraw-dev
+	libunibreak-dev
+	libxi-dev
+	opencolorio-dev
+	openexr-dev
+	poppler-qt5-dev
+	py3-qt5
+	py3-sip
+	python3-dev
+	qt5-qtbase-dev
+	qt5-qtmultimedia-dev
+	qt5-qtsvg-dev
+	qt5-qttools-dev
+	quazip-dev
+	samurai
+	tiff-dev
+	xcb-util-dev
+	xsimd-dev
+	zlib-dev
+	zug
+	"
+subpackages="
+	$pkgname-dev
+	$pkgname-lang
+	$pkgname-python
+	"
+source="https://download.kde.org/stable/krita/$_tarball_pkgver/krita-$_tarball_pkgver.tar.xz
+	0001-fftw-use-pkgconfig.patch
+	"
+options="!check" # Breaks compilation on Musl https://bugs.kde.org/show_bug.cgi?id=412058
+builddir="$srcdir/$pkgname-$_tarball_pkgver"
+
+build() {
+	GIT_DIR=. cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_KRITA_QT_DESIGNER_PLUGINS=ON \
+		-DBUILD_TESTING=OFF \
+		-DENABLE_UPDATERS=OFF \
+		-DKRITA_ENABLE_PCH=OFF
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+python() {
+	pkgdesc="$pkgdesc (python plugin)"
+	depends="py3-qt5"
+
+	amove \
+		usr/share/krita/pykrita \
+		usr/lib/kritaplugins/kritapykrita.so \
+		usr/lib/krita-python-libs \
+		usr/bin/kritarunner
+}
+
+sha512sums="
+6c721d03c4d681854c216176556233bb4378e20a28d7a384055a68b08231efa7a483a32823abedaafec9578d4d480ecb777943be45a1abfeb011e917e9a9eb75  krita-6.0.3.tar.xz
+246d632e1afa28fbb1ef0abe1a62433694465e2f3918f8d110a7ad6ff99b27d94a7d91dbf061eccd6ecfa72d8dbff87c1b2696effcb482045aaf3f89169e9a0e  0001-fftw-use-pkgconfig.patch
+"

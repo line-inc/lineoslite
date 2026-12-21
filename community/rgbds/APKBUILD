@@ -1,0 +1,45 @@
+# Maintainer: Daniel Hejduk <danielhejduk@disroot.org>
+pkgname=rgbds
+pkgver=1.0.4
+pkgrel=0
+pkgdesc="An assembly toolchain for the Nintendo Game Boy and Game Boy Color"
+url="https://rgbds.gbdev.io/"
+arch="all"
+license="MIT"
+makedepends="libpng-dev pkgconfig bison"
+subpackages="$pkgname-doc $pkgname-bash-completion $pkgname-zsh-completion"
+source="$pkgname-$pkgver.tar.gz::https://github.com/gbdev/rgbds/archive/v$pkgver.tar.gz"
+options="!check" # No tests avaliable
+
+build() {
+	make Q= # If Q variable is cleared it shows build debug information
+}
+
+package() {
+	make install PREFIX="/usr" DESTDIR="$pkgdir/"
+	install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+
+	# Bash completions
+	install -Dm644 contrib/bash_compl/_rgbasm.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/rgbasm
+	install -Dm644 contrib/bash_compl/_rgbfix.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/rgbfix
+	install -Dm644 contrib/bash_compl/_rgbgfx.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/rgbgfx
+	install -Dm644 contrib/bash_compl/_rgblink.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/rgblink
+
+	# zsh completions
+	install -Dm644 contrib/zsh_compl/_rgbasm \
+		"$pkgdir"/usr/share/zsh/site-functions/_rgbasm
+	install -Dm644 contrib/zsh_compl/_rgbfix \
+		"$pkgdir"/usr/share/zsh/site-functions/_rgbfix
+	install -Dm644 contrib/zsh_compl/_rgbgfx \
+		"$pkgdir"/usr/share/zsh/site-functions/_rgbgfx
+	install -Dm644 contrib/zsh_compl/_rgblink \
+		"$pkgdir"/usr/share/zsh/site-functions/_rgblink
+}
+
+sha512sums="
+069d09fe8a9373e1acfd2dda53f6b1c69715c0c052a818b5d90f028e46aa9b552dc949f5725875d42fd08a23ef9c398ea8a4d221ccfc945a8d5093ad155bea93  rgbds-1.0.4.tar.gz
+"

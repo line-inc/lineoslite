@@ -1,0 +1,39 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-django-ninja
+#_pkgreal is used by apkbuild-pypi to find modules at PyPI
+_pkgreal=django-ninja
+pkgver=1.8.0
+pkgrel=0
+pkgdesc="Fast, Async-ready, Openapi, type hints based framework for building APIs"
+url="https://pypi.python.org/project/django-ninja"
+arch="noarch"
+license="MIT"
+depends="py3-django py3-pydantic"
+checkdepends="celery py3-pytest py3-pytest-cov py3-pytest-django py3-pytest-asyncio py3-psycopg2"
+makedepends="py3-setuptools py3-gpep517 py3-wheel py3-flit-core"
+source="$pkgname-$pkgver.tar.gz::https://github.com/vitalik/django-ninja/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	msg "Running tests"
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -v
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+4bd8722db90b86e9b12509cfd6b490e5ef58e4307b2203600ad210c6f1783bf46d9dcff6a814415a4e5a8b88a56985a146a3095d2b15729e448c0d1380fdf740  py3-django-ninja-1.8.0.tar.gz
+"

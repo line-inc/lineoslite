@@ -1,0 +1,36 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=libxml++-2.6
+_pkgname=libxml++
+pkgver=2.42.4
+pkgrel=0
+pkgdesc="libxml++ is a C++ wrapper for the libxml XML parser library."
+url="https://libxmlplusplus.github.io/libxmlplusplus/"
+arch="all"
+license="LGPL-2.1-or-later"
+makedepends="meson libxml2-dev glibmm2.66-dev python3"
+subpackages="$pkgname-dev"
+source="https://github.com/libxmlplusplus/libxmlplusplus/releases/download/$pkgver/libxml++-$pkgver.tar.xz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dbuild-tests=true \
+		-Dbuild-examples=false \
+		-Dbuild-documentation=false \
+		. output
+	meson compile -C output
+}
+
+check() {
+	LANG=C LC_ALL=C meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+687b40138b2573280510172f51893c5d2c1f67ac374dfe3eb61e525195a51115b8a44c335dea374ce9887d420419b1aecf442716c5f2dba2f9b74d60df832648  libxml++-2.42.4.tar.xz
+"

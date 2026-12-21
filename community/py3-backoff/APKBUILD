@@ -1,0 +1,46 @@
+# Contributor: lauren n. liberda <lauren@selfisekai.rocks>
+maintainer="lauren n. liberda <lauren@selfisekai.rocks>"
+pkgname=py3-backoff
+pkgver=3.0.0
+pkgrel=0
+pkgdesc="Function decorators for configurable backoff and retry"
+url="https://github.com/python-backoff/backoff"
+arch="noarch"
+license="MIT"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-hatchling
+	"
+checkdepends="
+	py3-dirty-equals
+	py3-pytest-asyncio
+	py3-responses
+	pytest
+	"
+subpackages="$pkgname-pyc $pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/python-backoff/backoff/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/backoff-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+
+	install -Dm755 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+d1f75cdd631882d1877ce1f2e3e61fc284ab6214a89642b11a7562a3e24c8b037a003468f6eb852ba50fc42c9f40a4d6ad34f0202e566072d2d295063b8852f5  py3-backoff-3.0.0.tar.gz
+"

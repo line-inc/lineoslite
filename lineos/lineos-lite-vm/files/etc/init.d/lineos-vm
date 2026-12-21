@@ -1,0 +1,43 @@
+#!/sbin/openrc-run
+# LineOS Lite in virtual machines - Copyright (c) Line Inc. License: GPL-3.0-only.
+# https://lineinc.ro
+
+description="Guest tools for VirtualBox, VMware and QEMU/KVM"
+
+depend() {
+	need localmount
+	after dbus udev-settle
+	before display-manager lightdm
+}
+
+# the virtual machine program, from the (virtual) mainboard data
+vm_kind() {
+	case "$(cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name /sys/class/dmi/id/board_vendor 2>/dev/null)" in
+	*VirtualBox*|*innotek*) echo virtualbox ;;
+	*VMware*) echo vmware ;;
+	*) [ -d /dev/virtio-ports ] && echo qemu ;;
+	esac
+}
+
+tool() {
+	[ -x /etc/init.d/"$1" ] || return 0
+	rc-service --quiet --ifstopped "$1" start
+}
+
+start() {
+	local kind; kind=$(vm_kind)
+	[ -n "$kind" ] || return 0   # a real computer
+	ebegin "Starting the guest tools ($kind)"
+	case $kind in
+	virtualbox)
+		modprobe -q vboxguest
+		tool virtualbox-guest-additions
+		tool virtualbox-drm-client ;;
+	vmware)
+		tool open-vm-tools ;;
+	qemu)
+		[ -e /dev/virtio-ports/com.redhat.spice.0 ] && tool spice-vdagentd
+		[ -e /dev/virtio-ports/org.qemu.guest_agent.0 ] && tool qemu-guest-agent ;;
+	esac
+	eend 0
+}

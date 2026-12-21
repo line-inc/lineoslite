@@ -1,0 +1,63 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=libuser
+pkgver=0.64
+pkgrel=3
+pkgdesc="Standardized interface for manipulating and administering user and group accounts"
+url="https://codeberg.org/libuser/libuser"
+arch="all"
+license="LGPL-2.0-or-later"
+depends="python3"
+makedepends="
+	autoconf
+	automake
+	bison
+	flex
+	gettext-dev
+	glib-dev
+	glib-dev
+	gtk-doc
+	libtool
+	linux-pam-dev
+	popt-dev
+	python3-dev
+	xz
+	"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-lang py3-$pkgname:_py"
+source="$pkgname-$pkgver-1.tar.gz::https://codeberg.org/libuser/libuser/archive/libuser-$pkgver.tar.gz
+	0001-remove-unused-execinfo.h.patch
+	"
+builddir="$srcdir/$pkgname"
+
+prepare() {
+	default_prepare
+	sh autogen.sh
+}
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--sbindir=/usr/bin \
+		--disable-gtk-doc-html \
+		--with-python \
+		--disable-rpath \
+		--with-python=/usr/bin/python3
+	sed -i 's/SUBDIRS = po docs/SUBDIRS = po/' Makefile
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+_py() {
+	pkgdesc="Python3 bindings for $pkgname"
+
+	amove usr/lib/python3*
+}
+
+sha512sums="
+76fb8a0b2b0adf94f0d2a965cab28556277532a073f570c105e3b91d03c59806dfe45506e1723e9411ab7805a0e8137da21adb7c4afec55a9f6c10be600ba377  libuser-0.64-1.tar.gz
+b7da24da834b7e00e3449ab49c2187b0d8993079888b0900b62ec418db8fc025a22ee4b779715cc6ca327b614d97dd1fbf0a33f4f22fedade06782a3ba11f599  0001-remove-unused-execinfo.h.patch
+"

@@ -1,0 +1,27 @@
+# Contributor: Robert Bloy <ph0nix.foss@mailbox.org>
+# Maintainer: Alexey Minnekhanov <alexeymin@minlexx.ru>
+pkgname=fbkeyboard
+pkgver=0.6
+pkgrel=0
+pkgdesc="Framebuffer softkeyboard for use on devices with touchscreen input like smartphones"
+url="https://github.com/minlexx/fbkeyboard"
+arch="all"
+license="GPL-3.0-or-later"
+depends="font-dejavu"
+makedepends="linux-headers freetype-dev"
+source="fbkeyboard-$pkgver.tar.gz::https://github.com/minlexx/fbkeyboard/archive/refs/tags/v$pkgver.tar.gz"
+options="!check" # No tests
+subpackages="$pkgname-doc"
+
+build() {
+	make
+}
+
+package() {
+	install -Dm755 fbkeyboard "$pkgdir"/usr/bin/fbkeyboard
+	install -Dm644 fbkeyboard.1 -t "$pkgdir"/usr/share/man/man1/
+}
+
+sha512sums="
+bdd6f674e6b348088e31aee1efb85be948bed8f0289d204f8c978e9dcf95f7ad3c99d24df7579e7ed274722df1fb260960aad0f6e088c6038df785510c120fde  fbkeyboard-0.6.tar.gz
+"

@@ -1,0 +1,21 @@
+# Contributor: Dmitry Zakharchenko <dmitz@disroot.org>
+# Maintainer:
+pkgname=tremc
+pkgver=0.9.6
+pkgrel=0
+pkgdesc="curses interface for transmission"
+url="https://github.com/tremc/tremc"
+arch="noarch"
+license="GPL-3.0-only"
+depends="python3"
+options="!check" # no test suite
+subpackages="$pkgname-doc $pkgname-bash-completion $pkgname-zsh-completion"
+source="$pkgname-$pkgver.tar.gz::https://github.com/tremc/tremc/archive/$pkgver.tar.gz"
+
+package() {
+	make PREFIX=/usr DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+c0c99dd6e8ece5ff644f43acba85663d3fe218910a1b95ce40fdf8f8cc94b1072455378a85dcb9283bd85d0554f0c72a2fc41cf30ccd9e6299ee73629c014dd7  tremc-0.9.6.tar.gz
+"

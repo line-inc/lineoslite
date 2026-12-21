@@ -1,0 +1,48 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=keepsecret
+pkgver=26.08.3
+pkgrel=0
+# armhf blocked by qt6-qtdeclarative -> kirigami
+arch="all !armhf"
+url="https://apps.kde.org/keepsecret/"
+pkgdesc="Password manager compatible with the Secret Service system"
+license="GPL-2.0-or-later"
+depends="kirigami-addons"
+makedepends="
+	extra-cmake-modules
+	kconfig-dev
+	kcoreaddons-dev
+	kcrash-dev
+	kdbusaddons-dev
+	ki18n-dev
+	kirigami-app-components-dev
+	kirigami-dev
+	kitemmodels-dev
+	libsecret-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtsvg-dev
+	samurai
+	"
+subpackages="$pkgname-lang"
+_repo_url="https://invent.kde.org/utilities/keepsecret.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/keepsecret-$pkgver.tar.xz"
+options="!check" # No tests
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+3a32b3cbd06522803dc20407eaa09572202dcb782ed7c4da45732ce72f910380e82c90afed56b59d0c6bcde384f5bfd998bab6a4038bcb29d4ba3093b580f932  keepsecret-26.08.3.tar.xz
+"

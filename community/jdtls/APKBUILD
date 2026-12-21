@@ -1,0 +1,60 @@
+# Contributor: Krassy Boykinov <kboykinov@teamcentrixx.com>
+maintainer="Krassy Boykinov <kboykinov@teamcentrixx.com>"
+pkgname=jdtls
+pkgver=1.61.0
+pkgrel=0
+pkgdesc="Eclipse Java language server"
+url="https://github.com/eclipse/eclipse.jdt.ls"
+arch="aarch64 x86_64"
+license="EPL-2.0"
+depends="java-jre-headless python3"
+makedepends="maven"
+source="$pkgname-$pkgver.tar.gz::https://github.com/eclipse/eclipse.jdt.ls/archive/refs/tags/v$pkgver.tar.gz
+	release-stream.patch
+	"
+builddir="$srcdir/eclipse.jdt.ls-$pkgver"
+options="!check" # runs in build
+
+prepare() {
+	default_prepare
+
+	# io.github.git-commit-id:git-commit-id-maven-plugin:9.0.2:revision
+	# requires a .git directory with HEAD ref
+	cd "$builddir"/org.eclipse.jdt.ls.core
+	git init -q .
+	git add .
+	git -c user.name=jdtls -c user.email=jdtls@example.com commit -q -m "Init"
+}
+
+build() {
+	# maven 3.10 rejects tycho 5.0.x injected nested-jar dependencies:
+	# https://github.com/eclipse-tycho/tycho/issues/6399
+	export MAVEN_OPTS="$MAVEN_OPTS -Dmaven.resolver.validation=MILD"
+
+	mvn -B package -fn -Dmaven.repo.local="$builddir"/.m2/repository
+
+	# module org.eclipse.tycho:tycho-compiler-plugin:4.0.12 needed retry
+	# to compile while building core
+	test -d org.eclipse.jdt.ls.product/target/repository || \
+		mvn -B package -Dmaven.repo.local="$builddir"/.m2/repository
+}
+
+package() {
+	cd org.eclipse.jdt.ls.product/target/repository
+
+	mkdir -p "$pkgdir"/usr/share/jdtls "$pkgdir"/usr/bin
+	cp -a \
+		config_linux \
+		config_ss_linux \
+		features \
+		plugins \
+		bin \
+		"$pkgdir"/usr/share/jdtls/
+
+	ln -sfv ../share/jdtls/bin/jdtls "$pkgdir"/usr/bin/jdtls
+}
+
+sha512sums="
+0921baa5a6040295509f99721c36b1e4ed9f4c46799673f0f30d4407eb4a2cc63190b4f4f5444615b9de3fe3141d2b106fef364469ca092bcd3fbf45f799e55a  jdtls-1.61.0.tar.gz
+a722a95ac18e551c7bda095ac114c6dbd8776121519a1342fee53feeade76b9e9746ab8a1e682dd62dfd159712632238896222ef2d55aa534c89c11cc552f0d7  release-stream.patch
+"

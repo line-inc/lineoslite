@@ -1,0 +1,33 @@
+# Contributor: Fabio Aires <fabioaires.web@gmail.com>
+# Maintainer: Fabio Aires <fabioaires.web@gmail.com>
+pkgname=nikto
+pkgver=2.6.1
+pkgrel=0
+pkgdesc="A web application security scanner"
+url="https://www.cirt.net/Nikto2"
+arch="noarch"
+license="GPL-2.0-only"
+options="!check" # No test suite
+depends="perl nmap openssl"
+source="$pkgname-$pkgver.tar.gz::https://github.com/sullo/nikto/archive/$pkgver.tar.gz
+	nikto.conf.base
+	"
+builddir="$srcdir/$pkgname-$pkgver/program"
+
+# secfixes:
+#   2.1.6-r2:
+#     - CVE-2018-11652
+
+package() {
+	mkdir -p "$pkgdir"/etc/nikto "$pkgdir"/usr/bin
+	cp "$srcdir"/nikto.conf.base "$pkgdir"/etc/nikto.conf
+	cp -r databases "$pkgdir"/etc/nikto
+	cp -r templates "$pkgdir"/etc/nikto
+	cp -r plugins "$pkgdir"/etc/nikto
+	install -m 755 nikto.pl  "$pkgdir"/usr/bin
+}
+
+sha512sums="
+d15c09c117e7d2dbf2b82d63aed7a4efcfd3c2827f020e212fb9a283c87f68d6a71ad93ab391e41f7023fef4f324b3569effbc696277b7be4cb05379b747c938  nikto-2.6.1.tar.gz
+d6e349bd20428e45d6ef49db91630e1c6d65d4cf2107a1f4c58e697d8fceeb428fb90c247fbbf8a8ad6f9d27672790d07040079b94c2480dd77dc445fccd6f69  nikto.conf.base
+"

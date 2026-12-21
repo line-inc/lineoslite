@@ -1,0 +1,38 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=emacs-git-timemachine
+pkgver=4.13_git20250128
+pkgrel=0
+_commit=d1346a76122595aeeb7ebb292765841c6cfd417b
+_pkgreal=git-timemachine
+pkgdesc="Step through Git revisions of a file"
+url="https://codeberg.org/pidu/git-timemachine"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="
+	cmd:emacs
+	cmd:git
+	"
+makedepends="emacs-nox"
+source="$pkgname-$_commit.tar.gz::https://codeberg.org/pidu/git-timemachine/archive/$_commit.tar.gz"
+builddir="$srcdir/$_pkgreal"
+options="!check" # no tests provided
+
+build() {
+	emacs -batch -q -no-site-file -L . \
+		-f batch-byte-compile \
+		./*.el
+}
+
+package() {
+	install -Dvm644 ./*.el ./*.elc \
+		-t "$pkgdir"/usr/share/emacs/site-lisp/
+
+	cd "$pkgdir"/usr/share/emacs/site-lisp
+	emacs -batch -q -no-site-file \
+		-eval "(loaddefs-generate \".\" \"$_pkgreal-loaddefs.el\")"
+}
+
+sha512sums="
+0a536894c7390e28aa2e296114d211034d4ef3f71e40e1ac22b3b71714e7bc7a7786ac7a853a727a82bdec928d36d0b9140f0650fb594bb013b46c235eacea4d  emacs-git-timemachine-d1346a76122595aeeb7ebb292765841c6cfd417b.tar.gz
+"

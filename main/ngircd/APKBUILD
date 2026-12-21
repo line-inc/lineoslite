@@ -1,0 +1,45 @@
+# Contributor: Leonardo Arena <rnalrd@alpinelinux.org>
+# Maintainer: qaqland <qaq@qaq.land>
+maintainer="qaqland <qaq@qaq.land>"
+pkgname=ngircd
+pkgver=28
+pkgrel=0
+pkgdesc="Next Generation IRC Daemon"
+url="https://ngircd.barton.de/"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="openssl-dev>3 zlib-dev linux-pam-dev"
+subpackages="$pkgname-doc $pkgname-openrc"
+install="$pkgname.pre-install"
+source="https://ngircd.barton.de/pub/ngircd/ngircd-$pkgver.tar.xz
+	$pkgname.initd
+	"
+options="!check"
+
+# secfixes:
+#   25-r1:
+#     - CVE-2020-14148
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc/ngircd \
+		--mandir=/usr/share/man \
+		--without-ident \
+		--with-openssl \
+		--with-pam \
+		--enable-ipv6
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -Dm755 ../$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+}
+
+sha512sums="
+c5994a23d3268916d468d3b7dcea0b6c67fff33badaafd74546980de8dccb923dec3d779dcd1c3703a64a284862c58dce1a284b2875df7d9d3109bf3d7ea5bc1  ngircd-28.tar.xz
+50339507917c956a38451394a8a5996337ff29948944ff6aa40ed39f6dd3d6bfdfb864d60a24199c0a86a01e18a71f213efa6cfb2857a320f31b9fcfb92c6ac1  ngircd.initd
+"

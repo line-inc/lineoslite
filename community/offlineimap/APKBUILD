@@ -1,0 +1,38 @@
+# Contributor: Hugo Osvaldo Barrera <hugo@whynothugo.nl>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=offlineimap
+pkgver=8.0.3
+pkgrel=0
+pkgdesc="Read/sync your IMAP mailboxes"
+url="https://github.com/OfflineIMAP/offlineimap3"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="
+	py3-distro
+	py3-imaplib2
+	py3-rfc6555
+	python3
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/OfflineIMAP/offlineimap3/archive/v$pkgver.tar.gz"
+options="!check" # tests require an IMAP server and a Google account.
+builddir="$srcdir/offlineimap3-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+b11177afb402d05c8467d20465bb3eb8148e08193d2129e35fc2220542dc712b5cdfc7ee61d250c73761266f4b357e03a239b517cb7d9d1b2d5155e62fb2ffbf  offlineimap-8.0.3.tar.gz
+"

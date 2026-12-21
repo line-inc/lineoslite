@@ -1,0 +1,62 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-ox
+_gemname=${pkgname#ruby-}
+pkgver=2.14.30
+pkgrel=0
+pkgdesc="A fast XML parser and object serializer for Ruby"
+url="https://github.com/ohler55/ox"
+# armhf,armv7: fails to build (invalid storage class for function ...)
+arch="all !armhf !armv7"
+license="MIT"
+depends="ruby ruby-bigdecimal"
+makedepends="ruby-dev"
+checkdepends="ruby-test-unit"
+source="$pkgname-$pkgver.tar.gz::https://github.com/ohler55/$_gemname/archive/v$pkgver.tar.gz
+	gemspec.patch
+	"
+builddir="$srcdir/$_gemname-$pkgver"
+
+build() {
+	local gemdir="dist$(ruby -e 'puts Gem.default_dir')"
+
+	gem build $_gemname.gemspec
+	gem install --local \
+		--build-root dist \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	cd "$gemdir"/extensions/*/*/$_gemname-*/
+	# Needed for tests.
+	cp -l ox/*.so "$builddir"/ext/$_gemname/
+}
+
+check() {
+	./test/tests.rb
+
+	./test/sax/sax_test.rb > sax_test.log || {
+		tail -n 50 sax_test.log
+		return 1
+	}
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	mkdir -p "$pkgdir"
+	cp -r dist/* "$pkgdir"/
+
+	# Remove unnecessary and duplicated files.
+	cd "$gemdir"
+	rm -r build_info cache doc
+	rmdir plugins || true
+
+	cd gems/$_gemname-$pkgver
+	rm -r ext/ lib/ox/ox.so
+}
+
+sha512sums="
+f9cc1d40a98accc203547ed085325b2dac859c2b47ee77e1cbab4c0f0e281e033b9628ab2d86ee8fe8a52b8e9c59b22f87566a152f3a5c3dc68d576faadc1a21  ruby-ox-2.14.30.tar.gz
+6ee6433c1e4126dd4b46e6efa423f5d91f791506e65682a1bcaf96ae486d0356042aecc96ab511db43f41ce60b41516b0bca39176d8c5850555335ca9f685747  gemspec.patch
+"

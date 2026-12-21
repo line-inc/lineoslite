@@ -1,0 +1,39 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Contributor: Antoine Fontaine <antoine.fontaine@epfl.ch>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=py3-multidict
+_pkgname=multidict
+pkgver=7.2.1
+pkgrel=0
+pkgdesc="multidict implementation"
+url="https://github.com/aio-libs/multidict/"
+arch="all"
+license="Apache-2.0"
+depends="python3"
+makedepends="py3-gpep517 python3-dev py3-setuptools cython py3-wheel"
+checkdepends="py3-pytest py3-pytest-cov py3-pytest-codspeed py3-objgraph py3-psutil"
+subpackages="$pkgname-pyc"
+source="$_pkgname-$pkgver.tar.gz::https://github.com/aio-libs/multidict/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	mv -v multidict multidict.src
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+a42af12f31fd167fc0c150760f02dcce9fb64246b9c9a6d1d5e91a7303ade39dcab1dfff333c42c72825784c434f3bf62eef623fe6388d710bb5053b76f4f421  multidict-7.2.1.tar.gz
+"

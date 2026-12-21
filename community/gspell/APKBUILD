@@ -1,0 +1,44 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=gspell
+pkgver=1.14.6
+pkgrel=0
+pkgdesc="Flexible API to add spell checking to a GTK+ application"
+url="https://gitlab.gnome.org/GNOME/gspell"
+arch="all"
+license="LGPL-2.1-or-later"
+depends="iso-codes"
+makedepends="
+	enchant2
+	enchant2-dev
+	glib-dev
+	gobject-introspection-dev
+	gtk+3.0-dev
+	iso-codes-dev
+	meson
+	vala
+	"
+checkdepends="xvfb-run hunspell-en ibus"
+subpackages="$pkgname-dbg $pkgname-dev $pkgname-lang"
+# https://discourse.gnome.org/t/new-way-of-releasing-gspell/31753
+#source="https://download.gnome.org/sources/gspell/${pkgver%.*}/gspell-$pkgver.tar.xz"
+source="https://gitlab.gnome.org/GNOME/gspell/-/archive/$pkgver/gspell-$pkgver.tar.gz"
+
+build() {
+	abuild-meson \
+		-Dgtk_doc=false \
+		output .
+	meson compile -C output
+}
+
+check() {
+	xvfb-run -a meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+6e85f662a24877d31ba980d86bf5a438787efd7b8373243bda55419867ff55efbcdb834e546c2dc811354b9d12bde3614e43e2062e54e8c88496c1f34f559d83  gspell-1.14.6.tar.gz
+"

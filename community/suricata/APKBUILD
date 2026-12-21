@@ -1,0 +1,148 @@
+# Contributor: Michael Pirogov <vbnet.ru@gmail.com>
+# Contributor: Stuart Cardall <developer at it-offshore dot co.uk>
+# Maintainer: Steve McMaster <steve@mcmaster.io>
+pkgname=suricata
+pkgver=8.0.8
+pkgrel=1
+pkgdesc="High performance Network IDS, IPS and Network Security Monitoring engine"
+url="https://suricata.io/"
+arch="all"
+license="GPL-2.0-only"
+makedepends="
+	autoconf
+	automake
+	cargo
+	file-dev
+	geoip-dev
+	hiredis-dev
+	jansson-dev
+	libbpf-dev
+	libcap-ng-dev
+	libmaxminddb-dev
+	libnetfilter_log-dev
+	libnetfilter_queue-dev
+	libnet-dev
+	libnfnetlink-dev
+	libpcap-dev
+	lz4-dev
+	nspr-dev
+	nss-dev
+	pcre2-dev
+	rust
+	yaml-dev
+	"
+depends="python3 py3-yaml"
+subpackages="$pkgname-dbg $pkgname-doc $pkgname-openrc"
+install="$pkgname.post-install"
+source="https://www.openinfosecfoundation.org/download/suricata-$pkgver.tar.gz
+	rundir.patch
+	$pkgname.confd
+	$pkgname.initd
+	$pkgname.logrotate
+	"
+
+# secfixes:
+#   8.0.6-r0:
+#    - CVE-2026-31931
+#    - CVE-2026-31932
+#    - CVE-2026-31933
+#    - CVE-2026-31934
+#    - CVE-2026-31935
+#    - CVE-2026-31937
+#   8.0.2-r0:
+#    - CVE-2025-64344
+#    - CVE-2025-64333
+#    - CVE-2025-64332
+#    - CVE-2025-64331
+#    - CVE-2025-64330
+#    - CVE-2025-64335
+#    - CVE-2025-64334
+#   8.0.1-r0:
+#    - CVE-2025-59147
+#    - CVE-2025-59148
+#    - CVE-2025-59149
+#    - CVE-2025-59150
+#   7.0.8-r0:
+#    - CVE-2024-55627
+#    - CVE-2024-55605
+#    - CVE-2024-55629
+#    - CVE-2024-55628
+#    - CVE-2024-55626
+#   7.0.7-r0:
+#    - CVE-2024-45797
+#    - CVE-2024-47187
+#    - CVE-2024-47188
+#    - CVE-2024-47522
+#    - CVE-2024-45795
+#    - CVE-2024-45796
+#   7.0.6-r0:
+#    - CVE-2024-37151
+#    - CVE-2024-38534
+#    - CVE-2024-38535
+#    - CVE-2024-38536
+#    - CVE-2024-32867
+#    - CVE-2024-32664
+#    - CVE-2024-32663
+#   6.0.4-r0:
+#    - CVE-2021-37592
+#    - CVE-2021-45098
+#   6.0.3-r0:
+#    - CVE-2021-35063
+
+case "$CARCH" in
+	x86_64|aarch64|ppc64le)
+		makedepends="$makedepends vectorscan-dev" ;;
+esac
+
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--runstatedir=/run \
+		--enable-ebpf \
+		--enable-nflog \
+		--enable-nfqueue \
+		--disable-gccmarch-native \
+		--enable-hiredis \
+		--enable-geoip \
+		--enable-gccprotect \
+		--enable-pie
+	make
+}
+
+check() {
+	case "$CARCH" in
+		ppc64le)
+			# ppc64le optimizes out FlowGetLastTimeAsParts somehow, causing cargo test to fail
+			echo "check() disabled on ppc64le" ;;
+		*)
+			make check ;;
+	esac
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	make DESTDIR="$pkgdir" install-conf
+
+	cd "$srcdir"
+	install -D -m 755 $pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+	install -D -m 644 $pkgname.confd "$pkgdir"/etc/conf.d/$pkgname
+	install -D -m 644 $pkgname.logrotate "$pkgdir"/etc/logrotate.d/$pkgname
+
+	# install rules
+	mkdir -p "$pkgdir"/etc/$pkgname/rules
+	install -Dm644 "$builddir"/rules/*.rules "$pkgdir"/etc/$pkgname/rules/
+}
+
+sha512sums="
+62600e03bdd529e0ddbad394580831833e549feae2cf9dbf42df4d3970fa29fecaf84736ed67de058f4cd00ca2766b295668f632b0c43ce92d65e292229a12aa  suricata-8.0.8.tar.gz
+c29f822fc9537c3ea9333cf8a04b721fda3696d28831f67b43a09cf0fa3bb9a2710a52b91b7fe2745dfd0a41ca3deeb1bdafb27ffdc6542fe76b7b69116138e5  rundir.patch
+ed7c78a80192f3f3ed433330df323beccb6079b5413289b9e9faa3fceea2c536de93de7372968d8605abd1618d73c9319ee39d86b16eed22e7313c8667252f5d  suricata.confd
+ddbce4b215320c795d4fbb9e1bd9dbdc53fa6b2b480752cc274c6b48819ea139d3f39f5a7444e2caa606c85f673ff2da6ad404c1826560953d2d71cb4c4de5ea  suricata.initd
+b2361d66318220d48853fe1463f56ef99bc795e3733f7e17f89b01be4e8c736ef34b79f68219e30574f5702b2cf235423115216a7a9d587399f8803f508db688  suricata.logrotate
+"

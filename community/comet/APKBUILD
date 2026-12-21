@@ -1,0 +1,41 @@
+# Contributor: Joshua Murphy <joshuamurphy@posteo.net>
+maintainer="Joshua Murphy <joshuamurphy@posteo.net>"
+pkgname=comet
+pkgver=0.4.1
+pkgrel=0
+_proto=923e8a0008603365d29002db611559190da5bf99
+pkgdesc="Open Source implementation of GOG Galaxy's Communication Service"
+url="https://github.com/imLinguin/comet"
+arch="all"
+license="Apache-2.0"
+makedepends="
+	cargo
+	cargo-auditable
+	protoc
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/imLinguin/comet/archive/v$pkgver.tar.gz
+	proto-$_proto.tar.gz::https://github.com/Yepoleb/gog_protocols/archive/$_proto.tar.gz
+	"
+options="!check net" # no tests, net for cargo
+
+prepare() {
+	default_prepare
+
+	rmdir proto
+	ln -sfv "$srcdir"/gog_protocols-$_proto proto
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+package() {
+	install -Dm755 target/release/comet "$pkgdir"/usr/bin/comet
+}
+
+sha512sums="
+f868b4e871b54a26f43482da97f9b859379642d6c6aea4e8f9a8015b2f9475350033c911ac2fb8d81eefc57b786aa446f994a42a992d06457346ddde3fd5a5e4  comet-0.4.1.tar.gz
+12ec7a44aab54871483dc061cfe9166370325132a16d7f90edd297da64f6844b3dac0eade8ddaf2a786d7754912be8fa5166222235880505cbba6e9e0594fd28  proto-923e8a0008603365d29002db611559190da5bf99.tar.gz
+"

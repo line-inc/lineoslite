@@ -1,0 +1,31 @@
+# Contributor: Johannes Matheis <jomat+alpinebuild@jmt.gr>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=xcalib
+pkgver=0.12
+pkgrel=0
+pkgdesc="A tiny monitor calibration loader for X.org"
+url="https://github.com/OpenICC/xcalib"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="libx11-dev libxxf86vm-dev libxrandr-dev cmake samurai"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://codeberg.org/OpenICC/xcalib/archive/$pkgver.tar.gz"
+builddir="$srcdir/xcalib"
+options="!check" # no tests
+
+build() {
+	cmake -G Ninja -B build \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+f531b56da1fd88ee307cfd09f57e8b34972e5cd561a87cacd33e89a8b8ed0c313fec04b71fb5a9c4b041a968936cb5e4faf14f332570ee6085a11179fba1399d  xcalib-0.12.tar.gz
+"

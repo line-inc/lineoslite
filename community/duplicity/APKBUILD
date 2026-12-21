@@ -1,0 +1,38 @@
+# Contributor: Łukasz Jendrysik <scadu@yandex.com>
+# Contributor: Matt Smith <mcs@darkregion.net>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=duplicity
+pkgver=3.1.0
+pkgrel=0
+pkgdesc="Encrypted bandwidth-efficient backup using the rsync algorithm"
+url="https://duplicity.gitlab.io/duplicity-web/"
+arch="all"
+license="GPL-2.0-or-later"
+depends="python3 py3-boto3 gpg gpg-agent ncftp py3-fasteners py3-pexpect"
+makedepends="python3-dev py3-setuptools librsync-dev gettext py3-wheel py3-gpep517"
+checkdepends="py3-pytest py3-pexpect py3-gpgme"
+subpackages="$pkgname-pyc $pkgname-doc $pkgname-lang"
+source="https://gitlab.com/duplicity/duplicity/-/archive/rel.$pkgver/duplicity-rel.$pkgver.tar.bz2"
+builddir="$srcdir/duplicity-rel.$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest testing/unit \
+		--ignore testing/unit/test_cli_main.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+88e4a5e5074a4a69c67ed67279d4a91d6dadd0b890054ad14c722a8e9613d76e175e25b4cddc112487e2a8c14b0732bbb24cc0dfbd1010bbcfe749d459c0a2b8  duplicity-rel.3.1.0.tar.bz2
+"

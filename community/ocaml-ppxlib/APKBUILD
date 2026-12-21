@@ -1,0 +1,93 @@
+# Contributor: rubicon <rubicon@mailo.com>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Robert Mongold <rtmongold@gmail.com>
+pkgname=ocaml-ppxlib
+_pkgname=ppxlib
+pkgver=0.38.0
+pkgrel=1
+pkgdesc="Standard library for ppx rewriters"
+url="https://github.com/ocaml-ppx/ppxlib"
+arch="all !riscv64 !loongarch64" # ocaml
+license="MIT"
+depends_dev="
+	$pkgname=$pkgver-r$pkgrel
+	ocaml-compiler-libs-repackaged-dev
+	ocaml-ppx_derivers-dev
+	ocaml-sexplib0-dev
+	ocaml-stdlib-shims
+	"
+makedepends="$depends_dev dune ocaml"
+checkdepends="
+	ocaml-base-dev
+	ocaml-cinaps-dev
+	ocaml-findlib
+	ocaml-re-dev
+	ocaml-stdio-dev
+	"
+options="!check"
+subpackages="$pkgname-dev"
+source="$_pkgname-$pkgver.tar.bz2::https://github.com/ocaml-ppx/ppxlib/releases/download/$pkgver/ppxlib-$pkgver.tbz"
+builddir="$srcdir/$_pkgname-$pkgver"
+_ocamldir=usr/lib/ocaml
+
+# 32-bit archs
+case "$CARCH" in
+	arm*|x86) options="$options textrels" ;;
+esac
+
+build() {
+	dune build -p ppxlib --verbose
+}
+
+check() {
+	dune runtest --verbose
+}
+
+package() {
+	dune install \
+		--destdir="$pkgdir" \
+		--docdir=/.omit \
+		ppxlib
+	rm -Rf "$pkgdir"/.omit
+}
+
+dev() {
+	default_dev
+
+	cd "$pkgdir"
+
+	local path; find $_ocamldir \( \
+			-name '*.cmt' -o \
+			-name '*.cmti' -o \
+			-name '*.ml' -o \
+			-name '*.mli' \
+		\) | while read -r path
+	do
+		amove "$path"
+	done
+}
+
+prepare_py_provides() {
+	local datadir="${subpkgdir:-$pkgdir}"
+	local pkgbasedir=${pkgbasedir:-"$startdir/pkg"}
+	local controldir="$pkgbasedir"/.control.${subpkgname:-$pkgname}
+
+	options_has "!tracedeps" && return 0
+
+	ocaml4-abuild-find provides \
+		"$datadir"/usr/lib/ocaml \
+		"$controldir" \
+		"$pkgver-r$pkgrel"
+}
+
+scan_python3_dependency() {
+	local controldir="$2" datadir="$3"
+
+	ocaml4-abuild-find requires \
+		"$datadir"/usr/lib/ocaml \
+		"$controldir"
+}
+
+sha512sums="
+2fbbf124fc61e1f22242d13505e9af39d4a3c7cf03def1c33ee8bd915195be9b817636667302e9c6ceddc74a9a4a54926340e21c96fd770a2bc6752400315cfd  ppxlib-0.38.0.tar.bz2
+"

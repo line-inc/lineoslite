@@ -1,0 +1,54 @@
+# Contributor: Milan P. Stanić <mps@arvanta.net>
+# Contributor: Heiko Bernloehr <Heiko.Bernloehr@FreeIT.de>
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=lnav
+pkgver=0.14.1
+pkgrel=0
+pkgdesc="Advanced log file navigator and viewer"
+url="https://lnav.org"
+arch="all"
+license="BSD-2-Clause"
+depends="tzdata"
+makedepends="
+	bash
+	bzip2-dev
+	curl-dev
+	gpm-dev
+	libarchive-dev
+	libbsd-dev
+	libunistring-dev
+	ncurses-dev
+	pcre2-dev
+	readline-dev
+	sqlite-dev
+	zlib-dev
+	"
+checkdepends="
+	openssh-keygen
+	xz
+	"
+subpackages="$pkgname-doc"
+source="https://github.com/tstack/lnav/releases/download/v$pkgver/lnav-$pkgver.tar.gz"
+options="!check" # failed on some tests
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--disable-static \
+		--disable-tinfo
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+f33653913e5f59b5f1428d452b2179dd71557dcee152c8fa39596504f9aa6398a05017407a98da3481da15049741e9dc37e0467f891e47d2fbe207c079a5a4d5  lnav-0.14.1.tar.gz
+"

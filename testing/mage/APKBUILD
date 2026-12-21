@@ -1,0 +1,31 @@
+# Contributor: Mark Pashmfouroush <mark@markpash.me>
+# Maintainer: Mark Pashmfouroush <mark@markpash.me>
+pkgname=mage
+pkgver=1.17.2
+pkgrel=0
+# Commit hash that corresponds to the version
+_commit=0953947c1673fd745a51c032aadeb3c63f9f3368
+pkgdesc="make-like build tool using Go"
+url="https://magefile.org/"
+license="Apache-2.0"
+arch="all"
+depends="go"
+options="chmod-clean net !check" # tests need git, goreleaser, and a writable GOPATH
+source="https://github.com/magefile/mage/archive/v$pkgver/mage-$pkgver.tar.gz"
+
+build() {
+	go build -o bin/mage -ldflags="
+		-X \"github.com/magefile/mage/mage.timestamp=$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})\"
+		-X \"github.com/magefile/mage/mage.commitHash=$_commit\"
+		-X \"github.com/magefile/mage/mage.gitTag=$pkgver\"
+		"
+}
+
+package() {
+	install -Dm0755 bin/mage "$pkgdir/usr/bin/mage"
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+d13125e33c64be4d9858ce5f62bc15e4d6678d5a5c7e90c2d74bddef703da25bb2102f1cbc71bd715af36034f3867e2fdad8ca9ebaa9b8c5960b3e6b5b62bd4d  mage-1.17.2.tar.gz
+"

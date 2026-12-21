@@ -1,0 +1,37 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=postgresql-pg_roaringbitmap
+_projname=pg_roaringbitmap
+pkgver=1.3.0
+pkgrel=0
+pkgdesc="RoaringBitmap extension for PostgreSQL"
+url="https://github.com/ChenHuajun/pg_roaringbitmap"
+arch="all"
+license="Apache-2.0"
+makedepends="postgresql-dev"
+subpackages="$pkgname-bitcode"
+source="https://github.com/ChenHuajun/pg_roaringbitmap/archive/v$pkgver/postgresql-roaringbitmap-$pkgver.tar.gz"
+builddir="$srcdir/$_projname-$pkgver"
+options="!check"  # tests require running PostgreSQL
+
+build() {
+	make
+}
+
+package() {
+	depends="postgresql$(pg_config --major-version)"
+
+	make DESTDIR="$pkgdir" install
+}
+
+bitcode() {
+	pkgdesc="$pkgdesc (bitcode for JIT)"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	install_if="postgresql$(pg_config --major-version)-jit $pkgname=$pkgver-r$pkgrel"
+
+	amove usr/lib/postgresql*/bitcode
+}
+
+sha512sums="
+174585403813c3e39e4d6280c35c79d290bbf650f6f336bdb871953221befa3e85dcb5473bcfd4595e1ab91c28c3a8878f9b24b34f3961c34fc8e1bf2f951870  postgresql-roaringbitmap-1.3.0.tar.gz
+"

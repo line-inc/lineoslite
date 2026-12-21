@@ -1,0 +1,48 @@
+# Contributor: Jonas <spameier+alpine@proton.me>
+# Maintainer: Jonas <spameier+alpine@proton.me>
+pkgname=py3-asysocks
+_pyname="asysocks"
+pkgver=0.2.19
+pkgrel=0
+pkgdesc="Socks5 / Socks4 client and server library"
+url="https://github.com/skelsec/asysocks"
+arch="noarch"
+license="MIT"
+depends="
+	py3-asn1crypto
+	py3-cryptography
+	py3-h11
+	"
+makedepends="
+	py3-gpep517
+	py3-wheel
+	py3-setuptools
+	"
+subpackages="
+	$pkgname-pyc
+	$pkgname-examples
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/skelsec/asysocks/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/$_pyname-$pkgver"
+options="!check" # no tests provided
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+examples() {
+	pkgdesc="$pkgdesc (example scripts)"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	amove usr/lib/python*/site-packages/asysocks/examples
+	amove usr/bin
+}
+
+sha512sums="
+f12b2147977180f61373d1f41730eff26c055a21c81be9e780e9919a98b10e3ef0494256b96a9aecf69b58a4f672f6ca795bc3cd9524b1ddf8728f34d5955291  py3-asysocks-0.2.19.tar.gz
+"

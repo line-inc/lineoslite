@@ -1,0 +1,48 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=ty
+pkgver=1.2.0
+pkgrel=0
+pkgdesc="Extremely fast Python type checker"
+url="https://github.com/astral-sh/ty"
+arch="all !s390x"
+license="MIT"
+makedepends="
+	cargo
+	py3-build
+	py3-installer
+	py3-maturin
+"
+subpackages="
+	$pkgname-pyc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="ty-$pkgver.tar.gz::https://github.com/astral-sh/ty/releases/download/$pkgver/source.tar.gz"
+builddir="$srcdir/"
+options="!check net" # no tests, fetch dependencies
+
+build() {
+	case "$CARCH" in
+	x86)
+		# Fat LTO with one codegen unit exhausts the 32-bit address space.
+		export CARGO_PROFILE_RELEASE_LTO=off
+		export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+		;;
+	esac
+	python -m build --wheel --no-isolation
+	./ruff/target/release/ty generate-shell-completion zsh >ty.zsh
+	./ruff/target/release/ty generate-shell-completion fish >ty.fish
+	./ruff/target/release/ty generate-shell-completion bash >ty.bash
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" ruff/target/wheels/ty-*.whl
+	install -Dm644 ty.zsh "$pkgdir/usr/share/zsh/site-functions/_ty"
+	install -Dm644 ty.bash "$pkgdir/usr/share/bash-completion/completions/ty"
+	install -Dm644 ty.fish "$pkgdir/usr/share/fish/vendor_completions.d/ty.fish"
+}
+
+sha512sums="
+0f489af1b647e3c577f903a2f1079789f3c48c16d45030272fa672a3c9852cdad829416e71077ee7b7f4170a824c58381f0840066e8c1edc1838135b4166a161  ty-1.2.0.tar.gz
+"

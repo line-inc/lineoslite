@@ -1,0 +1,92 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=dolphin
+pkgver=26.08.3
+pkgrel=0
+# armhf blocked by qt6-qtdeclarative -> plasma-activities
+arch="all !armhf"
+url="https://kde.org/applications/system/dolphin"
+pkgdesc="KDE File Manager"
+license="GPL-2.0-only"
+depends="
+	udisks2
+	kio-extras
+	"
+depends_dev="
+	baloo-dev
+	baloo-widgets-dev
+	kbookmarks-dev
+	kcmutils-dev
+	kcompletion-dev
+	kconfig-dev
+	kcoreaddons-dev
+	kcrash-dev
+	kdbusaddons-dev
+	kdoctools-dev
+	kfilemetadata-dev
+	ki18n-dev
+	kiconthemes-dev
+	kio-dev
+	knewstuff-dev
+	knotifications-dev
+	kparts-dev
+	ktextwidgets-dev
+	kuserfeedback-dev
+	kwindowsystem-dev
+	musl-fts-dev
+	phonon-dev
+	plasma-activities-dev
+	qt6-qtbase-dev
+	solid-dev
+	"
+makedepends="$depends_dev
+	extra-cmake-modules
+	ruby-test-unit
+	samurai
+	"
+checkdepends="
+	bash
+	dbus
+	xwayland-run
+	"
+subpackages="
+	$pkgname-systemd
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-lang
+	$pkgname-zsh-completion
+	"
+_repo_url="https://invent.kde.org/system/dolphin.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/dolphin-$pkgver.tar.xz"
+
+build() {
+	LDFLAGS="$LDFLAGS -Wl,-z,stack-size=0x100000" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	local skipped_tests="(kfileitemmodel"
+	local tests="
+		dolphinmainwindow
+		viewproperties
+		"
+	for test in $tests; do
+		skipped_tests="$skipped_tests|$test"
+	done
+	skipped_tests="$skipped_tests)test"
+
+	wlheadless-run -- ctest --test-dir build -E "$skipped_tests"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+5bf2679ca51cd09a483c404fea3d8b6173f2e3eabf42c4c3c89bbb5eb66a8fbb299dcc46babd99177b8c4baaa24d9d570550febaf7e9e929efdf561f93713fba  dolphin-26.08.3.tar.xz
+"

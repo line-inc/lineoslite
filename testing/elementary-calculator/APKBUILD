@@ -1,0 +1,36 @@
+# Contributor: Angelo Verlain <hey@vixalien.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=elementary-calculator
+pkgver=9.0.0
+pkgrel=0
+pkgdesc="Calculator app designed for elementary OS"
+url="https://github.com/elementary/calculator"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="
+	granite7-dev
+	gtk4.0-dev
+	meson
+	vala
+	"
+subpackages="$pkgname-lang"
+source="$pkgname-$pkgver.tar.gz::https://github.com/elementary/calculator/archive/refs/tags/$pkgver.tar.gz"
+
+builddir="$srcdir/calculator-$pkgver"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+e017e4d4c677df773418d49469424e0672cc886d48030e0d6d47be159da977f2ed45baab548be117b1c0559b9aecbe978f0dd0254c3b26eab111b521f0454df3  elementary-calculator-9.0.0.tar.gz
+"

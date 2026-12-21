@@ -1,0 +1,7 @@
+# Configuration for /etc/init.d/alps
+
+config_path="/etc/alps/config.toml"
+command_user="alps:alps"
+
+# comment this out for old style service management
+supervisor=supervise-daemon

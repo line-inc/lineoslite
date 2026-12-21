@@ -1,0 +1,83 @@
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=sccache
+pkgver=0.20.1
+pkgrel=1
+_libmountcommit=defc581c2726000fe40a941aedd254242d55cec1
+pkgdesc="shared compilation cache for C/C++ and Rust"
+url="https://github.com/mozilla/sccache/"
+arch="all"
+license="Apache-2.0"
+makedepends="cargo openssl-dev>3 cargo-auditable"
+subpackages="$pkgname-doc $pkgname-dist"
+source="$pkgname-$pkgver.tar.gz::https://github.com/mozilla/sccache/archive/v$pkgver.tar.gz
+	libmount-crate-$_libmountcommit.tar.gz::https://github.com/liushuyu/libmount/archive/$_libmountcommit.tar.gz
+	vendor-libmount-crate.patch
+	test_musl_ldd_parse.patch
+	unlimit-sccache-dist.patch
+	no-vendored-root-certs.patch
+	"
+
+_features="dist-client,dist-server"
+
+prepare() {
+	# vendor libmount crate to be able to upgrade the nix crate from 0.14.1
+	mv "$srcdir"/libmount-"$_libmountcommit" vendored-libmount
+
+	default_prepare
+	cargo fetch --locked
+}
+
+build() {
+	cargo auditable build --release --frozen --features $_features
+}
+
+check() {
+	local _skip="" _t _args=""
+	case "$CARCH" in
+	# these tests hang forever on the armhf and armv7 builders
+	armhf|armv7) _skip="
+		mock_command::test::share_jobserver_keeps_a_fifo_jobserver
+		server::tests::ipc_
+		server::tests::unix_socket_binding_
+		test::tests::test_cli_rmeta_notification_delivery_
+		test::tests::test_server_
+		";;
+	esac
+
+	for _t in $_skip; do
+		_args="$_args --skip $_t"
+	done
+
+	# shellcheck disable=SC2086
+	cargo test --no-fail-fast --frozen --features $_features -- \
+		--skip test_assembler_affects_cache::test_case_1_with_preprocessor_cache \
+		--skip test_assembler_affects_cache::test_case_2_without_preprocessor_cache \
+		$_args
+}
+
+package() {
+	install -Dm0755 -t "$pkgdir"/usr/bin \
+		target/release/sccache-dist \
+		target/release/sccache
+
+	install -Dm0644 -t "$pkgdir"/usr/share/doc/"$pkgname" \
+		docs/*.md
+	rm "$pkgdir"/usr/share/doc/"$pkgname"/DistributedFreeBSD.md \
+	   "$pkgdir"/usr/share/doc/"$pkgname"/Releasing.md
+}
+
+dist() {
+	pkgdesc="$pkgdesc (dist server)"
+
+	amove usr/bin/sccache-dist
+}
+
+sha512sums="
+25e78957626d2e8e0a2be5168cad423af6e5c2f2c9224e38a2e4c9bb1024954c0c6fb8380f29753be6423424a8bdf45526317e1cd007afd8b38aac8be5617926  sccache-0.20.1.tar.gz
+4ada40e42909d49c99ae3970525ebbdf3fb41ccdec1499f3f797575cf4cec2c53dd6f3e35c3396497395c6b3a34edc07e205148c04fc50f480e172318cbb9a21  libmount-crate-defc581c2726000fe40a941aedd254242d55cec1.tar.gz
+6c096bb9b5bb04e056fbfa7fc58574efb7012d259732bc93d2b5f8c95b9c97677fc91ccf855a94ccfd2d4997dc903803d8bcf190d1c14b27420a1bcf46ebba7d  vendor-libmount-crate.patch
+f11acf11f924898bdb3a269d0c7e1b46bf072654432025e7c5e254365d35188c0abdbb53f33c690c02b5a5e41eaaf7cd221b3dcb5c5ef0e8e0f4c021b2f6e579  test_musl_ldd_parse.patch
+f5236a519eb89c9a38e0bedb66659c594714409de8746d0c306e3db7492b5a52c694b5a7511c0ef660d79f3e547fd255b9e74cd60c254d58cb0f2bf6cb922e21  unlimit-sccache-dist.patch
+f7458b9fc8d3d056aa2cf572b3fe51bf7cdb74b26e608cac0e82ea0497cd106ad4b8bffce09a6cfecf0e2d818f4a6bea149f4a8963bf5ba432dc9bec02d23768  no-vendored-root-certs.patch
+"

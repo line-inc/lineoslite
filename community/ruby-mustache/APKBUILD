@@ -1,0 +1,58 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-mustache
+_gemname=mustache
+pkgver=1.1.3
+pkgrel=0
+# Upstream did not tag 1.1.3.
+_commit=b015f866942a6eb45ce4d34009f2ba6ff16ce4c1
+pkgdesc="Logic-less Ruby templates"
+url="https://mustache.github.io/"
+arch="noarch"
+license="MIT"
+depends="ruby"
+checkdepends="
+	ruby-minitest
+	ruby-ostruct
+	ruby-rake
+	ruby-rdoc
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/mustache/mustache/archive/$_commit.tar.gz
+	skip-simplecov.patch
+	"
+builddir="$srcdir/$_gemname-$_commit"
+
+# secfixes:
+#   1.1.3-r0:
+#     - CVE-2026-130001
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	rake test
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+	local geminstdir="$gemdir/gems/$_gemname-$pkgver"
+
+	gem install --local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Remove unnecessary files and rubbish...
+	cd "$gemdir"
+	rm -r cache build_info doc extensions
+	rmdir plugins || true
+	cd "$geminstdir"
+	rm -r test man Rakefile ./*.md
+}
+
+sha512sums="
+1101d50e31e6241eb4c87cbf7c2be56aa01143e27055b65dd2cfbbd158f128fd648480dfcd68de1c0dc65e1322c39061e33ea5f5c27d0bf34f76e2de09922828  ruby-mustache-1.1.3.tar.gz
+1d457e4f059aabb76f2b84fbebb513a3872715b83508528f06c8de5ea98262a4e266c154fa8cf3f5cae0a9fff6e0b82e0c2278f7979ac27a60b202b825b41e5e  skip-simplecov.patch
+"

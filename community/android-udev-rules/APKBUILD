@@ -1,0 +1,28 @@
+# Contributor: Patrycja Rosa <alpine@ptrcnull.me>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=android-udev-rules
+pkgver=20260423
+pkgrel=0
+pkgdesc="Android udev rules list"
+url="https://github.com/M0Rf30/android-udev-rules"
+arch="noarch"
+license="GPL-3.0-only"
+depends="udev"
+install="$pkgname.pre-install"
+source="https://github.com/M0Rf30/android-udev-rules/archive/$pkgver/android-udev-rules-$pkgver.tar.gz"
+options="!check" # no testsuite provided
+
+prepare() {
+	default_prepare
+
+	# use plugdev as the group permitted to use adb devices
+	sed -i 's/adbusers/plugdev/' 51-android.rules
+}
+
+package() {
+	install -Dm644 51-android.rules -t "$pkgdir"/usr/lib/udev/rules.d/
+}
+
+sha512sums="
+97966f1c02a9f85825a217384c94cfa8b9f721173e543c324b866ee7823b09ca67ec7ba1b012ce10de9d56ae7e4157d4cec8364c8e325001664cf6383778a5fe  android-udev-rules-20260423.tar.gz
+"

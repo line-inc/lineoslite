@@ -1,0 +1,59 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=stacker
+pkgver=1.2.1
+pkgrel=1
+pkgdesc="Tool for building OCI images natively via declarative YAML format"
+url="https://stackerbuild.io/"
+# Ref: https://github.com/project-stacker/stacker/issues/648
+arch="all !x86 !armhf !armv7 !s390x"
+license="Apache-2.0"
+makedepends="
+	go
+	acl-dev
+	cryptsetup-dev
+	lxc-dev
+	"
+checkdepends="
+	cryptsetup
+	squashfs-tools
+	"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/project-stacker/stacker/archive/refs/tags/v$pkgver.tar.gz
+	basename_patch
+	memfd_patch
+	"
+options="net" # download Go modules
+
+prepare() {
+	default_prepare
+
+	go mod vendor
+	patch -p1 -i "$srcdir"/basename_patch
+	patch -p1 -i "$srcdir"/memfd_patch
+}
+
+build() {
+	make -C cmd/stacker/lxc-wrapper LDLIBS="$(pkg-config --libs lxc) -lpthread -ldl" lxc-wrapper
+
+	go build -v \
+		-tags exclude_graphdriver_btrfs,exclude_graphdriver_devicemapper,containers_image_openpgp,osusergo,netgo \
+		-ldflags "-X stackerbuild.io/stacker/pkg/lib.StackerVersion=v$pkgver -X stackerbuild.io/stacker/pkg/lib.LXCVersion=$(pkg-config --modversion lxc)" \
+		./cmd/stacker
+}
+
+check() {
+	go test \
+		-tags exclude_graphdriver_btrfs,exclude_graphdriver_devicemapper,containers_image_openpgp,osusergo,netgo,skipembed \
+		./pkg/... ./cmd/...
+}
+
+package() {
+	install -Dm755 stacker -t "$pkgdir"/usr/bin/
+	install -Dm644 doc/*.md -t "$pkgdir"/usr/share/doc/$pkgname/
+}
+
+sha512sums="
+1e97167d02dc27742fe86d52862c7a34c8b1c002d145623ea897c7e5ac921785356a28015fc9911068cad2e66f556c90818c81094dc441e6cbfa6a7f2f5f1179  stacker-1.2.1.tar.gz
+7a456e2b8b735d7fe1ecf9f5fe62852e0be31c8d8a11b9a8ddad598027be57487deb944790f3e9312b2a1529398c511f800ec2c06862e5f659e59d47e0df9e12  basename_patch
+67d9e5a25608334d6ebb6c00afa3878b82cd68c0230cc22d427b17aa7681177383ec54c9a8022fb7c764a87756a8edbac25aa64004d01ab899afce2cf2b2f2c6  memfd_patch
+"

@@ -1,0 +1,35 @@
+# Contributor: Robin Candau <robincandau@mailbox.org>
+# Maintainer: Robin Candau <robincandau@mailbox.org>
+pkgname=sshs
+pkgver=4.8.0
+pkgrel=1
+pkgdesc="Terminal user interface for SSH"
+url="https://github.com/quantumsheep/sshs"
+arch="all"
+license="MIT"
+depends="cmd:ssh"
+makedepends="cargo cargo-auditable"
+source="$pkgname-$pkgver.tar.gz::https://github.com/quantumsheep/sshs/archive/refs/tags/$pkgver.tar.gz"
+options="net" # cargo crates
+
+prepare() {
+	default_prepare
+	cargo fetch --locked --target="$CTARGET"
+}
+
+build() {
+	cargo auditable build --release --locked
+}
+
+check() {
+	cargo test --locked
+}
+
+package() {
+	install -Dm 755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+	install -Dm 644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+sha512sums="
+f5e624350b358f7113e0709c0256ffd361fa6409292b4de706fc2b35bcc5e3833ce2270e41250cfb1b1ef104c7866d118cb094f55d1a148507214ed4575dd4dc  sshs-4.8.0.tar.gz
+"

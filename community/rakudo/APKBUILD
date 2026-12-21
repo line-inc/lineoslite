@@ -1,0 +1,75 @@
+# Contributor: Curt Tilmes <Curt.Tilmes@nasa.gov>
+# Maintainer: Curt Tilmes <Curt.Tilmes@nasa.gov>
+pkgname=rakudo
+pkgver=2026.08
+pkgrel=0
+pkgdesc="Compiler for the Raku programming language"
+url="https://rakudo.org/"
+arch="all"
+license="Artistic-2.0"
+depends="nqp~$pkgver"
+makedepends="
+	moarvm-dev~$pkgver
+	perl-utils
+	"
+checkdepends="perl-test-harness"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/rakudo/rakudo/releases/download/$pkgver/rakudo-$pkgver.tar.gz
+	telemetry-tests-32bit.patch
+	"
+case $CARCH in
+	armhf) options="$options !check";;
+esac
+
+build() {
+	perl Configure.pl \
+		--prefix=/usr \
+		--backends=moar \
+		--rakudo-home=/usr/share/"$pkgname"
+	make
+}
+
+check() {
+	export RAKUDO_RUN_TIMING_TESTS=0
+	export ROAST_TIMING_SCALE=15
+	export TEST_JOBS=$JOBS
+	export HARNESS_VERBOSE=1
+	export CARCH
+
+	case "$CARCH" in
+		x86|s390x)
+			rm -f t/04-nativecall/26-varargs.t
+			;;
+	esac
+
+	msg "Running $TEST_JOBS parallel test jobs"
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	ln -sv rakudo "$pkgdir"/usr/share/perl6
+
+	install -Dvm644 CONTRIBUTING.md CREDITS \
+		LICENSE README.md VERSION \
+		-t "$pkgdir"/usr/share/doc/"$pkgname"
+	cp -vr docs "$pkgdir"/usr/share/doc/"$pkgname"/
+}
+
+dev() {
+	default_dev
+
+	amove	usr/bin/perl6-debug* usr/bin/perl6-gdb-m \
+		usr/bin/perl6-lldb-m usr/bin/perl6-valgrind-m \
+		usr/bin/rakudo-debug* usr/bin/rakudo-gdb-m \
+		usr/bin/rakudo-lldb-m usr/bin/rakudo-valgrind-m \
+		usr/bin/raku-debug
+
+	mkdir -vp "$subpkgdir"/usr/share/"$pkgname"
+	cp -vr "$builddir"/tools "$subpkgdir"/usr/share/"$pkgname"/
+}
+
+sha512sums="
+ceb50dd049bba93bfb68408fecd2f78af688c187e62599ccab7f5f82ed5a6244f46c2c7f996840ae67cfbe2de6efcc7d06b5aff140d8333f782a5831a1d57caa  rakudo-2026.08.tar.gz
+1881c8e3e4ad956ba26dbbb0c818b4f26d39c8582bd2f47cc92ebb10620f0ed0803b5619a8a281350d6aceeadfb88675eca59cf52701c837ca20e966daa5deb3  telemetry-tests-32bit.patch
+"

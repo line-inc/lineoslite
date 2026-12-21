@@ -1,0 +1,61 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=ormolu
+pkgver=0.9.0.0
+pkgrel=0
+pkgdesc="Formatter for Haskell source code"
+url="https://github.com/tweag/ormolu"
+arch="x86_64 aarch64" # limited by ghc
+license="BSD-3-Clause"
+makedepends="ghc cabal"
+options="net"
+subpackages="$pkgname-doc"
+source="https://hackage.haskell.org/package/ormolu-$pkgver/ormolu-$pkgver.tar.gz
+	cabal.project.freeze"
+
+# Directory were cabal files are stored.
+export CABAL_DIR="$srcdir/dist"
+
+cabal_update() {
+	cd $builddir
+	cabal v2-update
+	(
+		cd "$builddir"
+		cabal v2-freeze --shadow-installed-packages
+		mv cabal.project.freeze "$startdir/"
+	)
+}
+
+prepare() {
+	default_prepare
+	ln -sf "$srcdir/cabal.project.freeze" \
+		"$builddir/cabal.project.freeze"
+}
+
+build() {
+	cabal v2-update
+	cabal v2-build ormolu:exes \
+		--jobs=${JOBS:-1} \
+		--prefix=/usr \
+		--docdir=/usr/share/doc/$pkgname \
+		--sysconfdir=/etc
+}
+
+check() {
+	cabal test
+}
+
+package() {
+	# See https://github.com/haskell/cabal/issues/6919#issuecomment-761563498
+	cabal list-bin ormolu:exes | xargs install -Dm755 -t "$pkgdir"/usr/bin
+
+	# Install some docmuentation files
+	mkdir -p "$pkgdir"/usr/share/doc/$pkgname
+	install -m644 README.md CHANGELOG.md DESIGN.md \
+		"$pkgdir"/usr/share/doc/$pkgname
+}
+
+sha512sums="
+29b60841f2646974b82366f57821267b6ff5f52414ce3f52cfd27ec7792e17018e88207cf1f22adb312a3c74f447889455e12bf2dd42a27d0f120b532e36e00b  ormolu-0.9.0.0.tar.gz
+54a29a4828ac9dcf2a8cdebf8e620af28938ae46a8c8abd48fdf30c499e78ea0d1c8f3855dfaf8a9b74ee1e64468c66cd9b93e30a2d7a72725c56ae30c2532fb  cabal.project.freeze
+"

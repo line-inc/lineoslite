@@ -1,0 +1,48 @@
+maintainer="Simon Zeni <simon@bl4ckb0ne.ca>"
+pkgname=vulkan-tools
+_pkgname=Vulkan-Tools
+pkgver=1.4.360
+pkgrel=0
+arch="all"
+url="https://www.khronos.org/vulkan"
+pkgdesc="Vulkan Utilities and Tools"
+license="Apache-2.0"
+makedepends="
+	cmake
+	glslang-dev
+	libx11-dev
+	libxrandr-dev
+	python3
+	samurai
+	volk
+	vulkan-headers
+	vulkan-loader-dev
+	wayland-dev
+	wayland-protocols-dev
+	"
+subpackages="$pkgname-dbg"
+source="$pkgname-$pkgver.tar.gz::https://github.com/KhronosGroup/Vulkan-Tools/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+options="!check" # No tests
+
+build() {
+	CXXFLAGS="$CXXFLAGS -flto=auto" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_INSTALL_SYSCONFDIR=/etc \
+		-DCMAKE_INSTALL_DATADIR=/usr/share \
+		-DCMAKE_SKIP_RPATH=True \
+		-DBUILD_CUBE=ON \
+		-DBUILD_VULKANINFO=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+1a0d01f0c3cd1ff585066fb82ac7cf9b87a553ab5c6b2916fdd281d7df6bd088c2a9a750634450b643c477c35f825e698f505c8cc2c91d11059b2989e16a40df  vulkan-tools-1.4.360.tar.gz
+"

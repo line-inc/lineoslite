@@ -1,0 +1,75 @@
+# Maintainer: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+
+_targets="
+	arm-none-eabi
+	riscv-none-elf
+	"
+pkgname=picolibc
+pkgver=1.8.12
+_gccver=16.2
+pkgrel=0
+pkgdesc="A C standard library based on newlib with focus on compact size"
+url="https://github.com/picolibc/picolibc"
+makedepends="meson"
+# riscv64: limited by newlib -> gcc-cross-embedded
+arch="all !riscv64"
+license="GPL-2.0-only AND LGPL-2.1-only AND 0BSD AND BSD-3-Clause AND GPL-3.0-only AND LGPL-3.0-only"
+source="
+	$pkgname-$pkgver.tar.xz::https://github.com/picolibc/picolibc/releases/download/$pkgver/picolibc-$pkgver.tar.xz
+
+	drop-libstdcxx-dependency.patch
+	"
+options="!check"
+
+for target in $_targets; do
+	subpackages="picolibc-$target:_install_subpkg $subpackages"
+	makedepends="binutils-$target gcc-$target~$_gccver newlib-$target $makedepends"
+done
+
+prepare() {
+	default_prepare
+
+	# Handle mismatch of target triples
+	mv "$builddir/scripts/cross-riscv64-unknown-elf.txt" \
+		"$builddir/scripts/cross-riscv-none-elf.txt"
+	sed -e 's/riscv64-unknown-elf/riscv-none-elf/g' \
+		-i "$builddir/scripts/cross-riscv-none-elf.txt"
+}
+
+build() {
+	for target in $_targets; do
+		# CFLAGS and LDFLAGS from the host (Linux) do not necessarily make sense
+		# for the target (bare metal MCU)
+		unset CFLAGS
+		unset LDFLAGS
+		# cannot use abuild-meson here, as target != host
+		meson \
+			--prefix=/usr/ \
+			--buildtype=plain \
+			--cross-file=scripts/cross-$target.txt \
+			-Dincludedir=picolibc/$target/include \
+			-Dlibdir=picolibc/$target/lib \
+			. build-$target
+		meson compile -C build-$target
+	done
+}
+
+package() {
+	for target in $_targets; do
+		depends="$depends picolibc-$target"
+	done
+	mkdir -p "$pkgdir"
+}
+
+_install_subpkg() {
+	target="${subpkgname#picolibc-}"
+	pkgdesc="A C standard library based on newlib with focus on compact size for $target"
+	depends="binutils-$target gcc-$target~$_gccver $depends"
+
+	DESTDIR="$subpkgdir" meson install -C "$builddir/build-$target"
+}
+
+sha512sums="
+4f9079fe313f49ccecd1eaf1e79c0e1c86a84200b514da8b1ed118a2f1789b529a89cdcbd20340d76c49e229188bd7ed6a0e581dbd43bcbc65c8de6745436601  picolibc-1.8.12.tar.xz
+a051a641abb000f9c3c3b547ac1d11f58f6277c9a3b74f222f4a1e10fc20f0f76a87be513fdacb44f3bf7b1176dd73d9e2120410d41d6834a1bbd3cd37b8e717  drop-libstdcxx-dependency.patch
+"

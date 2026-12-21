@@ -1,0 +1,54 @@
+# Contributor: Kevin Daudt <kdaudt@alpinelinux.org>
+maintainer="Kevin Daudt <kdaudt@alpinelinux.org>"
+pkgname=kapp
+pkgver=0.66.1
+pkgrel=0
+pkgdesc="deployment tool focused on the concept of a kubernetes application"
+url="https://carvel.dev/kapp"
+arch="all"
+license="Apache-2.0"
+options="net"
+makedepends="go"
+checkdepends="gotestfmt"
+subpackages="
+	$pkgname-bash-completion:bashcomp
+	$pkgname-zsh-completion:zshcomp
+	$pkgname-fish-completion:fishcomp
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/carvel-dev/kapp/archive/v$pkgver/kapp-$pkgver.tar.gz
+	test-increase-timeouts.patch
+	"
+
+prepare() {
+	default_prepare
+
+	# https://github.com/golang/go/issues/82324 -- not yet present in any released version
+	go get golang.org/x/sys@f5cb0306ac0e4b93b83ddd53c36d6693af3214e3 && go mod vendor
+}
+
+build() {
+	go build \
+		-ldflags="-X carvel.dev/kapp/pkg/kapp/version.Version=$pkgver -buildid=" \
+		-trimpath \
+		-o kapp ./cmd/kapp
+
+	./kapp completion bash >kapp.bash
+	./kapp completion zsh >kapp.zsh
+	./kapp completion fish >kapp.fish
+}
+
+check() {
+	go test -json -v ./pkg/... | tee test.log | gotestfmt -showteststatus -hide empty-packages
+}
+
+package() {
+	install -Dm0755 kapp "$pkgdir"/usr/bin/kapp
+	install -Dm0644 kapp.bash "$pkgdir"/usr/share/bash-completion/completions/kapp
+	install -Dm0644 kapp.zsh "$pkgdir"/usr/share/zsh/site-functions/kapp.sh
+	install -Dm0644 kapp.fish "$pkgdir"/usr/share/fish/vendor_completions.d/kapp.fish
+}
+
+sha512sums="
+d6a8217fc9fbd4ee4f5f834fe0c1e89371029d081b0d9658a8bf79068163e25c70e4d7220b2fe975456306de6254fff5d5cbd8e09842f153ff2683ea4eb42ad1  kapp-0.66.1.tar.gz
+65e69e960e3d4d58ffb42b3dd664960b26db8f98f381d384d7cc8c29b2614d3b036cbd52f5e54272c362c34f1a6fbbd4c73539b574bbe9a5f7c7bb21aef7d4d5  test-increase-timeouts.patch
+"

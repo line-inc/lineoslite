@@ -1,0 +1,71 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=baresip
+pkgver=4.10.0
+pkgrel=1
+pkgdesc="Baresip is a modular SIP User-Agent with audio and video support"
+url="https://github.com/baresip/baresip"
+arch="all"
+license="BSD-3-Clause"
+makedepends="
+	alsa-lib-dev
+	aom-dev
+	cmake
+	directfb-dev
+	fdk-aac-dev
+	ffmpeg-dev
+	glib-dev
+	gsm-dev
+	gst-plugins-bad-dev
+	gst-plugins-base-dev
+	gst-plugins-good
+	gst-plugins-rs
+	gst-plugins-ugly
+	gtk+3.0-dev
+	jack-dev
+	lame-dev
+	libfreeaptx-dev
+	libpng-dev
+	libre-dev
+	libre-dev
+	libsndfile-dev
+	libvpx-dev
+	mosquitto-dev
+	mpg123-dev
+	ninja
+	opencore-amr-dev
+	openssl-dev
+	opus-dev
+	pipewire-dev
+	portaudio-dev
+	pulseaudio-dev
+	python3-dev
+	sdl12-compat-dev
+	sdl2-dev
+	spandsp3-dev
+	speexdsp-dev
+	tiff-dev
+	v4l-utils-dev
+	"
+subpackages="$pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/baresip/baresip/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	cmake -B . -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-Wno-dev
+	cmake --build .
+}
+
+check() {
+	cd test && python3 ccheck.py
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install .
+}
+
+sha512sums="
+bca9b82695dceca2bf2dabe39343d4a04522f1a3e3355e2e7ad26add7a85000e36df899fd8e5d864037520bc6a3c06e1e200567af38925273ace68d39994a87b  baresip-4.10.0.tar.gz
+"

@@ -1,0 +1,35 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="Natanael Copa <ncopa@alpinelinux.org>"
+pkgname=pangomm
+pkgver=2.56.2
+pkgrel=0
+pkgdesc="C++ bindings for pango"
+#options="!check" # No testsuite
+url="https://www.gtkmm.org/"
+arch="all"
+license="LGPL-2.1-or-later AND GPL-2.0-or-later"
+makedepends="meson pango-dev glibmm-dev cairomm-dev"
+subpackages="$pkgname-dev"
+source="https://download.gnome.org/sources/pangomm/${pkgver%.*}/pangomm-$pkgver.tar.xz"
+
+build() {
+	abuild-meson -Db_lto=true . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+dev() {
+	default_dev
+	amove usr/lib/*/proc/m4/
+}
+
+sha512sums="
+13a16903b3a63b83c0f3e61f857835d61a8c38757ac6992de208fd473994bc33f68238ce714ec3fd55e5585307fd78d794cfbbf8131095cd62e4eab64910b529  pangomm-2.56.2.tar.xz
+"

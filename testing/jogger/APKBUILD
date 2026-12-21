@@ -1,0 +1,44 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=jogger
+pkgver=2.2.0
+pkgrel=0
+pkgdesc="Run tracking app for GNOME Mobile"
+url="https://codeberg.org/baarkerlounger/jogger"
+arch="all !armhf !armv7 !x86 !s390x" # 32bit: ftbfs s390x: test fails
+license="GPL-3.0-only"
+makedepends="
+	alsa-lib-dev
+	appstream-glib
+	blueprint-compiler
+	cargo
+	clang-dev
+	desktop-file-utils
+	espeak-ng-dev
+	glib-dev
+	gtk4.0-dev
+	libadwaita-dev
+	libshumate-dev
+	meson
+	rust
+	"
+checkdepends="rust-clippy"
+subpackages="$pkgname-lang"
+source="https://codeberg.org/baarkerlounger/jogger/releases/download/$pkgver/jogger-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test -t 10 --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+0dd0bf21b042d8ff641b9032268c0ed65c07a10899cfb4ae349d6eab2b3b44e6c3c0c3de812e88249590dd8d5c34081dbb49b426ee713e7c3f07c4cd4cbb4587  jogger-2.2.0.tar.xz
+"

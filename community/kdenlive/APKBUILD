@@ -1,0 +1,65 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kdenlive
+pkgver=26.08.3
+pkgrel=0
+arch="all !armhf !s390x !riscv64"
+url="https://kdenlive.org"
+pkgdesc="An intuitive and powerful multi-track video editor, including most recent video technologies"
+license="GPL-2.0-or-later"
+depends="
+	ffmpeg
+	frei0r-plugins
+	mlt-qt6
+	qqc2-desktop-style
+	"
+makedepends="
+	extra-cmake-modules
+	kddockwidgets-dev
+	kdeclarative-dev
+	kdoctools-dev
+	kfilemetadata-dev
+	knewstuff-dev
+	knotifyconfig-dev
+	kxmlgui-dev
+	mlt-dev
+	opentimelineio-dev
+	purpose-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtdeclarative-private-dev
+	qt6-qtmultimedia-dev
+	qt6-qtnetworkauth-dev
+	qt6-qtsvg-dev
+	rttr-dev
+	samurai
+	"
+checkdepends="xwayland-run"
+subpackages="$pkgname-dbg $pkgname-doc $pkgname-lang"
+_repo_url="https://invent.kde.org/multimedia/kdenlive.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/kdenlive-$pkgver.tar.xz"
+options="!check" # Segfaulting
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_TESTING="$(want_check && echo ON || echo OFF)" \
+		-DIMATH_INSTALL=OFF \
+		-DIMATH_INSTALL_PKG_CONFIG=OFF
+	cmake --build build
+}
+
+check() {
+	wlheadless-run -- ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+bde6eb0ddc9751cb5ac33de019eaefc015906fc6b573316c828d0a56e42e81e4d0e2013322cfe3ed088a6273a229c2bfce531e5aed42eaa7d1867a7e6f411a96  kdenlive-26.08.3.tar.xz
+"

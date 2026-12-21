@@ -1,0 +1,33 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=qpwgraph
+pkgver=1.0.5
+pkgrel=0
+pkgdesc="Graph manager for PipeWire"
+url="https://gitlab.freedesktop.org/rncbc/qpwgraph"
+license="GPL-2.0-or-later"
+arch="all"
+makedepends="cmake samurai alsa-lib-dev pipewire-dev qt6-qtbase-dev qt6-qtsvg-dev"
+subpackages="$pkgname-doc"
+source="https://gitlab.freedesktop.org/rncbc/qpwgraph/-/archive/v$pkgver/qpwgraph-v$pkgver.tar.gz
+	ungit-version.patch
+	"
+builddir="$srcdir/$pkgname-v$pkgver"
+options="!check" # no test suite
+
+build() {
+	CXXFLAGS="$CXXFLAGS -flto=auto" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCONFIG_WAYLAND=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+b29d2e45b7e1acb9faf4ea0590980a790aa4b818a50544ef4ad6a7252ad66abf76e6f509c7f60846f635a718e78ab5077485d5ebdf8d21f96de0231bad9a033b  qpwgraph-v1.0.5.tar.gz
+390065eb483e290f3316264ff4d845e15badf94e5eec957e27d2edc73b594fcb1071a24a9e827b095d8991af2598da382ff73e18a84c8ba812590dd496acd0b0  ungit-version.patch
+"

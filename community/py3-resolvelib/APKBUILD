@@ -1,0 +1,30 @@
+# Maintainer: Sean McAvoy <seanmcavoy@gmail.com>
+pkgname=py3-resolvelib
+_pkgname=resolvelib
+pkgver=1.2.1
+pkgrel=0
+pkgdesc="Resolve abstract dependencies into concrete ones"
+url="https://github.com/sarugaku/resolvelib"
+arch="noarch"
+license="ISC"
+depends="python3"
+makedepends="py3-setuptools py3-gpep517 py3-wheel"
+options="!check" # external dependencies
+subpackages="$pkgname-pyc"
+source="resolvelib-$pkgver.tar.gz::https://github.com/sarugaku/resolvelib/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+516e74b532cdb48434dc1bb4eeeac64cdf73bcd717e83aa81e75f8c0dfaecddd11e4404b41a4296c4f696470352b080d58271dda90b41c966537adee630adfab  resolvelib-1.2.1.tar.gz
+"

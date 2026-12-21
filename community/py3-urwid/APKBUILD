@@ -1,0 +1,60 @@
+# Contributor: Matt Smith <mcs@darkregion.net>
+# Maintainer: Matt Smith <mcs@darkregion.net>
+pkgname=py3-urwid
+_pyname=urwid
+pkgver=4.2.3
+pkgrel=0
+pkgdesc="A console user interface library for Python3"
+url="https://urwid.org/"
+arch="noarch"
+license="LGPL-2.1-only"
+depends="
+	py3-typing-extensions
+	py3-wcwidth
+	"
+makedepends="
+	python3-dev
+	py3-gpep517
+	py3-setuptools_scm
+	py3-wheel
+	"
+checkdepends="
+	py3-gobject3
+	py3-pytest-cov
+	py3-pyzmq
+	py3-tornado
+	py3-trio
+	py3-twisted
+	"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/u/$_pyname/$_pyname-$pkgver.tar.gz"
+builddir="$srcdir"/$_pyname-$pkgver
+
+replaces="py-urwid" # Backwards compatibility
+provides="py-urwid=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+
+	# Tries to run windows test, wtf?
+	skip="$skip --ignore=urwid/display/_win32.py"
+	skip="$skip --ignore urwid/display/_win32_raw_display.py"
+
+	.testenv/bin/python3 -m pytest -vvvv --doctest-modules -s $skip
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+132adcdbccbfe1699a60ca9ef9218c1776926b6da2004863e73c29a6173f41fa3322ad74b29bf49b97a0edb3db52e81ee5ba2d2ee8b97d3276e8f78f39b4b2d5  urwid-4.2.3.tar.gz
+"

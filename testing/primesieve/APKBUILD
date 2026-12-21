@@ -1,0 +1,34 @@
+# Contributor: Curt Tilmes <Curt.Tilmes@nasa.gov>
+# Maintainer: Curt Tilmes <Curt.Tilmes@nasa.gov>
+pkgname=primesieve
+pkgver=12.15
+pkgrel=0
+pkgdesc="Program and library for generating prime numbers"
+url="http://primesieve.org"
+arch="all"
+license="BSD-2-Clause"
+makedepends="cmake samurai"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-libs"
+source="$pkgname-$pkgver.tar.gz::https://github.com/kimwalisch/primesieve/archive/v$pkgver.tar.gz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DBUILD_TESTS=ON
+	cmake --build build
+}
+
+check() {
+	cd build
+	ctest
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --build build --target install
+}
+
+sha512sums="
+bc3db1444f1c5824cd8ec60a29b73c32fe032b89c9eb300616275bde1555d4711c2523b8485479f3caa024fae286a3878d8a7204aa3ec95dfb573df425be67b6  primesieve-12.15.tar.gz
+"

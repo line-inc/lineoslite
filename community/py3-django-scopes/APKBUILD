@@ -1,0 +1,38 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-django-scopes
+#_pkgreal is used by apkbuild-pypi to find modules at PyPI
+_pkgreal=django-scopes
+pkgver=2.2.0
+pkgrel=0
+pkgdesc="Scope querys in multi-tenant django applications"
+url="https://pypi.python.org/project/django-scopes"
+arch="noarch"
+license="Apache-2.0"
+depends="py3-django"
+checkdepends="py3-pytest-django"
+makedepends="py3-setuptools py3-gpep517 py3-wheel"
+source="$pkgname-$pkgver.tar.gz::https://github.com/raphaelm/django-scopes/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	DJANGO_SETTINGS_MODULE=tests.settings .testenv/bin/python3 -m pytest -v
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+ee5534e9e4202cca6561f7622fc08642d3261b9a91e55ba2a1b459d75d11b508e4276b7b978b770d3bf1e24e56b09fcb3015606bc062a4434f5196d58331247c  py3-django-scopes-2.2.0.tar.gz
+"

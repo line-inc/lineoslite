@@ -1,0 +1,36 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=mlmmj
+pkgver=2.2.3
+pkgrel=0
+pkgdesc="Mailing list managing made joyful"
+url="http://mlmmj.org/"
+arch="all"
+license="MIT"
+makedepends="atf-dev kyua"
+subpackages="$pkgname-doc"
+install="$pkgname.pre-install"
+pkgusers="mlmmj"
+pkggroups="mlmmj"
+source="https://codeberg.org/mlmmj/mlmmj/releases/download/RELEASE_2_2_3/mlmmj-$pkgver.tar.gz"
+options="!check"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--mandir=/usr/share/man \
+		--enable-tests
+	make
+}
+
+package() {
+	make -j1 DESTDIR="$pkgdir" install
+	install -d "$pkgdir"/usr/share/mlmmj/texts
+	cp -r listtexts/* "$pkgdir"/usr/share/mlmmj/texts/
+	install -o mlmmj -g mlmmj -d "$pkgdir"/var/spool/mlmmj
+}
+
+sha512sums="
+929806c9cf44fb8f2b0beba77e185d63ace34b6c41a4fe701de6584fd374f6133b1e534b0ce1faf1c5501e3bd5e9461b1fc2b680f006b04391c794ccbe2d5d57  mlmmj-2.2.3.tar.gz
+"

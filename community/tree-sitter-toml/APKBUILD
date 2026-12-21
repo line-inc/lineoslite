@@ -1,0 +1,29 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=tree-sitter-toml
+pkgver=0.7.0
+pkgrel=0
+pkgdesc="TOML grammar for tree-sitter"
+url="https://github.com/tree-sitter-grammars/tree-sitter-toml"
+arch="all"
+license="MIT"
+makedepends="tree-sitter-dev"
+checkdepends="tree-sitter-cli"
+install_if="tree-sitter-grammars"
+source="https://github.com/tree-sitter-grammars/tree-sitter-toml/archive/v$pkgver/tree-sitter-toml-$pkgver.tar.gz"
+
+build() {
+	abuild-tree-sitter build
+}
+
+check() {
+	tree-sitter test
+}
+
+package() {
+	DESTDIR="$pkgdir" abuild-tree-sitter install
+}
+
+sha512sums="
+95807c9b0a8a1055b59fa031278ad425e73c9349e1dad9d810e706ee1c9fee13781359fae6c42c6974b62a6ba6ad3b943c1f6e00cdfd1df3ddc7b3aa1dc8ce18  tree-sitter-toml-0.7.0.tar.gz
+"

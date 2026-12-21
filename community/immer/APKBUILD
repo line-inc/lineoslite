@@ -1,0 +1,37 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=immer
+pkgver=0.9.1
+pkgrel=0
+pkgdesc="Postmodern immutable and persistent data structures for C++ — value semantics at scale"
+url="https://sinusoid.es/immer"
+arch="noarch"
+license="BSL-1.0"
+makedepends="
+	catch2-3
+	cmake
+	samurai
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/arximboldi/immer/archive/refs/tags/v$pkgver.tar.gz"
+options="!check" # Calls test executables unconditionally if they have been built or not
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-Dimmer_BUILD_EXAMPLES=False \
+		-Dimmer_BUILD_EXTRAS=False
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+b001a23b503610ce989f68fee8136723b3b2cc788558a37a373aaa0347acf615a647b44759cda7f5ab4a6f9f15f46dcb9f22eac569310201d95161e8892e3619  immer-0.9.1.tar.gz
+"

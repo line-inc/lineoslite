@@ -1,0 +1,32 @@
+# Maintainer: DWwanghao <wanghao03@loongson.cn>
+maintainer="DWwanghao <wanghao03@loongson.cn>"
+pkgname=goawk
+pkgver=1.32.0
+pkgrel=1
+pkgdesc="POSIX-compliant AWK interpreter written in Go"
+url="https://github.com/benhoyt/goawk"
+arch="all"
+license="MIT"
+makedepends="go"
+checkdepends="coreutils gawk"
+subpackages="$pkgname-doc"
+source="https://github.com/benhoyt/goawk/archive/v$pkgver/goawk-$pkgver.tar.gz"
+
+build() {
+	go build -v
+}
+
+check() {
+	go test -v ./...
+}
+
+package() {
+	install -Dvm755 goawk -t "$pkgdir"/usr/bin/
+
+	install -Dvm644 README.md docs/* -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dvm644 LICENSE.txt -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+ce1f900a5beea667f3a54b9656d0cf40eab3dca3e6ec3f0a13f38c86a78cc11feb1be2a94f63ad2ef9f91ef85237876058ecee6edf23d9146ad60ccc206ab000  goawk-1.32.0.tar.gz
+"

@@ -1,0 +1,38 @@
+# Contributor: Bart Ribbers <bribbers@disroot.org>
+# Maintainer: Bart Ribbers <bribbers@disroot.org>
+pkgname=py3-threadpoolctl
+pkgver=3.8.0
+pkgrel=0
+pkgdesc="Python helpers to limit the number of threads used in native libraries"
+url="https://github.com/joblib/threadpoolctl"
+arch="noarch"
+license="BSD-3-Clause"
+depends="python3"
+makedepends="py3-flit-core py3-gpep517"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://github.com/joblib/threadpoolctl/archive/$pkgver/threadpoolctl-$pkgver.tar.gz
+	increase-test-timeout.patch
+	"
+builddir="$srcdir/threadpoolctl-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	# test_register_after_libraries_were_listed requires glibc
+	pytest -k "not test_register_after_libraries_were_listed"
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/threadpoolctl*.whl
+}
+
+sha512sums="
+072b416ad691285f701269a780b2522892ab8d628a98b130e1cec57a6d8bf57720711e14ebd58d453af519a582203a27b56a02387bb165d0be8a2c1623050a3a  threadpoolctl-3.8.0.tar.gz
+81ebde3ad51b491cc1d21d43bc3be812492cac282c454afaf68ba2c1037511bd7b0344f76eb9254da783e5f26a6f5f2da9e4534b5ed9155afc04bc59e6f63107  increase-test-timeout.patch
+"

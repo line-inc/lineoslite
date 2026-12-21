@@ -1,0 +1,34 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=difftastic
+pkgver=0.72.0
+pkgrel=0
+pkgdesc="Diff tool that understands syntax"
+url="https://difftastic.wilfred.me.uk/"
+license="MIT"
+arch="all"
+makedepends="cargo cargo-auditable openssl-dev"
+subpackages="$pkgname-doc"
+options="net"
+source="https://github.com/Wilfred/difftastic/archive/$pkgver/difftastic-$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/difft -t "$pkgdir"/usr/bin/
+	install -Dm644 difft.1 -t "$pkgdir"/usr/share/man/man1/
+}
+
+sha512sums="
+49759dc8df1a79a3cbe001117cdbd00dc60c30ffc758ab9042900947f90c0b6d9946142f3418a1a504ca7544e59bc6685d85557af272659d66245bf552c5ba1c  difftastic-0.72.0.tar.gz
+"

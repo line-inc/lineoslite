@@ -1,0 +1,104 @@
+# Contributor: Mika Havela <mika.havela@gmail.com>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+_luaver=5.4
+pkgname=prosody
+pkgver=13.0.8
+pkgrel=1
+pkgdesc="Lua based Jabber/XMPP server"
+url="https://prosody.im/"
+arch="all"
+license="MIT"
+depends="
+	ca-certificates
+	icu-data-full
+	lua$_luaver
+	lua$_luaver-busted
+	lua$_luaver-expat
+	lua$_luaver-filesystem
+	lua$_luaver-sec
+	lua$_luaver-socket
+	lua$_luaver-unbound
+	"
+makedepends="
+	icu-dev
+	libidn-dev
+	linux-headers
+	lua$_luaver-dev
+	openssl-dev>3
+	"
+checkdepends="lua-busted"
+install="prosody.pre-install"
+subpackages="$pkgname-doc $pkgname-openrc $pkgname-nftrules $pkgname-systemd"
+pkgusers="prosody"
+pkggroups="prosody"
+source="https://prosody.im/downloads/source/prosody-$pkgver.tar.gz
+	$pkgname.logrotate
+	$pkgname.initd
+	$pkgname.service
+	$pkgname.nft
+	prosody.cfg.lua.patch
+	"
+
+# secfixes:
+#   13.0.5-r0:
+#     - CVE-2026-43504
+#     - CVE-2026-43505
+#     - CVE-2026-43506
+#     - CVE-2026-43507
+#   0.11.9-r0:
+#     - CVE-2021-32917
+#     - CVE-2021-32918
+#     - CVE-2021-32919
+#     - CVE-2021-32920
+#     - CVE-2021-32921
+#   0.11.10-r0:
+#     - CVE-2021-37601
+#   0.11.12-r0:
+#     - CVE-2022-0217
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc/prosody \
+		--ostype=linux \
+		--with-lua-lib=/usr/lib \
+		--with-lua-include=/usr/include \
+		--lua-version=$_luaver \
+		--no-example-certs \
+		--runwith=lua$_luaver
+	# Don't generate certs
+	rm -f "$builddir"/certs/Makefile
+
+	make
+}
+
+check() {
+	# spec/util_poll_spec.lua:23: Operation not permitted
+	# Test cases in "works" require stdout to be writable, fails on the builders
+	/usr/bin/lua$_luaver /usr/bin/busted --helper loader --lua=/usr/bin/lua$_luaver \
+		--exclude-pattern=util_poll_spec
+
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -d -o prosody -g prosody "$pkgdir/var/log/prosody"
+	install -d -o prosody -g prosody "$pkgdir/run/prosody"
+	install -d -m750 -o prosody -g prosody "$pkgdir/var/lib/prosody"
+
+	install -D -m755 "$srcdir/$pkgname.initd" "$pkgdir/etc/init.d/$pkgname"
+	install -D -m644 "$srcdir/$pkgname.logrotate" "$pkgdir/etc/logrotate.d/$pkgname"
+
+	install -Dm644 "$srcdir"/$pkgname.service -t "$pkgdir"/usr/lib/systemd/system
+	install -Dm644 "$srcdir"/prosody.nft "$pkgdir"/usr/share/nftables.avail/50_prosody.nft
+}
+
+sha512sums="
+8bdfe9915773d183b2753e04ff578e76d23bc754c7e35b26040b32af9981ac30160e1efaa27f6bd9e17217d51881239d114ac5df6f2d35b9ecf8169fab690512  prosody-13.0.8.tar.gz
+20bc16c981072be39f967d27ed983aaae16383d922172a4f0751858d4bd12a521496d5f621ef178e9a0da61102d4c01ba709f63ad9ddf5b8e55fbb5f6793e7cb  prosody.logrotate
+878a56ec776640e7c92639acd3cc6a2c3ad60f3bd15727c77fcffb9a0882e80ba034f3148222384ec496c225410ffae010fad7b365ea17c94905edad99d038b8  prosody.initd
+433997a9f926fc9f8ddb7fa6622959528c396bf22fd5346c1dc95a9511bf6ed4b573ada1f6e5c123770f260cf75c47a6d926c80e7807bc68beef4290719fca4f  prosody.service
+6854c959e4bfbb753dfd0af222d92e8e1d973c2ea8180c502a60cc39378e3cc816cf54c3945885fdca38963110628ac6b2d2e63f1c09b4c4a82e9cce2f66d9a6  prosody.nft
+2f7d04a4690fc8478a8fdbe41d36708792dab4b89085393818f01c6c2232d3525bba71a7daff33bbaf0fac6939c871ab1e7928f699c7c9cf5e02e1f0d26ef25c  prosody.cfg.lua.patch
+"

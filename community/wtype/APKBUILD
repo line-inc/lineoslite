@@ -1,0 +1,28 @@
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: Michał Polański <michal@polanski.me>
+pkgname=wtype
+pkgver=0.5
+pkgrel=0
+pkgdesc="xdotool type for wayland"
+url="https://github.com/atx/wtype"
+license="MIT"
+arch="all"
+makedepends="meson wayland-dev libxkbcommon-dev"
+subpackages="$pkgname-doc"
+source="https://github.com/atx/wtype/archive/v$pkgver/wtype-$pkgver.tar.gz"
+options="!check" # no test suite
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+7a6927c918c262864c412597d948bc1342dfb614bd5ec8ea595b1a4592aae598dacf336958ab6d8bfe4f8737889aa5d0451a9c8e723455211f9aff1b4825fa48  wtype-0.5.tar.gz
+"

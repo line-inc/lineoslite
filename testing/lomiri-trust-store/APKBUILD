@@ -1,0 +1,57 @@
+# Contributor: Aster Boese <asterboese@mailbox.org
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=lomiri-trust-store
+pkgver=2.0.3
+pkgrel=0
+pkgdesc="API for creating, reading, updating and deleting trust requests answered by users"
+url="https://gitlab.com/ubports/development/core/trust-store"
+arch="all"
+license="LGPL-3.0-only"
+depends_dev="
+	wayland-dev
+	"
+makedepends="
+	$depends_dev
+	boost-dev
+	cmake
+	cmake-extras
+	dbus-cpp-dev
+	glog-dev
+	gmock
+	gtest-dev
+	libapparmor
+	libapparmor-dev
+	process-cpp-dev
+	qt5-qtdeclarative-dev
+	samurai
+	"
+checkdepends="
+	coreutils
+	dbus
+	"
+source="https://gitlab.com/ubports/development/core/trust-store/-/archive/$pkgver/trust-store-$pkgver.tar.gz"
+subpackages="$pkgname-dev $pkgname-lang"
+builddir="$srcdir/trust-store-$pkgver"
+options="!check" # some tests fail
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_BUILD_TYPE=None \
+		-DTRUST_STORE_MIR_AGENT_ENABLED=OFF \
+		-DENABLE_WERROR=OFF
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+10b8bf707d880c33478554672559dec039355ee5d2c931356d67d0cd0cb2951f41f9697262384d67c5c394d629e5323d83e0db9e516b3cc2fc4302a3c882c4ed  trust-store-2.0.3.tar.gz
+"

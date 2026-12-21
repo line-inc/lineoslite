@@ -1,0 +1,30 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=iso-codes
+pkgver=4.20.1
+pkgrel=0
+pkgdesc="ISO codes and their translations"
+url="https://salsa.debian.org/iso-codes-team/iso-codes"
+arch="noarch"
+license="LGPL-2.1-or-later"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends="meson"
+subpackages="$pkgname-lang $pkgname-dev"
+source="https://deb.debian.org/debian/pool/main/i/iso-codes/iso-codes_$pkgver.orig.tar.xz"
+
+build() {
+	abuild-meson \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson check
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+30a334635df8273ecb154532a68ee6b9a7ce4c13987e05ed68a5807bab66e84ba6db3e3e5b7ad6ad752471bf7ebf43590ee20cb6e9c890e05b1d081d2ea9dad7  iso-codes_4.20.1.orig.tar.xz
+"

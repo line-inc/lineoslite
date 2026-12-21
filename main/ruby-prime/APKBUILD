@@ -1,0 +1,68 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-prime
+_gemname=prime
+# Keep version in sync with "Bundled gems" (https://stdgems.org) for the
+# packaged Ruby version.
+pkgver=0.1.4
+pkgrel=0
+pkgdesc="Prime numbers and factorization library"
+url="https://github.com/ruby/prime"
+arch="noarch"
+license="BSD-2-Clause AND Ruby"
+depends="ruby"
+checkdepends="
+	ruby-rbs
+	ruby-test-unit
+	ruby-test-unit-ruby-core
+	"
+makedepends="ruby-rdoc"
+subpackages="$pkgname-doc"
+source="https://github.com/ruby/prime/archive/v$pkgver/$_gemname-$pkgver.tar.gz"
+builddir="$srcdir/$_gemname-$pkgver"
+
+prepare() {
+	default_prepare
+
+	# This test is broken, it works only if "prime" is installed in /.
+	# (Cannot find type definitions for library prime)
+	rm test/test_rbs.rb
+}
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	ruby -I lib -I test/lib -r helper \
+		-e "Dir.glob('./test/**/test_*.rb', &method(:require))" -- --verbose
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--document ri \
+		--verbose \
+		$_gemname
+
+	# Remove unnessecary files
+	cd "$gemdir"
+	rm -r build_info cache extensions
+	rmdir plugins || true
+
+	cd "$gemdir"/gems/$_gemname-$pkgver
+	rm README* Rakefile
+}
+
+doc() {
+	pkgdesc="$pkgdesc (ri docs)"
+
+	amove "$(ruby -e 'puts Gem.default_dir')"/doc
+}
+
+sha512sums="
+46ea52d2f22b4ba64a9210857d7ed084b7f307247f6a8d4534bc463fcfb52d725ea290aa0deb37ea8b49c65c3226ecd606f9f8ed0367d92c62c3c332a5d1dd82  prime-0.1.4.tar.gz
+"

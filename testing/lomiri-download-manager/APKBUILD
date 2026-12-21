@@ -1,0 +1,119 @@
+# Contributor: Bart Ribbers <bribbers@disroot.org>
+# Contributor: Antoni Aloy <aaloytorrens@gmail.com>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=lomiri-download-manager
+pkgver=0.3.3
+pkgrel=0
+pkgdesc="Provides a service for downloading files while an application is suspended"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+url="https://gitlab.com/ubports/development/core/lomiri-download-manager"
+license="LGPL-3.0-only"
+depends_dev="
+	boost-dev
+	glog-dev
+	gtest-dev
+	lomiri-api-dev
+	qt6-qtdeclarative-dev
+	qt6-qtscxml-dev
+	qt6-qttools-dev
+	"
+depends_dev_qt5="
+	boost-dev
+	glog-dev
+	gtest-dev
+	lomiri-api-dev
+	qt5-qtdeclarative-dev
+	qt5-qttools-dev
+	"
+makedepends="
+	$depends_dev
+	$depends_dev_qt5
+	cmake
+	cmake-extras
+	doxygen
+	gmock
+	graphviz
+	libapparmor-dev
+	libcap-dev
+	samurai
+	"
+checkdepends="
+	dbus-test-runner
+	xvfb-run
+	"
+subpackages="
+	$pkgname-qt5
+	$pkgname-qt5-dev:qt5_dev
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-lang
+	"
+source="https://gitlab.com/ubports/development/core/lomiri-download-manager/-/archive/$pkgver/lomiri-download-manager-$pkgver.tar.gz
+	0001-Find-qdoc-correctly-on-distros-without-qtchooser.patch
+	0002-Revert-tests-common-workaround-CMake-dependency-bug.patch
+	"
+
+build() {
+	cmake -B build-qt6 -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None \
+		-DUSE_SYSTEMD=OFF \
+		-DENABLE_WERROR=OFF \
+		-DENABLE_QT6=ON
+	cmake --build build-qt6
+
+	cmake -B build-qt5 -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None \
+		-DUSE_SYSTEMD=OFF \
+		-DENABLE_WERROR=OFF \
+		-DENABLE_QT6=OFF
+	cmake --build build-qt5
+
+}
+
+check() {
+	ctest --test-dir build-qt6
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build-qt6
+	DESTDIR="$pkgdir" cmake --install build-qt5
+}
+
+qt5() {
+	amove usr/lib/qt5
+	amove usr/lib/libldm-common.so.*
+	amove usr/lib/libldm-priv-common.so.*
+	amove usr/lib/liblomiri-download-manager-client.so.*
+	amove usr/lib/liblomiri-download-manager-common.so.*
+	amove usr/lib/liblomiri-upload-manager-common.so.*
+}
+
+qt5_dev() {
+	depends="
+		$pkgname-qt5
+		$depends_dev_qt5
+		"
+
+	amove usr/include/qt5
+	amove usr/lib/libldm-common.so
+	amove usr/lib/libldm-priv-common.so
+	amove usr/lib/liblomiri-download-manager-client.so
+	amove usr/lib/liblomiri-download-manager-common.so
+	amove usr/lib/liblomiri-upload-manager-common.so
+	amove usr/lib/pkgconfig/ldm-common.pc
+	amove usr/lib/pkgconfig/lomiri-download-manager-client.pc
+	amove usr/lib/pkgconfig/lomiri-download-manager-common.pc
+	amove usr/lib/pkgconfig/lomiri-upload-manager-common.pc
+}
+sha512sums="
+f201043b9300719059a79b562ec03b6c52e6e475496e86cf47a1755cc537932b975135a176cd4e85f41c8fe25b0d7b6fd530ab6173005dba1c7f901625258cd1  lomiri-download-manager-0.3.3.tar.gz
+e7607bb176359f6c9cdcb50bfde25551fc3b03ce386a55596a152aa30827bdbb27477300c1dbc505d43592c9a492ebe2d528c610425ccfb172ab9332c183be1c  0001-Find-qdoc-correctly-on-distros-without-qtchooser.patch
+2b03fccf122a1dc3b6f7f930d7147cc07c63d444ef2cdcb66629f416c3065075e1131c53116efbdc199e12de302ae14e5aa66f5959294824c108233df5e85a0b  0002-Revert-tests-common-workaround-CMake-dependency-bug.patch
+"

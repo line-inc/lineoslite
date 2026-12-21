@@ -1,0 +1,35 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=casilda
+pkgver=1.6.0
+pkgrel=0
+pkgdesc="Wayland compositor widget for Gtk 4"
+url="https://gitlab.gnome.org/jpu/casilda"
+arch="all"
+license="LGPL-2.1-or-later"
+makedepends="
+	gobject-introspection-dev
+	gtk4.0-dev
+	libepoxy-dev
+	meson
+	wlroots0.20-dev
+	"
+subpackages="$pkgname-dev"
+source="https://gitlab.gnome.org/jpu/casilda/-/archive/$pkgver/casilda-$pkgver.tar.gz"
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+3538bd08a0697c3ed9656ec6190c6fd0a347856fbb61cba37f3a7ad32d44314dede1de159249fe203966750d92cf7144d4c0e1940447c3d587de8edca8b58562  casilda-1.6.0.tar.gz
+"

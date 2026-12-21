@@ -1,0 +1,33 @@
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=gengetopt
+pkgver=2.23.1
+pkgrel=0
+pkgdesc="Tool to write command line option parsing code for C programs"
+url="https://www.gnu.org/software/gengetopt/"
+arch="all"
+license="GPL-3.0-or-later"
+depends_dev="gengetopt"
+makedepends="$depends_dev texinfo"
+subpackages="$pkgname-doc $pkgname-dev"
+source="https://ftp.gnu.org/gnu/gengetopt/gengetopt-$pkgver.tar.xz"
+options="!check"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--infodir=/usr/share/info \
+		--localstatedir=/var
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+dfd38c46d95403936a1c18d8558fcb7d53c69d4319dd9793d23014b33e43b062e7e3e1d7da9d85056857e9d8293c687862c0738851da7cf1d521f6071f92d67c  gengetopt-2.23.1.tar.xz
+"

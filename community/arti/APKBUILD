@@ -1,0 +1,136 @@
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=arti
+pkgver=2.9.0
+pkgrel=0
+pkgdesc="An implementation of Tor, in Rust"
+url="https://tpo.pages.torproject.net/core/arti/"
+license="GPL-3.0-or-later"
+# s390x: merlin crate doesn't support big-endian targets
+arch="all !s390x"
+makedepends="cargo
+	cargo-auditable
+	curl
+	openssl-dev>3
+	sqlite-dev
+	xz-dev
+	zstd-dev
+	"
+subpackages="$pkgname-doc $pkgname-openrc"
+source="$pkgname-$pkgver.tar.gz::https://gitlab.torproject.org/tpo/core/arti/-/archive/arti-v$pkgver/arti-arti-v$pkgver.tar.gz
+	arti-example-config.patch
+	arti-relay-dep.patch
+	no-journald-build.patch
+	tor-async-utils-tokio-dep.patch
+	tor-dircommon-http-dep.patch
+	tor-geoip-dep.patch
+	tor-bin-common-dep.patch
+	32b_arti_example_config_patch
+	32b_time_conversion_tests_patch
+	32b_tor-memquota_patch
+	arti.initd
+	"
+builddir="$srcdir/$pkgname-$pkgname-v$pkgver"
+install="$pkgname.pre-install $pkgname.pre-upgrade"
+pkgusers="arti"
+pkggroups="arti"
+options="net" # cargo fetch
+
+case "$CARCH" in
+arm*|x86)
+	# arm* is consistently failing on the package builder (not in CI)
+	# x86 is getting stuck on the package builder (but not in CI)
+	options="$options !check" # TODO: undo
+	;;
+loongarch64|ppc64le|riscv64)
+	# for aws-lc-sys
+	checkdepends="$checkdepends cmake ninja"
+	;;
+esac
+
+export OPENSSL_NO_VENDOR=1
+
+prepare() {
+	default_prepare
+
+	case "$CARCH" in
+	arm*|x86)
+		patch crates/arti/src/arti-example-config.toml \
+			"$srcdir"/32b_arti_example_config_patch
+		patch crates/tor-hsservice/src/time_store.rs \
+			"$srcdir"/32b_time_conversion_tests_patch
+		patch crates/tor-memquota/src/config.rs \
+			"$srcdir"/32b_tor-memquota_patch
+		;;
+	esac
+
+	cargo fetch --target="$CTARGET" --locked
+
+	# Build against system-provided libs
+	mkdir -p .cargo
+	cat >> .cargo/config.toml <<-EOF
+		[target.$CHOST]
+		zstd = { rustc-link-lib = ["zstd"] }
+	EOF
+}
+
+build() {
+	RUST_BACKTRACE=full \
+	cargo auditable build --release --frozen --features=full --package arti
+}
+
+check() {
+	case "$CARCH" in
+	arm*|x86)
+		# https://gitlab.torproject.org/tpo/core/arti/-/issues/2084
+		cargo test --frozen --workspace --exclude tor-memquota -- \
+			--skip "cfg::test::memquota" \
+			--skip "time_store::test::system_time_conversions"
+		;;
+	riscv64)
+		# https://gitlab.torproject.org/tpo/core/arti/-/issues/1398
+		cargo build --tests --frozen --keep-going
+		RUST_BACKTRACE=full cargo test --tests --frozen --no-fail-fast || true
+		# NOTE: we're currently allowing tests to fail here
+		;;
+	*)
+		cargo test --frozen
+		;;
+	esac
+}
+
+package() {
+	install -Dm755 -t "$pkgdir"/usr/bin/ target/release/arti
+	install -dm0755 "$pkgdir"/etc/"$pkgname"/
+	install -dm755 -o "$pkgusers" -g "$pkggroups" \
+		"$pkgdir"/var/lib/"$pkgname"/
+	install -dm750 -o "$pkgusers" -g "$pkggroups" \
+		"$pkgdir"/var/log/"$pkgname"/
+
+	install -Dm755 -t "$pkgdir"/usr/share/doc/"$pkgname"/ \
+		doc/bridges.md \
+		doc/Compatibility.md \
+		doc/FAQ.md \
+		doc/OnionService.md \
+		doc/SupportPolicy.md \
+		CHANGELOG.md README.md \
+		crates/arti/src/arti-example-config.toml
+
+	install -Dm755 "$srcdir"/"$pkgname".initd \
+		"$pkgdir"/etc/init.d/"$pkgname"
+}
+
+sha512sums="
+7dfbe237c4d9419f01ce6ab171f26d0b1df7eed9617507e59976b33d79269a3d8e0bedb9d9254e246f4bbc2edbde217a9086dc95e83dbd35d6b02796c10f9faf  arti-2.9.0.tar.gz
+c83a1c344758b606f255a0a839c04de75897379474e34d341364d46d591f5bf01bfa5f8dcb323d9ae542650d0e871dea9fa71b38765e5065ca47922683b20d7c  arti-example-config.patch
+b1c4f19f184b67f1032d7379de1b167f11292c53bdfbcd4a5a9f9eb77d9153b2b103e790b1f410bb7940801de1c0e6277daa41319153434df1088aaa3961ab34  arti-relay-dep.patch
+b80ed23dc043d6f01d5e1b9626b5362f09c930b5b993ea4e807185a6e6bc765281da73469a2bdf6e33f26adb77f5eddfffa5e6568a58181dfccd226c2ce808a6  no-journald-build.patch
+23cab88f47b30fe1985ccac42c017a4a34f227f138dba3931b27968a8b285a00b0030333f8a3516f69f248685c308689aed38358da5e1d2f098527753c4ae89c  tor-async-utils-tokio-dep.patch
+eab4a5291f0318dd4d92df53e4d291568c68a84b502ff4b0517544d04e13723aaac0c1b4e5e367c690de996f6b7cc9a5690d3a45a34a282bcd86c515beccb6ab  tor-dircommon-http-dep.patch
+997110c75baf5a4c5e3b26df3104c58ff23c7fca83f60a3f9994c1cd63c73b98134c5744060798294529be01f6b2a6830e57839ed03c0f5f1fdcf66fc18bf04c  tor-geoip-dep.patch
+228622cdbd114c81c33822fc7c1b0b5bdd918152b12c99548ec31311fde5166e603d767ceffe4e818b4e94debe183d021e3101a9c291239e89e076fd567a8510  tor-bin-common-dep.patch
+ef9ab849675089c60054539d894b69819ab0a3fcd418cbee47ee0792c2bafb8bb7449667e37f31d0eb9c1192a04db060d9a42c7c1a5e46d0ddd87bc465106403  32b_arti_example_config_patch
+0bed448eaa5606fc959a68671fcfbfa009f43b4f04497ea646838a7db088e9a3d4c1119a9bc1f6448cd69f26f9fb42be1b869dc2fe799f4791852053f547604d  32b_time_conversion_tests_patch
+1f3123f2968a4f8c04fed8d45cbbf76f08557fcfc03111c45872cc914b5908a2d3c212ddf2a7ccb796c4560767c81b7a8670fb6f5b95b9439a4abd1d77c8903d  32b_tor-memquota_patch
+c6e214875455b1101aaade6a3ec2d9d0653abd1cf49b3b562da1c8ebc7b3a6bee708540cfa1c5a60c1b3bfb6921bc064504baba2dde50010e896c708a0a8f352  arti.initd
+"

@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "  LineOS Lite Education Edition installed. Turn it on with: doas lineos-edu-enable"
+exit 0

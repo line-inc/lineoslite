@@ -1,0 +1,46 @@
+# Contributor: rubicon <rubicon@mailo.com>
+# Maintainer: mio <miyopan@e.email>
+maintainer="mio <miyopan@e.email>"
+pkgname=picat
+pkgver=4.0
+pkgrel=0
+_pkgver="${pkgver/./}"
+_pkgver="${_pkgver//./_}"
+pkgdesc="Logic-based multi-paradigm programming language"
+url="https://picat-lang.org/"
+arch="all"
+license="MPL-2.0"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://picat-lang.org/download/picat${_pkgver}_src.tar.gz
+	gcc15.patch
+	"
+builddir="$srcdir/Picat/emu"
+
+build() {
+	make -f Makefile.linux64
+}
+
+check() {
+	./picat --version
+}
+
+package() {
+	local extdir="$srcdir"/Picat
+
+	install -Dvm755 picat -t "$pkgdir"/usr/bin/
+
+	install -Dvm644 "$extdir"/lib/* \
+		-t "$pkgdir"/usr/lib/$pkgname
+
+	install -Dvm644 "$extdir"/README \
+		"$extdir"/LICENSE "$extdir"/doc/* \
+		-t "$pkgdir"/usr/share/doc/$pkgname
+
+	cp -va "$extdir"/exs \
+		"$pkgdir"/usr/share/doc/$pkgname/examples
+}
+
+sha512sums="
+8c372110c9735c2d6875252ee4d0981122c0148dfff08a35b2a76dbd321b943da7a24261fb480262c77dce24a0e8ac9e523d0560de9fdc4192399eb142619d8d  picat-4.0.tar.gz
+f91675823a266d9e4eb7e792eaf599391c6d296e1fe3dd0ec82a646f6e0cd41f1283c064893076055069e1f4999eac77799eb4b532ca223a98391bc8fb30db55  gcc15.patch
+"

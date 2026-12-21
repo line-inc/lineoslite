@@ -1,0 +1,52 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-django-autocomplete-light
+pkgver=5.0.0
+pkgrel=0
+#_pkgreal is used by apkbuild-pypi to find modules at PyPI
+_pkgreal=django-autocomplete-light
+pkgdesc="Fresh autocompletes for Django"
+url="https://pypi.python.org/project/django-autocomplete-light"
+arch="noarch"
+license="MIT"
+depends="
+	py3-django-querysetsequence
+	py3-django-taggit
+	py3-django-extensions
+	py3-django-nested-admin
+	"
+checkdepends="
+	py3-pytest
+	py3-flake8
+	py3-pep8-naming
+	py3-mccabe
+	py3-pytest-django
+	py3-tenacity
+	"
+makedepends="py3-setuptools py3-gpep517 py3-wheel"
+source="$pkgname-$pkgver.tar.gz::https://github.com/yourlabs/django-autocomplete-light/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+options="!check" # depends on py3-selenium, repackaged chrome
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	cd "$builddir"/test_project
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer "$builddir"/.dist/*.whl
+	DJANGO_SETTINGS_MODULE=settings.base .testenv/bin/python3 -m pytest -v
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+7adb16fd7c0b16925ebd6eb9043c15e84d8c8cbf79b518e74158f985507f1a0ff23a0db91840d48a440c66df782defda582ad39cd991a9393eb261f40103fa6c  py3-django-autocomplete-light-5.0.0.tar.gz
+"

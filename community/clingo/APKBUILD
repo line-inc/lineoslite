@@ -1,0 +1,40 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=clingo
+pkgver=5.8.2
+pkgrel=0
+pkgdesc="Grounder and solver for logic programs"
+url="https://potassco.org/clingo/"
+arch="all"
+license="MIT"
+depends="!clasp" # both provide /usr/bin/clasp
+makedepends="python3-dev cmake samurai"
+subpackages="$pkgname-dev $pkgname-libs py3-$pkgname:py"
+options="!check"
+source="https://github.com/potassco/clingo/archive/v$pkgver/clingo-$pkgver.tar.gz"
+replaces="gringo" # backwards compatibility
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCLINGO_BUILD_TESTS="$(want_check && echo ON || echo OFF)"
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+py() {
+	pkgdesc="Python bindings for clingo"
+	depends="python3"
+
+	amove usr/lib/python*
+}
+
+sha512sums="
+5b14487636198199b8db8621d3bd408ef7f9ee64c818568a3505aae56bb99a272ed2c1290c9bc59bfa3bfb43e0877cf968f4184e0d18abf86220627ce3d34099  clingo-5.8.2.tar.gz
+"

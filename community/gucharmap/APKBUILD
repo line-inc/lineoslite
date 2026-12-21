@@ -1,0 +1,45 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=gucharmap
+pkgver=18.0.0
+pkgrel=0
+pkgdesc="GNOME Unicode Charmap"
+url="https://gitlab.gnome.org/GNOME/gucharmap"
+arch="all"
+license="GPL-3.0-or-later GFDL-1.3-only"
+makedepends="
+	desktop-file-utils
+	glib-dev
+	gobject-introspection-dev
+	gtk+3.0-dev
+	itstool
+	meson
+	pcre2-dev
+	perl
+	unicode-character-database>=${pkgver/.*/}.0.0
+	unzip
+	vala
+	"
+subpackages="$pkgname-dev $pkgname-lang"
+source="https://gitlab.gnome.org/GNOME/gucharmap/-/archive/$pkgver/gucharmap-$pkgver.tar.gz"
+
+build() {
+	# Disable docs due to https://github.com/mesonbuild/meson/issues/5843
+	abuild-meson \
+		-Ducd_path=/usr/share/unicode \
+		-Ddocs=false \
+		output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+f767a2f98962898ac336c337a9ade70cfce5919d7bb65ec6052ce0a8947f6f7c37083057c14cbb99f9db98aac07826a0735c03379dabae9a2f3f854a044c8b32  gucharmap-18.0.0.tar.gz
+"

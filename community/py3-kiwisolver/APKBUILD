@@ -1,0 +1,35 @@
+# Maintainer: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+pkgname=py3-kiwisolver
+_pkgname=kiwisolver
+pkgver=1.5.1
+pkgrel=0
+pkgdesc="Efficient implementation of the Cassowary constraint solving algorithm"
+url="https://github.com/nucleic/kiwi"
+arch="all"
+license="BSD-3-Clause-Attribution"
+depends="python3"
+makedepends="python3-dev py3-setuptools py3-cppy py3-setuptools_scm"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/nucleic/kiwi/archive/$pkgver.tar.gz"
+builddir="$srcdir"/kiwi-$pkgver
+
+replaces="py-kiwisolver" # Backwards compatibility
+provides="py-kiwisolver=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	export SETUPTOOLS_SCM_PRETEND_VERSION=$pkgver
+	python3 setup.py build
+}
+
+check() {
+	PYTHONPATH="$(echo build/lib.*-3*)" pytest
+}
+
+package() {
+	python3 setup.py install --skip-build --root="$pkgdir"
+}
+
+sha512sums="
+4f1a7107c88adcbd6004d3e28d2f345919d3e0a912036b5406240e42c4b9f34fe2c170c3f4ed9c6286234e2c9cb03ae59a73fb0bc09106cf77bca5cdc267abb2  py3-kiwisolver-1.5.1.tar.gz
+"

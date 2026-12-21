@@ -1,0 +1,41 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=py3-pbs-installer
+pkgver=2026.12.01
+pkgrel=0
+pkgdesc="Installer for python-build-standalone"
+url="https://github.com/frostming/pbs-installer"
+arch="noarch"
+license="MIT"
+makedepends="
+	py3-gpep517
+	py3-pdm-backend
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/frostming/pbs-installer/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/pbs-installer-$pkgver"
+options="!check" # no tests
+
+build() {
+	PDM_BUILD_SCM_VERSION=$pkgver \
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+c5fec679e5ac7ae6d3a9f05fed3ce97145acff98a9940599aa32dd4e35c141452210fa727625206572b9b86850539eb41e933eda1d98d23f1ef6f78eddacc89e  py3-pbs-installer-2026.12.01.tar.gz
+"

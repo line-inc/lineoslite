@@ -1,0 +1,25 @@
+# Maintainer: Maarten van Gompel <proycon@anaproy.nl>
+pkgname=clickclack
+pkgver=0.3.0
+pkgrel=0
+pkgdesc="Haptic/audio feedback daemon for virtual keyboards like svkbd and wvkbd"
+url="https://git.sr.ht/~proycon/clickclack"
+arch="all"
+license="MIT"
+makedepends="sdl2-dev"
+subpackages="$pkgname-doc"
+options="!check" # has no tests
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~proycon/clickclack/archive/$pkgver.tar.gz"
+
+build() {
+	make
+}
+
+package() {
+	make PREFIX=/usr DESTDIR="$pkgdir" install
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname
+}
+
+sha512sums="
+28644884b9af5b28c4c020e405fac55c2cb5a6ab08042f70ecb05d6fb796b18925199e2d07ed2b036aba7cad99af9994533729d66e99e23faa2523f08da3b824  clickclack-0.3.0.tar.gz
+"

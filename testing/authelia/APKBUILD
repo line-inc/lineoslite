@@ -1,0 +1,105 @@
+# Contributor: Guy Godfroy <guy.godfroy@gugod.fr>
+maintainer="Guy Godfroy <guy.godfroy@gugod.fr>"
+pkgname=authelia
+pkgver=4.39.28
+pkgrel=2
+pkgdesc="Single Sign-On Multi-Factor portal for web apps"
+url="https://www.authelia.com/"
+# armhf, armv7: tests assume 64-bit (don't compile, can't be skipped).
+# riscv64: rolldown is !riscv64
+# s390x: needs github.com/molecule-man/go-brrr >= v1.3.0
+# x86: no @typescript/typescript-linux-ia32 in npm (fetched by vite).
+arch="all !armhf !armv7 !riscv64 !s390x !x86"
+license="Apache-2.0"
+makedepends="
+	go
+	nodejs
+	pnpm
+	rolldown
+	node-lightningcss
+	node-tailwindcss-oxide
+	"
+checkdepends="bash"
+install="$pkgname.pre-install"
+pkgusers="authelia"
+pkggroups="authelia"
+subpackages="$pkgname-openrc $pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/authelia/authelia/archive/refs/tags/v$pkgver.tar.gz
+	authelia.initd
+	authelia.confd
+	relax-pnpm-engine-pin.patch
+	"
+options="net"
+
+build() {
+	(
+		cd web
+		pnpm install --frozen-lockfile --ignore-scripts
+		_rolldown="$(echo node_modules/.pnpm/rolldown@*/node_modules/rolldown)"
+		rm -rf "$_rolldown"
+		ln -s /usr/share/node_modules/rolldown "$_rolldown"
+		for _lightningcss in node_modules/.pnpm/lightningcss@*/node_modules/lightningcss; do
+			[ -d "$_lightningcss" ] || continue
+			rm -rf "$_lightningcss"
+			ln -s /usr/share/node_modules/lightningcss "$_lightningcss"
+		done
+		for _oxide in node_modules/.pnpm/@tailwindcss+oxide@*/node_modules/@tailwindcss/oxide; do
+			[ -d "$_oxide" ] || continue
+			rm -rf "$_oxide"
+			ln -s /usr/share/node_modules/@tailwindcss/oxide "$_oxide"
+		done
+		pnpm build
+	)
+
+	# vite wipes public_html; restore the embedded API docs assets
+	cp -r api internal/server/public_html/
+
+	local ldflags="
+		-linkmode=external -s -w
+		-X 'github.com/authelia/authelia/v4/internal/utils.BuildTag=v$pkgver'
+		-X 'github.com/authelia/authelia/v4/internal/utils.BuildState=tagged clean'
+		-X 'github.com/authelia/authelia/v4/internal/utils.BuildExtra=Alpine'
+		-X 'github.com/authelia/authelia/v4/internal/utils.BuildNumber=$pkgrel'
+		"
+	go build -buildmode=pie -trimpath -ldflags "$ldflags" -o authelia ./cmd/authelia
+}
+
+check() {
+	local skip="TestNewOAuth2DeviceCodeSessionFromRequest"                                          # depends on local timezone
+	skip="$skip|^TestWebAuthnCredential$"                                                           # depends on local timezone
+	skip="$skip|TestShouldExecCommandOnAutheliaRootPath"                                            # depends on build path basename
+	skip="$skip|TestShouldServeOverTLS"                                                             # needs DNS
+	skip="$skip|TestShouldRaiseErrorWhenClientDoesNotSkipVerify"                                    # needs DNS
+	skip="$skip|TestShouldRaiseWhenMutualTLSIsConfiguredAndClientIsNotAuthenticated"                # needs DNS
+	skip="$skip|TestShouldServeProperlyWhenMutualTLSIsConfiguredAndClientIsAuthenticated"           # needs DNS
+	skip="$skip|TestAddress_UnixDomainSocket"                                                       # fails on x86_64 builder
+	skip="$skip|TestRunAllShouldRunTheDefaultProvisioners"                                          # fails on x86_64 builder
+	skip="$skip|TestSQLProviderConcurrentTransactions/ShouldRotateConcurrentlyWithThirtyTwoWorkers" # busy timeout on slow disks
+	skip="$skip|TestSQLProviderConcurrentTransactions/ShouldRotateConcurrentlyWithSixteenWorkers"   # busy timeout on slow disks
+	skip="$skip|TestRunBuildInfo"                                                                   # hardcoded architecture
+	skip="$skip|TestFileUserDatabaseShouldNotDeadlockOnSave"                                        # 30s timeout is too short on slow disks
+	skip="$skip|TestFileUserProviderShouldNotDeadlockOnUpdatePassword"                              # 30s timeout is too short on slow disks
+
+	# shellcheck disable=SC2046
+	go test -skip "$skip" $(go list ./... | grep -v suites)
+}
+
+package() {
+	install -Dm755 authelia "$pkgdir"/usr/bin/authelia
+
+	install -Dm755 "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+	install -Dm644 "$srcdir"/$pkgname.confd "$pkgdir"/etc/conf.d/$pkgname
+
+	install -Dm644 config.template.yml \
+		"$pkgdir"/usr/share/doc/$pkgname/config.template.yml
+
+	install -dm750 -o authelia -g authelia \
+		"$pkgdir"/etc/authelia
+}
+
+sha512sums="
+467d287979b529bd114c1af2685e1342065c33bdb5350ca19333922262f68e1e183e37813811e589aa2b3e762aea57956733474eaa239fedd17a0eb93092000d  authelia-4.39.28.tar.gz
+f520bdb97497e63e9cc484e9650ac03b5e9acb22800aa0185ec86fa66b9a0b8c8af3818fbf95b37fbafe8571567916644d7c0c125b9f82cc00f26523004a52c0  authelia.initd
+80bb61e105e5f94a35a2f0007d4fa8c64ca877869b0d4e66ce14fb46680007b565cb5507f2e00f1242871bd5e32867550c13636830739c67db7d15e216ddad96  authelia.confd
+50d2e86fcda4cbfbf31f7d80e7827366d6ae8b42593a1421e750b5b2c1032d6510b3b706a5dd4361fbbd731af604b1de8971a166489f2036b140396a33a10af0  relax-pnpm-engine-pin.patch
+"

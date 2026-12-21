@@ -1,0 +1,39 @@
+maintainer="Artur Weber <alpine@uart.sh>"
+pkgname=distroshelf
+pkgver=1.5.2
+pkgrel=0
+pkgdesc="GUI for managing Distrobox containers"
+url="https://github.com/ranfdev/DistroShelf"
+arch="all"
+license="GPL-3.0-or-later"
+depends="distrobox which"
+makedepends="
+	cargo
+	desktop-file-utils
+	glib-dev
+	gtk4.0-dev
+	libadwaita-dev
+	meson
+	vte3-dev
+	"
+checkdepends="appstream-glib"
+subpackages="$pkgname-lang"
+source="https://github.com/ranfdev/DistroShelf/releases/download/v$pkgver/distroshelf-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+ebe52983382effdc75190541279cfcace478c2689ccea9e89e5b62c24eecdc1e129cf9fee5c7b4d8ae3cc138b1c6bf6ef80c2b8aa215b3cddcb970e46d3eb020  distroshelf-1.5.2.tar.xz
+"

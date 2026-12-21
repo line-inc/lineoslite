@@ -1,0 +1,47 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-python-crontab
+_pyname="python-crontab"
+pkgver=3.4.0
+pkgrel=0
+arch="noarch"
+pkgdesc="Crontab module for reading and writing crontab files"
+url="https://pypi.python.org/project/python-crontab"
+license="BSD-3-Clause"
+depends="
+	py3-dateutil
+	"
+makedepends="
+	py3-setuptools
+	py3-gpep517
+	py3-wheel
+	"
+checkdepends="
+	py3-pytest
+	py3-pytest-django
+	py3-pytest-timeout
+	py3-pytest-cov
+	"
+source="https://gitlab.com/doctormo/python-crontab/-/archive/v$pkgver/python-crontab-v$pkgver.tar.gz"
+builddir="$srcdir"/$_pyname-v$pkgver
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -v
+}
+
+package() {
+	python3 -m installer --destdir="$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+aeeb08c1aa96e4a57330a839922f85689fd6ed95f94f7db37a1154dfd68470ed370db65790f2d71de89355afb97cfe6900823b5194f7254ac51bdad4a610f6b9  python-crontab-v3.4.0.tar.gz
+"

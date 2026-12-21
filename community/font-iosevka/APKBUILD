@@ -1,0 +1,82 @@
+# Maintainer: Will Sinatra <wpsinatra@gmail.com>
+maintainer="Will Sinatra <wpsinatra@gmail.com>"
+pkgname=font-iosevka
+pkgver=34.9.2
+pkgrel=0
+pkgdesc="Versatile typeface for code, from code"
+url="https://typeof.net/Iosevka/"
+arch="noarch"
+options="!check" # no testsuite
+license="OFL-1.1"
+depends="fontconfig"
+subpackages="
+	$pkgname-base
+	$pkgname-aile
+	$pkgname-etoile
+	$pkgname-slab
+	$pkgname-curly
+	$pkgname-curly-slab:curly_slab
+	"
+source="
+	https://github.com/be5invis/Iosevka/releases/download/v$pkgver/PkgTTC-Iosevka-$pkgver.zip
+	https://github.com/be5invis/Iosevka/releases/download/v$pkgver/PkgTTC-IosevkaAile-$pkgver.zip
+	https://github.com/be5invis/Iosevka/releases/download/v$pkgver/PkgTTC-IosevkaEtoile-$pkgver.zip
+	https://github.com/be5invis/Iosevka/releases/download/v$pkgver/PkgTTC-IosevkaSlab-$pkgver.zip
+	https://github.com/be5invis/Iosevka/releases/download/v$pkgver/PkgTTC-SGr-IosevkaCurly-$pkgver.zip
+	https://github.com/be5invis/Iosevka/releases/download/v$pkgver/PkgTTC-SGr-IosevkaCurlySlab-$pkgver.zip
+	"
+
+builddir="$srcdir"
+
+package() {
+	depends="
+		$pkgname-base=$pkgver-r$pkgrel
+		$pkgname-aile=$pkgver-r$pkgrel
+		$pkgname-etoile=$pkgver-r$pkgrel
+		$pkgname-slab=$pkgver-r$pkgrel
+		$pkgname-curly=$pkgver-r$pkgrel
+		$pkgname-curly-slab=$pkgver-r$pkgrel
+		"
+
+	install -Dm644 "$builddir"/*.ttc \
+		-t "$pkgdir"/usr/share/fonts/${pkgname#font-}
+}
+
+base() {
+	pkgdesc="$pkgdesc (Iosevka)"
+	amove usr/share/fonts/iosevka/Iosevka-*.ttc
+}
+
+aile() {
+	pkgdesc="$pkgdesc (Iosevka Aile)"
+	amove usr/share/fonts/iosevka/IosevkaAile-*.ttc
+}
+
+etoile() {
+	pkgdesc="$pkgdesc (Iosevka Etoile)"
+	amove usr/share/fonts/iosevka/IosevkaEtoile-*.ttc
+}
+
+slab() {
+	pkgdesc="$pkgdesc (Iosevka Slab)"
+	amove usr/share/fonts/iosevka/IosevkaSlab-*.ttc
+}
+
+curly() {
+	pkgdesc="$pkgdesc (Iosevka Curly)"
+	amove usr/share/fonts/iosevka/SGr-IosevkaCurly-*.ttc
+}
+
+curly_slab() {
+	pkgdesc="$pkgdesc (Iosevka Curly Slab)"
+	amove usr/share/fonts/iosevka/SGr-IosevkaCurlySlab-*.ttc
+}
+
+sha512sums="
+0581081f1263a34b5fe9a6a11edbf236acad65190a7d511200b7f59a7674ade010c8c1816ea4b5db22495af4549f904fc1b821523b795c4725eee2d02e9abe18  PkgTTC-Iosevka-34.9.2.zip
+98e216f83bc72733b88e4cdf71d8e84864320732d4f69fa6c2daf273ae0da9ea16a81076983c5856df6546d19d6d68e52a1fc99f8aa77f1c7ec2c93688351523  PkgTTC-IosevkaAile-34.9.2.zip
+d5c6fd0c29e37adfb7fcdc5fb416149699e72f71782082a98f608f6c751fc679f6bf9c2e967791446fd453c6913f99bfbc106db45861d3838bad9fb21c568374  PkgTTC-IosevkaEtoile-34.9.2.zip
+469bb20ca02188fb9212c2cc256d15433d1776aac1c5c9422a620fc5f529f16b687199c29526e1b121b8212848ac8b0597bb564d2049cfc8629148af6373d9e6  PkgTTC-IosevkaSlab-34.9.2.zip
+d3ab45e68c59a799c384813be0a8c2f22295a63d3b95beb18005dc76fffa287d1a502b8d12cf6a1d68c2435229de3d97444c4d8e996191f34b8803daa276a58d  PkgTTC-SGr-IosevkaCurly-34.9.2.zip
+cdb957ca1155f7cabf90298f1d1c47808fa6aed298ca0d9d262475d9c61a2e7d25b10b5a8054a5d50445596cb369320f956b9ade3ab414274506e42ce0c16cfe  PkgTTC-SGr-IosevkaCurlySlab-34.9.2.zip
+"

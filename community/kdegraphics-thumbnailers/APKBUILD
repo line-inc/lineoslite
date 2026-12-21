@@ -1,0 +1,42 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kdegraphics-thumbnailers
+pkgver=26.08.3
+pkgrel=0
+# armhf blocked by qt6-qtdeclarative -> kio
+arch="all !armhf"
+pkgdesc="Thumbnailers for various graphics file formats"
+url="https://www.kde.org/applications/graphics/"
+license="GPL-2.0-or-later AND LGPL-2.0-or-later"
+makedepends="
+	extra-cmake-modules
+	karchive-dev
+	kdegraphics-mobipocket-dev
+	kio-dev
+	libkdcraw-dev
+	libkexiv2-dev
+	qt6-qtbase-dev
+	samurai
+	"
+_repo_url="https://invent.kde.org/graphics/kdegraphics-thumbnailers.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/kdegraphics-thumbnailers-$pkgver.tar.xz"
+# No tests
+options="!check"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DDISABLE_MOBIPOCKET=ON # Fails to find kdegraphics-mobipocket
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+580ed4a067c6ca69b46dc75c6f440c30889c1819d7a4dd19754e21ecd52e7b2c2c93cdb9b5729de286b3ccb05067e0e1d3a47a021c639665f4fa1c50f70618ff  kdegraphics-thumbnailers-26.08.3.tar.xz
+"

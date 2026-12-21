@@ -1,0 +1,55 @@
+# Contributor: Carlo Landmeter <clandmeter@alpinelinux.org>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=gross
+pkgver=1.0.4
+pkgrel=2
+pkgdesc="Greylisting of suspicious sources"
+url="https://codeberg.org/bizdelnick/gross"
+arch="all"
+license="BSD-3-Clause"
+makedepends="c-ares-dev autoconf automake libtool sed"
+install="$pkgname.pre-install $pkgname.pre-upgrade"
+subpackages="$pkgname-doc $pkgname-dev $pkgname-openrc"
+source="https://codeberg.org/bizdelnick/gross/releases/download/v$pkgver/gross-$pkgver.tar.xz
+	grossd.initd
+	grossd.confd
+	gross-1.0.1-default-conf.patch
+	gross-grey_tuple.patch
+	gcc15-bool.patch
+	gcc15-conflicting-types.patch
+	"
+options="!check"
+
+prepare() {
+	update_config_sub
+	default_prepare
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--infodir=/usr/share/info
+	make -j1
+}
+
+package() {
+	make -j1 DESTDIR="$pkgdir" install
+
+	install -dD "$pkgdir"/run/gross
+	install -m755 -D "$srcdir"/grossd.initd "$pkgdir"/etc/init.d/grossd
+	install -m644 -D "$srcdir"/grossd.confd "$pkgdir"/etc/conf.d/grossd
+}
+
+sha512sums="
+28126ed65ca82b9826b04f6210a95865fc514b924c0f14123e822923d2ce44f2c5c80d41f5b23c3ff845f9734a8e6ca3424fa165e7955d0fa99d52ae45bb30ea  gross-1.0.4.tar.xz
+6a36e00ad4f4140a6d6e2c63af242b0170bd5ca8c15b9f313f882c36ac32f6b8446e976484a1c0c71ef6bf2159927d4d07980a1030f2336401f8a62885c82820  grossd.initd
+d9f8b74d13e0d3f0e2dfe20e1b7a6e50e91e81c9769d3e1afe3370edf66da5827d3b24f369216370f426a0a242a797a470408831b2cf4e880d4f17d1611a065d  grossd.confd
+50c5800b1063fb77263a31b1b803b1e626645a87dedf94b484e7feb7f70cc22c1a269b2c302e98d6a96975ec3eeccec454caecc8487cd7e686b1842239f72fae  gross-1.0.1-default-conf.patch
+5561d46da4848b56d9bb38aa857fe584d7c35a0c432005430b25a2280ca320c70ae8a92bb2718243198345d2919d8eb3d04fb24056c404a648a17a9a6b564c94  gross-grey_tuple.patch
+77898214cbba99af5c34b4a7728ee0cc9abb15b98b59a986cc35cd14e7ca780f3c1d926c86f59858f8129200f9041fb14e0df5064e62151d6ef4815aa7ea94f5  gcc15-bool.patch
+182036db51451be1690e47cffdf1b8d6931fca8a4742eb925332f07e8d71bb1e0fa6e668669f6db0dec1c4a9fbf911a4c64e2c8711bd9b128b40da160c38ad4f  gcc15-conflicting-types.patch
+"

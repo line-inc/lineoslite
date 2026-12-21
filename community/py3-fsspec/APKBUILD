@@ -1,0 +1,60 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=py3-fsspec
+pkgver=2026.9.0
+pkgrel=0
+pkgdesc="A specification for pythonic filesystems"
+url="https://github.com/intake/filesystem_spec"
+arch="noarch"
+license="BSD-3-Clause"
+depends="
+	py3-aiohttp
+	py3-requests
+	"
+makedepends="
+	py3-gpep517
+	py3-hatch-vcs
+	py3-hatchling
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="
+	$depends
+	py3-cloudpickle
+	py3-lz4
+	py3-numpy
+	py3-paramiko
+	py3-pyftpdlib
+	py3-pygit2
+	py3-pytest
+	py3-pytest-asyncio
+	py3-pytest-mock
+	py3-tqdm
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://pypi.python.org/packages/source/f/fsspec/fsspec-$pkgver.tar.gz"
+options="!check" # No tests in tarball
+builddir="$srcdir/fsspec-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+
+	# test find and test_dbfs.py require network connections
+	.testenv/bin/python3 -m pytest -k 'not test_find' \
+		--deselect fsspec/implementations/tests/test_dbfs.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+8dd597360f671e4f73f74ddf1ba0a8b9e639c7206db3b38a20110fd0cb577c3cda0820a2b32725815beeb64a33d9b3b9b6868f410ce2e6794213dee72251b8c4  py3-fsspec-2026.9.0.tar.gz
+"

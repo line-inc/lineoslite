@@ -1,0 +1,60 @@
+# Maintainer: omni <omni+alpine@hack.org>
+pkgname=xplr
+pkgver=1.2.2
+pkgrel=0
+pkgdesc="Hackable, minimal, fast TUI file explorer"
+url="https://xplr.dev"
+# s390x: nix crate bump blocked by portable-pty crate (v0.9.0)
+arch="all !s390x"
+license="MIT"
+makedepends="cargo cargo-auditable lua5.4-dev"
+options="net"
+subpackages="$pkgname-doc"
+source="
+	https://github.com/sayanarijit/xplr/archive/refs/tags/v$pkgver/xplr-$pkgver.tar.gz
+	modified-field-lua54.patch
+	mlua-lua54.patch
+	"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen --no-default-features
+}
+
+check() {
+	# cargo test doesn't build target/debug/xplr binary
+	cargo auditable build --frozen --no-default-features
+	cargo test --frozen --no-default-features
+}
+
+package() {
+	install -Dm755 target/release/xplr -t "$pkgdir"/usr/bin/
+
+	install -Dm644 "$builddir"/assets/desktop/xplr.desktop \
+		-t "$pkgdir"/usr/share/applications
+	install -Dm644 "$builddir"/assets/icon/xplr.svg \
+		"$pkgdir"/usr/share/pixmaps/xplr.svg
+	install -Dm644 "$builddir"/assets/icon/xplr.svg \
+		"$pkgdir"/usr/share/icons/hicolor/scalable/apps/xplr.svg
+	for res in 16 32 64 128; do
+		install -Dm 644 assets/icon/"$pkgname""$res".png \
+			"$pkgdir"/usr/share/icons/hicolor/"$res"x"$res"/apps/"$pkgname".png
+	done
+
+	install -Dm644 src/init.lua \
+		-t "$pkgdir"/usr/share/doc/"$pkgname"/examples/
+	install -Dm644 docs/en/src/* \
+		-t "$pkgdir"/usr/share/doc/"$pkgname"/
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/"$pkgname"/LICENSE
+}
+
+sha512sums="
+6dddc79712850902e5b274add601e408eb22a5a1db01beeab3b38469bc698dd8f91ed7532a72e0b09dd0ae15fe610263567766eed47e6d612a0f12a8b0ebc2a9  xplr-1.2.2.tar.gz
+45206ce218d098e9aab26aa6799b873a1c2f3f63e5803eadd30ff686565cf804057b48f3e0b09bbc54c7545c895f9850f36822c0b3ff06c1c22b8d80f7286464  modified-field-lua54.patch
+cf516a28b3ec5f08b9cef920ba77d7d49247ed67bfd6e7f4ddb35ceb7e4a4686a5de960299c3f4a4766aeb62dcbb94b1952fe7628622f64a9e5cbe8efa2db944  mlua-lua54.patch
+"

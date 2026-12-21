@@ -1,0 +1,32 @@
+# Contributor: Sergiy Stupar <owner@sestolab.pp.ua>
+# Maintainer: Sergiy Stupar <owner@sestolab.pp.ua>
+pkgname=yank
+pkgver=1.4.0
+pkgrel=0
+pkgdesc="Yank terminal output to clipboard"
+url="https://github.com/mptre/yank"
+arch="all"
+license="MIT"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/mptre/yank/archive/v$pkgver.tar.gz
+	doc-change-default-cmd.patch
+	yank-cb
+	"
+options="!check" # No tests
+
+build() {
+	make PREFIX=/usr YANKCMD=/usr/libexec/yank-cb
+}
+
+package() {
+	make PREFIX=/usr DESTDIR="$pkgdir" install
+
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname
+	install -Dm755 "$srcdir"/yank-cb -t "$pkgdir"/usr/libexec/
+}
+
+sha512sums="
+72a0403dc78ed4fc860e4d767040b82e077fc25539da142c7edf4c5d36484932dba1d5345a04c4f5fc750a32ff3fa0d744b816a0038c3a150c1b5ac487788739  yank-1.4.0.tar.gz
+c61da86faac9b986490d8dc7dba5bbb8393b8aacace645d35db3ff415665d1f0c24ea49de5410e921d2582251633ec0d523d71e9a4a398cdd714affe4cf06657  doc-change-default-cmd.patch
+b3df04624929d0a9ad2c3ec8aeb05709ba45f275fb68d6faba02a476ad8eee8606f34a197c69cc3d09937a9d8342356afdc58bfdc0be0b58a8cfb624ff5c8fa0  yank-cb
+"

@@ -1,0 +1,72 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=node-tailwindcss-oxide
+pkgver=4.3.3
+pkgrel=0
+pkgdesc="Tailwind CSS scanner and extractor"
+url="https://tailwindcss.com/"
+arch="all"
+license="MIT AND Apache-2.0"
+depends="nodejs"
+makedepends="cargo"
+# Use .npmtgz to avoid unpack(); all these would unpack overlapping files.
+source="tailwindcss-$pkgver.tar.gz::https://github.com/tailwindlabs/tailwindcss/archive/refs/tags/v$pkgver.tar.gz
+	oxide-npm-$pkgver.npmtgz::https://registry.npmjs.org/@tailwindcss/oxide/-/oxide-$pkgver.tgz
+	musl-targets.patch.noauto
+	"
+builddir="$srcdir/tailwindcss-$pkgver"
+options="net" # cargo fetch
+
+case "$CARCH" in
+aarch64) _target=linux-arm64-musl ;;
+armhf|armv7) _target=linux-arm-musleabihf ;;
+loongarch64) _target=linux-loong64-musl ;;
+ppc64le) _target=linux-ppc64-musl ;;
+riscv64) _target=linux-riscv64-musl ;;
+s390x) _target=linux-s390x-musl ;;
+x86) _target=linux-i586-musl ;;
+x86_64) _target=linux-x64-musl ;;
+esac
+
+prepare() {
+	default_prepare
+
+	cargo fetch --locked --target="$CTARGET"
+}
+
+build() {
+	cargo build --release --frozen --package tailwind-oxide
+}
+
+_install() {
+	mkdir -p "$1/node_modules/@tailwindcss/oxide"
+	tar -xzf "$SRCDEST/oxide-npm-$pkgver.npmtgz" -C "$1/node_modules/@tailwindcss/oxide" --strip-components=1
+	patch -p1 -d "$1/node_modules/@tailwindcss/oxide" -i "$srcdir"/musl-targets.patch.noauto
+	install -Dm755 "$builddir"/target/release/libtailwind_oxide.so \
+		"$1/node_modules/@tailwindcss/oxide/tailwindcss-oxide.$_target.node"
+}
+
+check() {
+	_install "$srcdir/check"
+	cd "$srcdir/check"
+	node -e '
+		const { Scanner } = require("@tailwindcss/oxide");
+		const found = new Scanner({}).scanFiles([
+			{ content: `<div class="flex underline">x</div>`, extension: "html" }
+		]);
+		console.log("candidates:", found);
+		for (const c of ["flex", "underline"])
+			if (!found.includes(c)) throw new Error("missing candidate: " + c);
+	'
+}
+
+package() {
+	_install "$pkgdir/usr/share"
+	install -Dm644 "$pkgdir"/usr/share/node_modules/@tailwindcss/oxide/LICENSE \
+		"$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+sha512sums="
+0457ae7e075092ed108a6afd3dadd65374737ad55cb7f19ecf73409b2f1a404c217b6ce150c5df1e0bf3973cbb49d9e4040f1148531a115b09cef3447dda3fd7  tailwindcss-4.3.3.tar.gz
+92b5e302292268548f68afc5900413e544f1dd5a2b9906a2679841165259f54150181febc20d4c648847006f6c98c4114ddc89c4fe90b7933032d772539156ac  oxide-npm-4.3.3.npmtgz
+0bd584731a833db9a257004b4f8b66bdfb358bdf27ad9ce9a58db55ed6f47ceb4bff37ec70a2289c85d3d845ff8d38037dff2189f8746134f850d3edd4d527bc  musl-targets.patch.noauto
+"

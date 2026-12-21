@@ -1,0 +1,135 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=openrct2
+pkgver=0.5.8
+_pkgver_objects=1.8.1
+_pkgver_title_sequences=0.5.6
+_pkgver_replays=0.0.99
+_pkgver_opensfx=1.0.6
+_pkgver_openmsx=1.6.1
+pkgrel=1
+pkgdesc="Open-source re-implementation of Roller Coaster Tycoon 2"
+# s390x is not supported upstream
+arch="all !s390x"
+url="https://openrct2.io"
+license="GPL-3.0-only"
+depends="$pkgname-data"
+makedepends="
+	cmake
+	curl-dev
+	flac-dev
+	fontconfig-dev
+	gtest-dev
+	icu-dev
+	jansson-dev
+	libpng-dev
+	libvorbis-dev
+	libzip-dev
+	mesa-dev
+	musl-fts-dev
+	ninja
+	nlohmann-json
+	quickjs-dev
+	sdl2-dev
+	speexdsp-dev
+	unzip
+	"
+install="$pkgname.post-install $pkgname-cli.post-install"
+subpackages="$pkgname-doc $pkgname-cli $pkgname-data::noarch"
+source="$pkgname-$pkgver.tar.gz::https://github.com/openrct2/openrct2/archive/refs/tags/v$pkgver.tar.gz
+	$pkgname-$_pkgver_title_sequences-title_sequences.zip::https://github.com/OpenRCT2/title-sequences/releases/download/v$_pkgver_title_sequences/title-sequences.zip
+	$pkgname-$_pkgver_objects-objects.zip::https://github.com/OpenRCT2/objects/releases/download/v$_pkgver_objects/objects.zip
+	$pkgname-$_pkgver_replays-replays.zip::https://github.com/OpenRCT2/replays/releases/download/v$_pkgver_replays/replays.zip
+	$pkgname-$_pkgver_opensfx-opensfx.zip::https://github.com/OpenRCT2/OpenSoundEffects/releases/download/v$_pkgver_opensfx/opensound.zip
+	$pkgname-$_pkgver_openmsx-openmsx.zip::https://github.com/OpenRCT2/OpenMusic/releases/download/v$_pkgver_openmsx/openmusic.zip
+	Werror.patch
+	0002-gtest.patch
+	0003-openrct2-Add-missing-ctime-include.patch
+	"
+case "$CARCH" in
+	arm*) options="!check" ;; # https://github.com/OpenRCT2/OpenRCT2/issues/12727
+esac
+builddir="$srcdir/OpenRCT2-$pkgver"
+
+prepare() {
+	default_prepare
+
+	mkdir -p \
+		data/sequence \
+		data/object \
+		testdata/replays
+
+	unzip "$srcdir"/$pkgname-$_pkgver_title_sequences-title_sequences.zip -d data/sequence
+	unzip "$srcdir"/$pkgname-$_pkgver_objects-objects.zip -d data/object
+	unzip "$srcdir"/$pkgname-$_pkgver_replays-replays.zip -d testdata/replays
+	unzip "$srcdir"/$pkgname-$_pkgver_opensfx-opensfx.zip -d data
+	unzip "$srcdir"/$pkgname-$_pkgver_openmsx-openmsx.zip -d data
+}
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DWITH_TESTS=ON \
+		-DDISABLE_VERSION_CHECKER=ON \
+		-DDOWNLOAD_TITLE_SEQUENCES=OFF \
+		-DDOWNLOAD_OBJECTS=OFF \
+		-DDOWNLOAD_REPLAYS=OFF \
+		-DDOWNLOAD_OPENSFX=OFF \
+		-DDOWNLOAD_OPENMSX=OFF \
+		-DDISABLE_GOOGLE_BENCHMARK=ON # Not packaged in Alpine
+	cmake --build build
+}
+
+check() {
+	ln -s "$builddir"/data build/data
+
+	# tests share the object index in ~/.config/OpenRCT2 and tests loading
+	# parks add objects to it. concurrent rebuilds of the index makes
+	# tests segfault, so use a private HOME and run the tests serially.
+	local home="$srcdir"/home
+	mkdir -p "$home"
+
+	local skipped_tests="replay_tests"
+	local tests="
+		string
+		localisation
+		enummaptests
+		Localisation.RCT2_to_UTF8_JP
+		Localisation.RCT2_to_UTF8_ZH_TW
+		Localisation.RCT2_to_UTF8_ZH_TW_PREMATURE_END
+		RideRatings.BigMap
+		S6ImportExportAdvanceTicks.all
+		StringTest.Convert_950_to_UTF8
+		"
+	for test in $tests; do
+		skipped_tests="$skipped_tests|$test"
+	done
+	HOME="$home" ctest --test-dir build --parallel 1 -E "$skipped_tests"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+data() {
+	amove usr/share/openrct2
+}
+
+cli() {
+	depends="openrct2-data"
+
+	amove usr/bin/openrct2-cli
+}
+sha512sums="
+755746a9f6c5ab814df201af7385a5b08afe51678ec85c453237a9b0084759f31707495bd3b3932eaa8c9e925eed552e35ff5405ca1d177622cdb7cfc76cc9bc  openrct2-0.5.8.tar.gz
+ba6b1cfc436f74606d6f21183ce295a1bd07fb152d2df766e3dc35206f2b14df08649d818e71db6eaaea53a04d755fa927a327bc7bc28eeb61b8fee1525cbeb7  openrct2-0.5.6-title_sequences.zip
+376bb61003583a6d033a60f1d57b61aee67947db039ac09f0e074166839f6ee7ef982bdac2dce2259e3a79301f417b082537727164ddacdfa24811ce78359860  openrct2-1.8.1-objects.zip
+4ba9cdebf1d61e49cd3991cf3ea8c8b26d71158fad1199b1c70b461c766bdc6ecf633247a6e9ca5f47ed2f21c835a906fe31c55b876f59f735ffd75d3c12dfa8  openrct2-0.0.99-replays.zip
+8ae2d31687c29cfcdc7630da5addc3bed4b94ed1712891bb1e22d2747f2f8435b7fda843b4490543dbd9d63d392c8b3e4863cd3e669df9ca34f9780c8d9e5485  openrct2-1.0.6-opensfx.zip
+bc524b20ab72696a5f38bd65d96a4a83f29a0e65884d9b847540631d31aae42f3bdc4a6db5fa5fe34869012e598543b9327ad92d34e8f4f0f274c7f04d4a2e7f  openrct2-1.6.1-openmsx.zip
+cd39a38a59b8544d38895255e8719a8c1ca404d56073649c2434db5c4aa121d4f86460cb90e04d16d5da61dff95826de9a634d433087c08dcc4f2222208507b1  Werror.patch
+92231018fdfa42bd62bc0318dbd886f01837f655906d14565a1f9af3a7a6d5cde8d09bbb8eeedd904791dfd56d2cc64187ce27bc1333c52bdc028191d696a0c9  0002-gtest.patch
+d262cc9453635b121e3654aac417d3841849714d44363c5ba0bb0814682e673eb0cf061cbd39c9e24edce77c208f92b9a55611f415e31974ce5da8c2f04f0aba  0003-openrct2-Add-missing-ctime-include.patch
+"

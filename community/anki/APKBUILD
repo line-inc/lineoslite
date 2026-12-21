@@ -1,0 +1,168 @@
+# Contributor: Alexander Bocken <alexander@bocken.org>
+# Contributor: Frank Oltmanns <alpine@oltmanns.dev>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=anki
+pkgver=26.08.1
+pkgrel=0
+# Remember to update the following lines when updating the pkgver
+# 1. checkout the release tag
+# 2. anki -> git rev-parse --short=8 $pkgver^{}
+# 3. ftl -> git submodule
+_tags_ftl_core="63e6bbbac72036efbc5af5d4981c5f8df82b0d5f"
+_tags_ftl_desktop="e3200e9d730630d03cfdc5fc7511ebb2a6fc575f"
+_anki_commit="39e4b0b4"
+
+# This APKBUILD and the patches use the PKGBUILD for Anki 23.10 as
+# a basis.
+_caches_yarn="yarn-cache"
+
+# For translations
+_core_i18n_repo="anki-core-i18n"
+_qtftl_i18n_repo="anki-desktop-ftl"
+
+pkgdesc="Flashcard program using spaced repetition"
+url="https://apps.ankiweb.net/"
+
+# py3-pyqt6-webengine is only available for
+#  - x86_64
+#  - aarch64
+#  - x86
+# But upstream only supports 64-bit architectures:
+arch="x86_64 aarch64"
+license="AGPL-3.0-or-later"
+options="!check net" # no test suite provided, cargo deps
+
+# The makedepends and depends are copied from the PKGBUILD
+# for 23.10 in the Arch User Repository, with the exception
+# that libxcrypt-compat has been removed from that list.
+makedepends="
+	bash
+	cargo
+	git
+	nodejs
+	protoc
+	py3-installer
+	py3-wheel
+	rsync
+	samurai
+	uv
+	yarn
+	"
+
+depends="
+	python3
+	py3-beautifulsoup4
+	py3-requests
+	py3-stringcase
+	py3-waitress
+
+	py3-decorator
+	py3-distro
+	py3-markdown
+	py3-orjson
+	py3-protobuf
+	py3-pysocks
+
+	py3-certifi
+	py3-flask-cors
+	py3-jsonschema
+	py3-pyqt6-webengine
+	py3-qt6
+	qt6-qtmultimedia
+	qt6-qtsvg
+	py3-send2trash
+	"
+subpackages="$pkgname-doc $pkgname-pyc"
+source="
+	anki-$pkgver.tar.gz::https://github.com/ankitects/anki/archive/refs/tags/$pkgver.tar.gz
+	anki-core-i18n-$_tags_ftl_core.tar.gz::https://github.com/ankitects/anki-core-i18n/archive/$_tags_ftl_core.tar.gz
+	anki-desktop-ftl-$_tags_ftl_desktop.tar.gz::https://github.com/ankitects/anki-desktop-ftl/archive/$_tags_ftl_desktop.tar.gz
+	no-update.patch
+	strip-formatter-deps.patch
+	strip-type-checking-deps.patch
+	yarn.lock
+	"
+
+prepare() {
+	default_prepare
+
+	# Notes:
+	# - The original PKGBUILD changes the optimization level to "3". Instead
+	#   the APKBUILD sticks to upstream's optimization settings.
+	# - The original PKGBUILD changes the rust toolchain channel to
+	#   "stable". Since, the APKBUILD doesn't use rustup, we can skip that.
+
+	# Build process wants .git/HEAD to be present. Workaround to be able to use tarballs.
+	mkdir -p out .git
+	touch .git/HEAD
+	echo "$_anki_commit" > out/buildhash	# manually write the buildhash into out/buildhash to avoid git dependency in build
+
+	# place translations in build dir
+	rm -r ftl/core-repo ftl/qt-repo
+	mv "$srcdir"/anki-core-i18n-$_tags_ftl_core ftl/core-repo
+	mv "$srcdir"/anki-desktop-ftl-$_tags_ftl_desktop ftl/qt-repo
+
+	# fetch rust packages
+	cargo fetch --target="$CHOST" --locked
+
+	# Remove any corepack references to build with normal system yarn
+	rm -f yarn.lock
+	sed -i 's/"type": "module",/"type": "module"/' package.json
+	sed -i '/packageManager/d' package.json
+	sed -i 's/"corepack enable yarn"/"true"/' ./build/ninja_gen/src/node.rs
+	cp "$srcdir"/yarn.lock yarn.lock
+
+	# fetch node packages already in prepare()
+	export YARN_CACHE_FOLDER="$srcdir/$_caches_yarn" # do not litter in ~
+	yarn install --modules-folder out/node_modules --ignore-scripts --frozen-lockfile
+	ln -sf out/node_modules ./
+
+	# mask pip-sync as we provide dependencies ourselves
+	local venv="out/pyenv"
+	python3 -m venv --system-site-packages --without-pip "$venv"
+	printf '#!/bin/bash\nexit 0' > "$venv/bin/pip-sync"
+	chmod +x "$venv/bin/pip-sync"
+}
+
+build() {
+	export YARN_CACHE_FOLDER="$srcdir/$_caches_yarn" # do not litter in ~
+
+	# Use local binaries instead of downloading them
+	export NODE_BINARY=$(which node)
+	export PROTOC_BINARY=$(which protoc)
+	export PYTHON_BINARY=$(which python3)
+	export UV_BINARY=$(which uv)
+	export UV_PYTHON=$(which python3)
+	export YARN_BINARY=$(which yarn)
+
+	export RELEASE=2        # anki-internal variable for optimization
+	                        # set to "1" for faster but less optimized build
+	export LDFLAGS="$LDFLAGS -fuse-ld=lld"
+
+	export OFFLINE_BUILD=1 # do not download anything, disables git update check
+
+	./ninja wheels
+}
+
+package() {
+	for file in out/wheels/*.whl; do
+		python3 -m installer -d "$pkgdir" $file
+	done
+
+	cd "qt/installer/linux-template/{{ cookiecutter.format }}/{{ cookiecutter.app_name }}"
+	install -Dm644 anki.desktop "$pkgdir"/usr/share/applications/anki.desktop
+	install -Dm644 anki.png "$pkgdir"/usr/share/pixmaps/anki.png
+	install -Dm644 anki.xpm "$pkgdir"/usr/share/pixmaps/anki.xpm
+	install -Dm644 anki.1 "$pkgdir"/usr/share/man/man1/anki.1
+	install -Dm644 anki.xml "$pkgdir"/usr/share/mime/application/anki.xml
+}
+
+sha512sums="
+202396329a28a1ee0511ecb62d515c4d765190a218197365aa5a0040ce1052a037bf0785796fe277e0b2892bbb1357d8ecef329b6dc631417a89bbf512ea273a  anki-26.08.1.tar.gz
+cb17a62c0275a9cb0672ca46fe169f573d4c1ab25e861795fc00b383deaf268574c0aa70fb5173b59225f4af14cfdbbc08b0f3dbc4aaa18db9bf61d008c1398e  anki-core-i18n-63e6bbbac72036efbc5af5d4981c5f8df82b0d5f.tar.gz
+58fef25dccd74492331dae4e9ef6477fc05778eeb054ae0fe5e108c3aa32959b1337f307595e243cdd80fdaaf864166e0cb3a01e232cf013f18070fd77992f6d  anki-desktop-ftl-e3200e9d730630d03cfdc5fc7511ebb2a6fc575f.tar.gz
+36c3bddb5de84f0f5eebe46b506b9723ecc80dd69281b3d2ffc9842fa2db181ececd8232ae0b3366bcfd5cb68a4d760abcadd3dada2a7ce2d2da26586a132e09  no-update.patch
+25d03a5d22a8e2aa59c1ec5aa863704b01f9598714c3795b8fe84a71291a651adf246b0e3b731ba72a7b8b77523e3946fe1ae2d9547477712e1031892a884c70  strip-formatter-deps.patch
+2c7d1ab46d81e65f22e63cb5af37daef27a78d348f240570f9250730d6b33311670876027fd1c54d4c69922c18a7458e82211cb232e98591e182ac11c49877db  strip-type-checking-deps.patch
+a8e31f9834edf9436f347dd4201f736b53af7ebf39e24eeda0677df589038505acf257f11937558daaeea83d346a3b8328c2b38c789f514a6bb4dd9ff2f2d4d7  yarn.lock
+"

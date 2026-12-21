@@ -1,0 +1,44 @@
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: Michał Polański <michal@polanski.me>
+pkgname=aardvark-dns
+pkgver=2.1.0
+pkgrel=0
+pkgdesc="Authoritative DNS server for A/AAAA container records"
+url="https://github.com/containers/aardvark-dns"
+license="Apache-2.0"
+arch="all"
+makedepends="cargo cargo-auditable"
+source="https://github.com/containers/aardvark-dns/archive/v$pkgver/aardvark-dns-$pkgver.tar.gz
+	9e73fd8ddde844d755f3f992ca9cd7bb0502d87e.patch
+	"
+options="net"
+
+# secfixes:
+#   1.17.1-r0:
+#     - CVE-2026-35406
+#   1.12.2-r0:
+#     - CVE-2024-8418
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/aardvark-dns \
+		-t "$pkgdir"/usr/libexec/podman/
+}
+
+sha512sums="
+7f5b7d1823e607b19cedfe8a4f0c42616603f491c311674a998cd10df2da9d9c087d02d3ca045eb842c9bdcaeb0aaca022985a2aae9513927774ea741ca854aa  aardvark-dns-2.1.0.tar.gz
+4e2d3ef8455fb715919199279df0da157e623e54e66c1156a57a63290145ea575b16cd6c03a72e33bff4f27215f8327db54e949a4ff370c62b796153bfb26369  9e73fd8ddde844d755f3f992ca9cd7bb0502d87e.patch
+"

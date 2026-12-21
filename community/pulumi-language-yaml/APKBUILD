@@ -1,0 +1,45 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=pulumi-language-yaml
+pkgver=1.38.6
+pkgrel=1
+pkgdesc="Infrastructure as Code SDK (YAML language provider)"
+url="https://pulumi.com/"
+# blocked by pulumi
+arch="x86_64 aarch64"
+license="Apache-2.0"
+makedepends="go"
+checkdepends="pulumi pulumi-language-go"
+source="$pkgname-$pkgver.tar.gz::https://github.com/pulumi/pulumi-yaml/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/pulumi-yaml-$pkgver"
+options="net" # download Go modules
+
+build() {
+	mkdir -p bin
+	go build -v \
+		-ldflags "-X github.com/pulumi/pulumi-yaml/pkg/version.Version=v$pkgver" \
+		-o bin/ \
+		./cmd/...
+}
+
+check() {
+	# Expose pulumi-language-yaml binary in PATH for the tests to use
+	# Unset -trimpath, since some tests create run_plugin_version_test.go file using relative path.
+	# Skipped tests depending on externally downloaded schema files (scripts/get_schemas.sh is broken upstream) and pulumi resource plugins.
+	# TestLanguage depends on the main pulumi repository.
+	# TestComponentChildAliasMigration and TestPluginDownloadURLUsed make requests to GitHub API to download provider plugins.
+	PATH="$PATH:$builddir/bin" \
+		GOFLAGS="${GOFLAGS/-trimpath/}" \
+		PULUMI_SKIP_UPDATE_CHECK=true \
+		PULUMI_DISABLE_AUTOMATIC_PLUGIN_ACQUISITION=true \
+		go test \
+		-skip 'Test(GenerateProgram|ImportTemplate|GenerateExamples|Parameterized|ResourceOrderingWithDefaultProvider|Language|RemoteComponent|TypeCheckError|ResourcePropertiesConfig|ResourceSecret|Random|AuthoredComponent|PluginDownloadURLUsed|ComponentChildAliasMigration)' \
+		./...
+}
+
+package() {
+	install -Dm755 bin/pulumi-language-yaml bin/pulumi-converter-yaml -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+13bbdad601cfec01601dae91b09a11f5f4998752a646297a588d5f3fe8b51b73b819ad4768e259fb3dfa4e6032f1f00254e8c1d0b484eecde6965f381f3251a2  pulumi-language-yaml-1.38.6.tar.gz
+"

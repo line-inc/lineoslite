@@ -1,0 +1,47 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=tailspin
+pkgver=7.0.0
+pkgrel=0
+pkgdesc="Log file highlighter"
+url="https://github.com/bensadeh/tailspin"
+arch="all"
+license="MIT"
+makedepends="cargo cargo-auditable"
+checkdepends="less"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/bensadeh/tailspin/archive/refs/tags/$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/tspin -t "$pkgdir"/usr/bin/
+	install -Dm644 man/tspin.1 -t "$pkgdir"/usr/share/man/man1/
+
+	install -Dm644 completions/tspin.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/tspin
+	install -Dm644 completions/tspin.fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/tspin.fish
+	install -Dm644 completions/tspin.zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_tspin
+}
+
+sha512sums="
+e8d5b1293818892509ae813e028acad4df60e7bc0d9c963402f971e1acb31314d1dc8bc6c0dd46a0d00e9fa42804c062f35c87d60263869f9bba33b7b8124424  tailspin-7.0.0.tar.gz
+"

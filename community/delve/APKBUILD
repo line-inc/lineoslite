@@ -1,0 +1,46 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Clayton Craft <clayton@craftyguy.net>
+pkgname=delve
+pkgver=1.27.1
+pkgrel=1
+pkgdesc="Debugger for the Go programming language"
+url="https://github.com/go-delve/delve"
+arch="x86 x86_64 aarch64 loongarch64 riscv64"
+license="MIT"
+makedepends="go"
+options="net chmod-clean"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/go-delve/delve/archive/refs/tags/v$pkgver.tar.gz"
+
+case "$CARCH" in
+	loongarch64)
+		export GOFLAGS=" $GOFLAGS -tags=exp.linuxloong64"
+		;;
+	riscv64)
+		export GOFLAGS=" $GOFLAGS -tags=exp.linuxriscv64"
+		;;
+esac
+
+build() {
+	mkdir bin
+	go build $GOFLAGS -v -trimpath -o bin ./cmd/dlv/...
+}
+
+check() {
+	# TestGeneratedDoc and TestBuild require a proper $GOPATH setup.
+	go test $GOFLAGS -run '!(^(TestGeneratedDoc|TestBuild)$)' ./cmd/dlv/...
+}
+
+package() {
+	install -Dm755 bin/* -t "$pkgdir"/usr/bin/
+
+	# Install additional documentation files.
+	mkdir -p "$pkgdir"/usr/share/doc/$pkgname
+	cp -r Documentation/* "$pkgdir"/usr/share/doc/$pkgname
+
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+2e1d1f85ac2a178d6db59aaf2ab21bfbc11dbe1ceb65a1d68c20a8184ea19805d0bad7b3ec7152f35c6553f9e67258ad940be197059f9498f0b6b6f4bb43d315  delve-1.27.1.tar.gz
+"

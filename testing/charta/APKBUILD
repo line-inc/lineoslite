@@ -1,0 +1,29 @@
+# Contributor: Guy Godfroy <guy.godfroy@gugod.fr>
+# Maintainer: Guy Godfroy <guy.godfroy@gugod.fr>
+pkgname=charta
+pkgver=0.12.2
+pkgrel=5
+pkgdesc="Tool for displaying small colored charts in the terminal"
+url="https://spn109.fr/charta/"
+arch="all"
+license="Apache-2.0"
+makedepends="go"
+source="$pkgname-$pkgver-1.tar.gz::https://codeberg.org/spn109/charta/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname/"
+options="net" #go deps
+
+build() {
+	go build -v
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -m755 -D charta "$pkgdir"/usr/bin/charta
+}
+
+sha512sums="
+b9b0f93d40b22d1d4d6717665c15bebed3d1cb91747023281d8d5a91697bdb194498dd17235d0901a280bc2293317784c07c2076e8d8f489dcb3a9a00ea1c333  charta-0.12.2-1.tar.gz
+"

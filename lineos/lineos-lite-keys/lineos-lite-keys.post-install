@@ -1,0 +1,8 @@
+#!/bin/sh
+# LineOS Lite: the signed "lineos" repository, so LineOS Lite updates arrive
+# with the normal Alpine updates
+grep -q "line-inc.github.io/lineoslite" /etc/apk/repositories 2>/dev/null && exit 0
+ver=$(cut -d. -f1,2 /etc/alpine-release 2>/dev/null)
+[ -n "$ver" ] || exit 0
+echo "https://line-inc.github.io/lineoslite/v$ver/lineos" >> /etc/apk/repositories
+exit 0

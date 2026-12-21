@@ -1,0 +1,5 @@
+/var/log/keycloak/keycloak.log {
+	compress
+	missingok
+	nocreate
+}

@@ -1,0 +1,210 @@
+# Contributor: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=llama.cpp
+pkgver=1.1.0
+pkgrel=0
+pkgdesc="LLM inference in C/C++ (with Vulkan GPU acceleration)"
+# armhf armv7, riscv64, x86: build fails
+# ppc64le: internal compiler error
+arch="all !armv7 !armhf !ppc64le !riscv64 !x86"
+url="https://github.com/ggml-org/llama.cpp"
+license="MIT"
+pkgusers="llama-server"
+pkggroups="llama-server"
+makedepends="
+	cmake
+	glslang-dev
+	jq
+	libggml-dev
+	linux-headers
+	node-lightningcss
+	node-tailwindcss-oxide
+	node-sharp
+	npm
+	openblas-dev
+	openssl-dev
+	rolldown
+	rollup
+	samurai
+	shaderc
+	spirv-headers
+	vulkan-loader-dev
+	"
+checkdepends="bash py3-jinja2"
+install="$pkgname.pre-install"
+# convert_hf_to_gguf: requires pytorch
+subpackages="
+	$pkgname-dev
+	$pkgname-libs
+	llama-batched-bench:_extras
+	llama-batched:_extras
+	llama-bench:_extras
+	llama-cli:_extras
+	llama-completion:_extras
+	llama-debug:_extras
+	llama-diffusion-cli:_extras
+	llama-embedding:_extras
+	llama-eval-callback:_extras
+	llama-finetune:_extras
+	llama-fit-params:_extras
+	llama-gen-docs:_extras
+	llama-gguf-hash:_extras
+	llama-gguf-split:_extras
+	llama-gguf:_extras
+	llama-idle:_extras
+	llama-imatrix:_extras
+	llama-lookahead:_extras
+	llama-lookup-create:_extras
+	llama-lookup-merge:_extras
+	llama-lookup-stats:_extras
+	llama-lookup:_extras
+	llama-mtmd-cli:_extras
+	llama-parallel:_extras
+	llama-passkey:_extras
+	llama-perplexity:_extras
+	llama-quantize:_extras
+	llama-results:_extras
+	llama-retrieval:_extras
+	llama-server-openrc:server_openrc
+	llama-server:_extras
+	llama-simple-chat:_extras
+	llama-simple:_extras
+	llama-speculative-simple:_extras
+	llama-speculative:_extras
+	llama-tokenize:_extras
+	llama-tts:_extras
+	llama
+	"
+_llama_brand_commit=f05540643c1ca2a18d732ed6491c839686da9a3a
+source="$pkgname-v$pkgver.tar.gz::https://github.com/ggml-org/llama.cpp/archive/refs/tags/v$pkgver.tar.gz
+	$pkgname-v$pkgver.json::https://api.github.com/repos/ggml-org/llama.cpp/git/ref/tags/v$pkgver
+	llama-brand-$_llama_brand_commit.tar.gz::https://codeload.github.com/ggml-org/llama-brand/tar.gz/$_llama_brand_commit
+	llama-server.initd
+	llama-server.confd
+	0001-Install-libraries-into-LLAMA_LIB_INSTALL_DIR.patch
+	0002-cmake-add-flag-to-use-system-httplib.patch
+	0003-Bail-if-building-the-web-UI-fails.patch
+	0004-Don-t-import-test-dependencies-during-build.patch
+	0005-Build-with-system-node-dependencies.patch
+	"
+ldpath="/usr/lib/$pkgname"
+sonameprefix="$pkgname:"
+options="net" # net: npm install for web ui
+
+case "$CARCH" in
+riscv64) _lto=OFF ;;
+*) _lto=ON ;;
+esac
+
+build() {
+	_commit=$(jq -r '.object.sha' <$srcdir/$pkgname-v$pkgver.json)
+
+	cmake -B build -G Ninja -Wno-dev \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DLLAMA_BUILD_COMMIT="$_commit" \
+		-DLLAMA_BUILD_IS_DEV=OFF \
+		-DLLAMA_BUILD_UI=ON \
+		-DLLAMA_LIB_INSTALL_DIR=/usr/lib/llama.cpp \
+		-DLLAMA_USE_PREBUILT_UI=OFF \
+		-DLLAMA_USE_SYSTEM_GGML=ON
+	cmake --build build
+}
+
+check() {
+	local skip="test-arg-parser"                   # test fails
+	skip="$skip|test-backend-ops"                  # segfaults
+	skip=$skip"|test-download-model"               # requires network
+	skip=$skip"|test-eval-callback-download-model" # requires network
+	skip=$skip"|test-eval-callback"                # requires network
+	skip=$skip"|test-state-restore-fragmented"     # requires network
+	skip=$skip"|test-thread-safety"                # requires network
+	skip=$skip"|test-recurrent-state-rollback"     # requires network-fetched model
+	skip=$skip"|test-save-load-state"              # requires network-fetched model
+	skip=$skip"|test-tokenizers-ggml-vocabs"       # fails on CI (only when network is available)
+	skip=$skip"|test-llama-archs"                  # https://github.com/ggml-org/llama.cpp/issues/20611
+	skip=$skip"|test-opt"                          # hangs, needs research
+	skip=$skip"|test-quant-type-selection"         # fails when network is available
+	skip=$skip"|test-generate-models"              # fails with split backends
+	skip=$skip"|test-llama-context"                # requires network-fetched model
+	skip=$skip"|test-llama-context-model"          # requires network-fetched model
+	skip=$skip"|test-conversion-fp8"               # requires py3-torch
+	skip=$skip"|test-kv-cache-scales"              # requires py3-torch
+
+	case "$CARCH" in
+	ppc64le) skip="$skip|test-opt" ;;            # only rpc backend available
+	s390x) return ;;                             # requires big-endian models
+	loongarch64) skip="$skip|test-llama-mmap" ;; # https://github.com/ggml-org/llama.cpp/issues/32293
+	esac
+
+	ctest --test-dir build -E "$skip"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm 644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+	install -Dm 755 "$srcdir/llama-server.initd" "$pkgdir/etc/init.d/llama-server"
+	install -Dm 644 "$srcdir/llama-server.confd" "$pkgdir/etc/conf.d/llama-server"
+	install -dm 755 -o llama-server -g llama-server "$pkgdir/var/lib/llama-server"
+
+	# Don't install tests.
+	find "$pkgdir/usr/bin/" -name "test-*" -exec rm {} \;
+}
+
+libs() {
+	pkgdesc="$pkgdesc (shared libraries)"
+	amove usr/lib/llama.cpp
+	amove usr/lib/libllama*
+}
+
+# ABI-breaking changs don't bump soname.
+# Explicitly pin matching library versions below.
+
+llama() {
+	pkgdesc="llama tool from $pkgname"
+	depends="$pkgname-libs=$pkgver-r$pkgrel"
+	amove usr/bin/llama
+}
+
+_extras() {
+	pkgdesc="$subpkgname tool from $pkgname"
+	depends="$pkgname-libs=$pkgver-r$pkgrel"
+	amove usr/bin/llama-${subpkgname#llama-}
+}
+
+server_openrc() {
+	pkgdesc="llama.cpp server (OpenRC init scripts)"
+	depends="llama-server=$pkgver-r$pkgrel openrc"
+	install_if="llama-server=$pkgver-r$pkgrel openrc"
+	amove etc/init.d/llama-server
+	amove etc/conf.d/llama-server
+}
+
+convert_hf_to_gguf() {
+	# FIXME: all except py3-numpy are missing.
+	#        py3-pytorch is a huge effort to package.
+	depends="
+		py3-gguf
+		py3-numpy
+		py3-pytorch
+		py3-safetensors
+		py3-sentencepiece
+		py3-transformers
+	"
+
+	amove usr/bin/convert_hf_to_gguf.py
+}
+
+sha512sums="
+7b249fdb698467f19cd08d806631eff20aa9958c83ac5c96a6b90af8612edd77b9fb260a19024de4aae7c77af4be9a631112180719572be6158f003701b17ded  llama.cpp-v1.1.0.tar.gz
+90f065d14e8889ca89a5ccc554af22a18de15dc1fc94fdf9d429ef5efc2c48610d2d4f58166998b5990972222104d239ccb13eb8eced5dd68b8df1b1d94cbb0f  llama.cpp-v1.1.0.json
+9110d750851d7dc0edef0e2187726b153a6ac5fda2ed1d0f1d52c69f051daf82fc10ca84df6984102a17533d6ea14945690fa1e906951ef2564b9cbdf00a1a60  llama-brand-f05540643c1ca2a18d732ed6491c839686da9a3a.tar.gz
+3429f39441b96c91d73484219b350a6f0562b2310b9c6a2eb8a774f6cd9839bf07fef9fb5211aa027afa151981b1fb04e76c55bc3f8fc5b422b99c51ade20014  llama-server.initd
+a15e4adfbaddbc55acd679a7ce37d15d9cd392519acc437fd54baa33fd26e086430f7681bfa819d11f5c75213550fd1bb6a4cdf81f8b955b28340cebcabd1732  llama-server.confd
+9f7cfc7fadc0ec2355404f4b659b19c25e4834b2cd8cd6d3700cb9aec507e253f4ad630a78a66f2a29580016896772f2d9964f3db3bee307495f5c8f66b0e24a  0001-Install-libraries-into-LLAMA_LIB_INSTALL_DIR.patch
+35ff743767f32ce2cd2f0a43878465cd6cadf773efd707977b41fd13ffd2ce9c735d44a1976a17d2f49967f05b1633c92830465792d696b1464e7d60b4993ade  0002-cmake-add-flag-to-use-system-httplib.patch
+073d944d112f17f41a4eb3f05cee0ef17687a8ae8c49cffa41901c4ed6cbfe22d6aff47859635dc4b1bc6209daa0e9c977bf96b34e8184817a374fc14b1d0bf9  0003-Bail-if-building-the-web-UI-fails.patch
+3c28e27e2cec714d0e7b78fac264445a6eea4f799143164938fd4a701c63768e2378a81f3c487b01d945de13c8b98149f6d5bc2d3249309241280d82a25675d2  0004-Don-t-import-test-dependencies-during-build.patch
+a4828537d65f981efa87a812c174e1f007fac91ceb86ddfcb3ed9c84f1fe94605e28e1264171035abdc0dde0cc66dc6c2a03506e4b72a4cfea2b357915be084d  0005-Build-with-system-node-dependencies.patch
+"

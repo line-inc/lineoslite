@@ -1,0 +1,41 @@
+# Contributor: Kaarle Ritvanen <kunkku@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=remind
+pkgver=06.03.09
+pkgrel=0
+pkgdesc="Sophisticated calendar and alarm program"
+url="https://dianne.skoll.ca/projects/remind/"
+arch="all"
+license="GPL-2.0-only"
+checkdepends="tzdata"
+options="!check"
+subpackages="$pkgname-doc tkremind::noarch"
+source="https://dianne.skoll.ca/projects/remind/download/remind-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr
+	make
+}
+
+check() {
+	make -j1 test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+tkremind() {
+	depends="$pkgname=$pkgver-r$pkgrel tk tcl-lib"
+
+	amove usr/bin/tkremind
+	amove usr/share/applications/tkremind.desktop
+	amove usr/share/pixmaps/tkremind.png
+}
+
+sha512sums="
+5e428434c3b93e914b3871db155e5037b19efcf70b7731583ce25c756c9513d0d6727cd00ae8b22dcc3fcee165d01625f3320cf49a35097f2df77be2a772f7a6  remind-06.03.09.tar.gz
+"

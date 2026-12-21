@@ -1,0 +1,50 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kdebugsettings
+pkgver=26.08.3
+pkgrel=0
+arch="all !armhf"
+url="https://kde.org/applications/utilities/"
+pkgdesc="An application to enable/disable qCDebug"
+license="GPL-2.0-or-later"
+makedepends="
+	extra-cmake-modules
+	kcompletion-dev
+	kconfig-dev
+	kcoreaddons-dev
+	kdbusaddons-dev
+	ki18n-dev
+	kitemviews-dev
+	kwidgetsaddons-dev
+	kxmlgui-dev
+	qt6-qtbase-dev
+	samurai
+	"
+checkdepends="
+	dbus-x11
+	xwayland-run
+	"
+subpackages="$pkgname-lang"
+_repo_url="https://invent.kde.org/utilities/kdebugsettings.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/kdebugsettings-$pkgver.tar.xz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	wlheadless-run -- dbus-run-session ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+86c1d8c8a62aaa90e70477c243f7050d710468d07b145cd7c828d43d0e42093f1ba5939aeec7d30c1ffa1179bbd9e61f58e96db13830cd66ef506666fab06d0d  kdebugsettings-26.08.3.tar.xz
+"

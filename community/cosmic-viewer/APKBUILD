@@ -1,0 +1,55 @@
+# Contributor: Clayton Craft <clayton@craftyguy.net>
+# Maintainer: team/cosmic <clayton@craftyguy.net>
+pkgname=cosmic-viewer
+pkgver=1.12.0
+_upstreamver="${pkgver/_beta/-beta.}"
+_upstreamver="${_upstreamver/_p/.}"
+pkgrel=0
+pkgdesc="Image viewer for the COSMIC Desktop Environment"
+url="https://github.com/pop-os/cosmic-viewer"
+# armv7, armhf, x86: DO NOT RE-ENABLE! 32-bit is problematic, often requires carrying patches to fix
+# riscv64: too slow to build
+# ppc64le, s390x: DO NOT RE-ENABLE: rustix fails often on this arch
+arch="aarch64 loongarch64 x86_64"
+license="GPL-3.0-only"
+depends="
+	cosmic-icons
+"
+makedepends="
+	cargo-auditable
+	cmake
+	glib-dev
+	just
+	libjpeg-turbo-dev
+	libxkbcommon-dev
+	nasm
+	ninja
+"
+options="net !check"  # fetch dependencies, no tests
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/pop-os/cosmic-viewer/archive/refs/tags/epoch-$_upstreamver.tar.gz
+"
+builddir="$srcdir/$pkgname-epoch-$_upstreamver"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	export TURBOJPEG_DYNAMIC=1
+	export TURBOJPEG_SOURCE=pkgconf
+	cargo auditable build --release --frozen
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	just rootdir="$pkgdir" install
+}
+
+sha512sums="
+b68eeaf47c7c4904b9c6fd74763f6b518f0c26b7ddf15bb5a0059a5c96fee8f71513b2b9c35d0ec13c619fcbb6f836d2024fd7807214075a862dfe15c5fcf5b4  cosmic-viewer-1.12.0.tar.gz
+"

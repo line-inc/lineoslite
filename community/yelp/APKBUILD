@@ -1,0 +1,49 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=yelp
+pkgver=49.2
+pkgrel=0
+pkgdesc="Help browser for GNOME desktop"
+url="https://apps.gnome.org/Yelp"
+arch="all"
+license="GPL-2.0-or-later"
+depends="dconf desktop-file-utils hicolor-icon-theme yelp-xsl"
+makedepends="
+	bash
+	bzip2-dev
+	glib-dev
+	gtk4.0-dev
+	itstool
+	libadwaita-dev
+	libgcrypt-dev
+	libxml2-dev
+	libxslt-dev
+	meson
+	sqlite-dev
+	webkit2gtk-6.0-dev
+	xz-dev
+	"
+subpackages="$pkgname-dev $pkgname-lang"
+source="https://download.gnome.org/sources/yelp/${pkgver%.*}/yelp-$pkgver.tar.xz"
+
+# secfixes:
+#   42.2-r5:
+#     - CVE-2025-3155
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+8cca0fbc0b8bdf8d1881c408ef1b4d4f008fc05631b7a50b97288fdb11d1e06fe8ffc268354a23e6f59b76dd3d390759e25e5aa93cac6a487d09c2eb7665564c  yelp-49.2.tar.xz
+"

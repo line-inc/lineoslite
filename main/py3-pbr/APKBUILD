@@ -1,0 +1,34 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=py3-pbr
+_pkgname=pbr
+pkgver=7.1.3
+pkgrel=0
+pkgdesc="Python3 Build Reasonableness"
+url="https://pypi.org/project/pbr"
+arch="noarch"
+license="Apache-2.0"
+depends="py3-setuptools"
+makedepends="py3-gpep517 py3-wheel"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/${_pkgname:0:1}/$_pkgname/$_pkgname-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+options="!check" # requires testscenarios from pypi
+
+replaces="py-pbr" # Backwards compatibility
+provides="py-pbr=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+d0a257f96fa8381656fc1c468adfaa6da7078f17e462acd9318b84b9e52011c8553eb9cfc7f4c241edcc3cf975da585656be837784d16c5f9a013430b61c2ffb  pbr-7.1.3.tar.gz
+"

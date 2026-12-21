@@ -1,0 +1,98 @@
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: mio <miyopan@e.email>
+maintainer="mio <miyopan@e.email>"
+pkgname=task3
+pkgver=3.6.0
+pkgrel=0
+pkgdesc="Command-line to-do list manager"
+url="https://taskwarrior.org"
+arch="all"
+license="MIT"
+install="$pkgname.post-install"
+makedepends="
+	cargo
+	cargo-auditable
+	clang-libclang
+	cmake
+	corrosion
+	samurai
+	sqlite-dev
+	util-linux-dev
+	"
+checkdepends="bash python3"
+subpackages="$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+options="net" # net: cargo crates
+# Release tarball excludes the test suite, extract from the archive tarball
+source="https://github.com/GothenburgBitFactory/taskwarrior/releases/download/v$pkgver/task-$pkgver.tar.gz
+	https://github.com/GothenburgBitFactory/taskwarrior/archive/v$pkgver/task-archive-$pkgver.tar.gz
+	increase-test-timeouts.patch
+	rustix-1.1.6.patch
+	webpki-roots-1.0.10.patch
+	"
+builddir="$srcdir"/task-$pkgver
+
+# 3.6.0: test.is function overloading broken on 32-bit arches
+case "$CARCH" in
+arm*|x86) options="$options !check" ;;
+esac
+
+prepare() {
+	cp -r "$srcdir"/taskwarrior-$pkgver/test "$builddir"/
+
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cmake -B build \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DSYSTEM_CORROSION=ON
+	cmake --build build
+
+	if want_check; then
+		# Debug build sets -DTASK_TEST_RCDIR, enables tests to find default.theme
+		cmake -B build-test \
+			-DCMAKE_BUILD_TYPE=Debug \
+			-DCMAKE_INSTALL_PREFIX=/usr \
+			-DSYSTEM_CORROSION=ON
+		cmake --build build-test
+
+		cmake --build build-test --target test_runner --target task_executable
+	fi
+}
+
+check() {
+	# 3.3.0: abbreviation failed on CI, delete failed on builder
+	# 3.4.2: ids and delete flaky in CI on x86_64, ppc64le, riscv64
+	# 3.5.0: view_test.cpp flaky in CI on loongarch64, ppc64le
+	case "$CARCH" in
+	loongarch64|ppc64le|riscv64) ctest --test-dir build-test -E \
+		"(delete|ids|view)(.|_)test.(cpp|py)" ;;
+	*) ctest --test-dir build-test -E "(abbreviation|delete|ids).test.py" ;;
+	esac
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dm644 scripts/bash/task.sh \
+		"$pkgdir"/usr/share/bash-completion/completions/task
+	install -Dm644 scripts/fish/task.fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/task.fish
+	install -Dm644 scripts/zsh/_task \
+		"$pkgdir"/usr/share/zsh/site-functions/_task
+}
+
+sha512sums="
+8480034ee5158056a407dda92532379a90722a0ec1677ac521b83c1732ba7892febe2408897461b0e2b0d92e9fc01158cbae894f6030df0cbeaa5b7d795a1a22  task-3.6.0.tar.gz
+e2adb0c91cae8e2476c8c7a6f5d6274bd0eaf753945bc6da9a96c671b6a076f0bb6a37232f8776cd9df14cd43ea145fbb86a1b97344e2f5e2b4d08f1df4343ed  task-archive-3.6.0.tar.gz
+6fda6fe2c412afb1aba50b90bd4ae152ad4396123838cf5d98f579e9a06db739fe435745d5f97dc5de8bc15c795dad9f46857cf00e51042eafd057802aca467e  increase-test-timeouts.patch
+e740bbcb2a1d92978ec0807a761832222f9dba37754a58a18e8d47d05458459af1dd2cdd7602cfb09e8380e1e4104570c14bced3e57834492d3f7ce59570819e  rustix-1.1.6.patch
+8966cbbd38c003a673b88bf483fe82db6621981d2e8ba0ea4a1935d29e8881bc74b21dd9d004938dbb4bac6bc72ef1010cdce9bcc59597e9a6814624d7331bef  webpki-roots-1.0.10.patch
+"

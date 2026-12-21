@@ -1,0 +1,32 @@
+# Contributor: Duncan Bellamy <dunk@denkimushi.com>
+maintainer="Duncan Bellamy <dunk@denkimushi.com>"
+pkgname=py3-durationpy
+pkgver=0.11
+pkgrel=0
+pkgdesc="Module for converting between datetime.timedelta and Go's Duration strings"
+url="https://github.com/icholy/durationpy"
+arch="noarch"
+license="MIT"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/icholy/durationpy/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/durationpy-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 test.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+cc683fc34de83fba6d78b86e575ed894d3cc30f15f475d2bfd3831e746b315859783b3a75c1ef968c857522a8020e8bd2c8aaffab84df8c64d94669fb4a138b8  py3-durationpy-0.11.tar.gz
+"

@@ -1,0 +1,48 @@
+# Contributor: Kaarle Ritvanen <kunkku@alpinelinux.org>
+# Maintainer: Kaarle Ritvanen <kunkku@alpinelinux.org>
+pkgname=captagent
+pkgver=6.4.6
+pkgrel=0
+pkgdesc="HEP Capture Agent for HOMER"
+url="https://github.com/sipcapture/captagent"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="autoconf automake bison expat-dev flex flex-dev json-c-dev
+	libgcrypt-dev libpcap-dev libtool libuv-dev linux-headers openssl-dev>3
+	pcre-dev"
+subpackages="$pkgname-openrc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/sipcapture/captagent/archive/$pkgver.tar.gz
+	$pkgname.initd
+	"
+
+prepare() {
+	default_prepare
+	./build.sh
+}
+
+build() {
+	CFLAGS="$CFLAGS -fcommon -Wno-incompatible-pointer-types -Wno-int-conversion" \
+	LEXLIB="-lfl" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc
+	make
+}
+
+check() {
+	./src/captagent -v
+}
+
+package() {
+	make install DESTDIR="$pkgdir"
+	rm "$pkgdir"/usr/lib/$pkgname/modules/*.a
+
+	install -Dm775 "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+}
+
+sha512sums="
+4247bc847c75f5b45a1f6467c2bcaf5ddb5c31eabb5de4838f526331cdc0180445b09991a60429f378c4bc0731de9a107eaf0abec7f66a92098bf340afb84b89  captagent-6.4.6.tar.gz
+fdd3de15ffd46c5fe08e94533628809373f0afd64c249d308ff4cd649ffa249ff0412c83668f882db71a1bd23879e27528b6ee4a1abccf09b545b92aea4ab646  captagent.initd
+"

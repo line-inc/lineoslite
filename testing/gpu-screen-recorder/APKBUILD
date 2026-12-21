@@ -1,0 +1,59 @@
+# Contributor: Zhurman <svyat0063@gmail.com>
+# Maintainer: Zhurman <svyat0063@gmail.com>
+pkgname=gpu-screen-recorder
+pkgver=6.1.1
+pkgrel=1
+pkgdesc="Shadowplay-like screen recorder for X11 and Wayland. The fastest screen recorder for Linux"
+url="https://git.dec05eba.com/gpu-screen-recorder/about/"
+
+arch="all"
+license="GPL-3.0-only"
+install="$pkgname.post-install"
+
+subpackages="$pkgname-doc $pkgname-systemd"
+# !check: project doesn't provides any tests
+options="!check"
+makedepends="
+	meson
+	pkgconfig
+	wayland-dev
+	dbus-dev
+	ffmpeg-dev
+	libcap-dev
+	libdrm-dev
+	mesa-dev
+	vulkan-loader-dev
+	libva-dev
+	libx11-dev
+	libxcomposite-dev
+	libxcursor-dev
+	libxdamage-dev
+	libxext-dev
+	libxfixes-dev
+	libxi-dev
+	libxinerama-dev
+	libxrandr-dev
+	pipewire-dev
+	pulseaudio-dev
+	libcap-setcap
+"
+
+source="https://dec05eba.com/snapshot/gpu-screen-recorder.git.$pkgver.tar.gz"
+builddir="$srcdir/"
+
+
+build() {
+	abuild-meson build
+
+	meson compile -C build
+}
+
+package() {
+	DESTDIR="$pkgdir/" meson install -C build
+	setcap -r "$pkgdir"/usr/bin/gsr-kms-server
+}
+
+
+sha512sums="
+85494d7505cfc001202c14ab763800602abb0496d435283eec1ba186893c162b84c85e5f0c5e189702af3242ce4992f971cca971b0827bb60d1ee57d5a703725  gpu-screen-recorder.git.6.1.1.tar.gz
+"

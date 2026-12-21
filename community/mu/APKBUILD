@@ -1,0 +1,65 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Contributor: stef <l0ls0fo2i@ctrlc.hu>
+# Contributor: Eivind Uggedal <eu@eju.no>
+# Contributor: Nico Schottelius <nico.schottelius@ungleich.ch>
+# Contributor: Justin Berthault <justin.berthault@zaclys.net>
+# Maintainer: Lindsay Zhou <i@lin.moe>
+maintainer="Lindsay Zhou <i@lin.moe>"
+pkgname=mu
+pkgver=1.14.4
+pkgrel=0
+pkgdesc="Utilities for indexing and searching Maildirs"
+url="https://www.djcbsoftware.nl/code/mu/"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="
+	cli11
+	cmake
+	emacs-nox
+	fmt-dev
+	glib-dev
+	gmime-dev
+	meson
+	readline-dev
+	texinfo
+	tl-expected
+	xapian-core-dev
+	"
+subpackages="
+	$pkgname-doc
+	mu4e::noarch
+	$pkgname-bash-completion
+	$pkgname-zsh-completion"
+
+source="https://github.com/djcb/mu/archive/refs/tags/v$pkgver/mu-$pkgver.tar.gz"
+
+build() {
+	abuild-meson \
+		-Dguile=disabled \
+		-Dreadline=enabled \
+		-Dbash-completion=enabled \
+		-Dzsh-completion=enabled \
+		-Dtests="$(want_check && echo enabled || echo disabled)" \
+		build
+
+	ninja -C build
+}
+
+check() {
+	meson test --print-errorlogs -C build
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install -C build
+}
+
+mu4e() {
+	pkgdesc="Emacs-based e-mail client which uses mu as its back-end"
+	depends="$pkgname=$pkgver-r$pkgrel cmd:emacs"
+
+	amove usr/share/emacs
+}
+
+sha512sums="
+8dfd7c209f48faed189d717a4676e76da28474ac7943bafc9024f165eead268fc492daedffbf4b64938725a5a986398b11b253a08ca322917b31322f3d8a60c3  mu-1.14.4.tar.gz
+"

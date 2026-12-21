@@ -1,0 +1,55 @@
+# Maintainer: Antoni Aloy <aaloytorrens@gmail.com>
+pkgname=lbreakouthd
+pkgver=1.2.4
+pkgrel=0
+pkgdesc="Ball-and-paddle game (LBreakout2 successor)"
+url="https://lgames.sourceforge.io/LBreakoutHD/"
+arch="all"
+license="GPL-2.0-or-later"
+depends="$pkgname-data"
+makedepends="
+	gettext-dev
+	sdl2-dev
+	sdl2_image-dev
+	sdl2_mixer-dev
+	sdl2_ttf-dev
+	"
+subpackages="$pkgname-lang $pkgname-data::noarch"
+source="https://sourceforge.net/projects/lgames/files/lbreakouthd/lbreakouthd-$pkgver.tar.gz
+	0001-fix-undeclared-uint.patch
+	format-security.patch
+	gcc14-implicit-function-declaration.patch
+	"
+options="!check" # No test suite
+
+prepare() {
+	default_prepare
+	update_config_sub
+}
+
+build() {
+	LIBS="-lintl" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--sysconfdir=/etc \
+		--localstatedir=/var/lbreakouthd \
+		--prefix=/usr
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+data() {
+	pkgdesc="$pkgdesc (data files)"
+	amove usr/share/lbreakouthd
+}
+
+sha512sums="
+f7e2d979bddee414cbb099cf204e321c53130ef128316d5e0713a236caf35fc8c8397865edad4f4c42edd83d9b251f72b6804758dd8bb84994d9323dbef6ff2b  lbreakouthd-1.2.4.tar.gz
+f9f744b5276b035064c08c82daeba3f38e8e0ecbe3c3b7dd0398542d4f6e63a05e32910a9c541e152e9371677e8f31ca986ed4017554fa85484652921b445fd8  0001-fix-undeclared-uint.patch
+1600c7cb2c655d775b08961e7752979367c218917f628682e598816e33233cea7c3450c6f03005186dc8f6411d256733da4ed93284d4517608db9167bd189ce5  format-security.patch
+f70dcddbd776e5fd37e2fd63f6fbbd35dde982e14e0fd03cdf02aa126e912965613701738bcf7da1427030d0e4e41c6c871b7fa7fdd066c9f64dc78518ff047c  gcc14-implicit-function-declaration.patch
+"

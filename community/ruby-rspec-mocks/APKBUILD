@@ -1,0 +1,46 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-rspec-mocks
+_gemname=${pkgname#ruby-}
+pkgver=3.13.9
+pkgrel=0
+pkgdesc="RSpec's 'test double' framework, with support for stubbing and mocking"
+url="http://rspec.info/"
+arch="noarch"
+license="MIT"
+depends="
+	ruby
+	ruby-diff-lcs~1
+	ruby-rspec-support~${pkgver%.*}
+	"
+options="!check"  # rspec's tests are written in rspec
+source="$pkgname-$pkgver.tar.gz::https://github.com/rspec/rspec/archive/$_gemname-v$pkgver.tar.gz
+	gemspec.patch
+	"
+builddir="$srcdir/rspec-$_gemname-v$pkgver/$_gemname"
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install --local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Clean-up...
+	rm -r "$gemdir"/cache \
+		"$gemdir"/build_info \
+		"$gemdir"/doc \
+		"$gemdir"/extensions
+	rmdir "$gemdir"/plugins || true
+}
+
+sha512sums="
+dd1cc88e42d3d89d39006adf4f1f3a85286614fb1810ec291ea00b2d3dd821e81e85344c2ffc557567c323066014dfd5d85da7a48bad65231992379909d7feb2  ruby-rspec-mocks-3.13.9.tar.gz
+6fd7ab08b20a93f806a8d3c42da5da0a99162793079ecb1695341a04dff2a7cefdb12592d1798fb844dfbdf8ead6ad0b8729e461d3cd5af46d853b182d15228d  gemspec.patch
+"

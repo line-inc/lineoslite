@@ -1,0 +1,39 @@
+# Contributor: Will Sinatra <wpsinatra@gmail.com>
+# Maintainer: Will Sinatra <wpsinatra@gmail.com>
+pkgname=py3-flask-httpauth
+pkgver=4.8.1
+pkgrel=0
+pkgdesc="Basic and Digest HTTP authentication for Flask routes"
+url="https://pypi.org/project/Flask-HTTPAuth"
+arch="noarch"
+license="MIT"
+depends="py3-flask python3"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest py3-pytest-asyncio py3-asgiref"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/F/Flask-HTTPAuth/flask_httpauth-$pkgver.tar.gz"
+builddir="$srcdir"/flask_httpauth-$pkgver
+
+replaces="py-flask-httpauth" # Backwards compatibility
+provides="py-flask-httpauth=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/flask_httpauth*.whl
+}
+
+sha512sums="
+959a19476f63f4c0f0b600c332b9e9903b10c57daeb040a629ca80eb3397889ff89e6f100abe0b786be114c662d66d4b253e648e9c405433afd399f256a2bb27  flask_httpauth-4.8.1.tar.gz
+"

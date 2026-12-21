@@ -1,0 +1,46 @@
+# LineOS Lite in virtual machines - Copyright (c) Line Inc. License: GPL-3.0-only.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# VirtualBox, VMware and QEMU/KVM (SPICE): the desktop follows the window
+# size, shared clipboard, shared folders (64-bit only, see lineos-vm-32bit.conf)
+# and a clean shutdown from the host.
+# The service lineos-vm finds out which one it is and starts only its tools;
+# on a real computer it starts nothing.
+# Graphics: Alpine's old X driver "vmware" is built without support for the
+# kernel driver (vmwgfx) and left a black screen in VMware and VirtualBox, so
+# the "modesetting" driver is used there (20-lineos-vm.conf).
+pkgname=lineos-lite-vm
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineOS Lite: works well in VirtualBox, VMware and QEMU/KVM"
+url="https://lineinc.ro"
+arch="x86 x86_64"
+license="GPL-3.0-only"
+depends="
+	virtualbox-guest-additions virtualbox-guest-additions-openrc
+	virtualbox-guest-additions-x11 virtualbox-guest-additions-udev
+	spice-vdagent spice-vdagent-openrc
+	qemu-guest-agent qemu-guest-agent-openrc
+	"
+# Alpine has the VMware tools for 64-bit only; the 32-bit edition still works
+# in VMware, without shared clipboard and automatic window size
+case "$CARCH" in
+x86_64) depends="$depends
+	open-vm-tools open-vm-tools-openrc open-vm-tools-gtk open-vm-tools-plugins-all" ;;
+esac
+# our version of vboxclient.desktop is silent on real computers
+replaces="virtualbox-guest-additions-x11"
+replaces_priority=10
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
+options="!check !strip"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	# 64-bit: shared folders work
+	[ "$CARCH" = x86 ] || rm -r "$pkgdir"/usr/lib/modprobe.d
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/etc/init.d/* "$pkgdir"/usr/lib/lineos-lite/*
+}

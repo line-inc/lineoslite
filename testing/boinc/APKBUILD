@@ -1,0 +1,99 @@
+# Contributor: Joe Searle <joe@jsearle.net>
+# Contributor: knuxify <knuxify@gmail.com>
+# Maintainer: Joe Searle <joe@jsearle.net>
+pkgname=boinc
+pkgver=8.2.15
+_pkgver=${pkgver%.*}
+pkgrel=0
+pkgdesc="Open-source software for volunteer computing and grid computing"
+url="https://boinc.berkeley.edu/"
+arch="all !riscv64"
+options="!check" # nothing is actually done by make check
+license="LGPL-3.0-or-later"
+depends="bash procps shadow"
+makedepends="
+	autoconf
+	automake
+	clang
+	curl-dev
+	docbook2x
+	freeglut-dev
+	glu-dev
+	libjpeg-turbo-dev
+	libnotify-dev
+	libtool
+	libxi-dev
+	libxmu-dev
+	libxscrnsaver-dev
+	libzip-dev
+	m4
+	mesa-dev
+	openssl-dev>3
+	sqlite-dev
+	wxwidgets-dev
+	xcb-util-dev
+	"
+install="$pkgname.pre-install"
+pkgusers="boinc"
+pkggroups="boinc"
+subpackages="
+	$pkgname-doc
+	$pkgname-dev
+	$pkgname-gui
+	$pkgname-lang
+	$pkgname-libs
+	$pkgname-screensaver
+	"
+source="boinc-$pkgver.tar.gz::https://github.com/BOINC/boinc/archive/client_release/$_pkgver/$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-client_release-$_pkgver-$pkgver"
+
+build() {
+	# GCC fails on non-x86 architectures
+	export CC=clang
+	export CXX=clang++
+	export CFLAGS="$CFLAGS -O2"
+	export CXXFLAGS="$CXXFLAGS -O2"
+
+	./_autosetup
+
+	./configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--disable-server \
+		--disable-fcgi \
+		--enable-client \
+		--enable-boinczip \
+		--enable-install-headers \
+		--enable-libraries \
+		--with-x
+
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+gui() {
+	pkgdesc="$pkgdesc (manager)"
+
+	amove usr/bin/boincmgr
+}
+
+screensaver() {
+	pkgdesc="$pkgdesc (screensaver)"
+
+	amove usr/bin/boincscr
+}
+
+sha512sums="
+e3984f66e37f8d677696a15b9c6fa363e55c6cd4895a0d39580f2cae02049c1ac494c70603ef5b5d15df1228d7bd322fffdbde6a2cf5ec60a3c968e82dcd647a  boinc-8.2.15.tar.gz
+"

@@ -1,0 +1,34 @@
+# Contributor: Noel Kuntze <noel.kuntze@thermi.consulting>
+# Maintainer: Miguel da Silva <midas@contauro.com>
+pkgname=py3-tlslite-ng
+pkgver=0.8.2
+pkgrel=1
+pkgdesc="Pure python implementation of SSL and TLS"
+url="https://github.com/tlsfuzzer/tlslite-ng"
+arch="noarch"
+license="LGPL-2.1-only"
+depends="py3-ecdsa"
+makedepends="py3-setuptools py3-gpep517"
+options="!check" # requires client/server
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/tlsfuzzer/tlslite-ng/archive/v$pkgver.tar.gz"
+builddir="$srcdir/tlslite-ng-$pkgver"
+
+# secfixes:
+#   0.7.6-r0:
+#     - CVE-2020-26263
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	gpep517 install-wheel --destdir "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+4d2ea337059e5bc06b6882ded6c9b06471afb81e64e708effb810f082f521b11a3b7aa4c2c3459ca1833f696dc7c879d05c35f3a2d1ef6525518201577f61c4f  py3-tlslite-ng-0.8.2.tar.gz
+"

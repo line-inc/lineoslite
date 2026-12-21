@@ -1,0 +1,42 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=emacs-company
+pkgver=1.1.0
+pkgrel=0
+_pkgreal=company
+pkgdesc="Modular in-buffer completion framework"
+url="https://github.com/company-mode/company-mode"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="cmd:emacs"
+makedepends="emacs-nox emacs-posframe"
+source="https://github.com/company-mode/company-mode/archive/$pkgver/emacs-company-$pkgver.tar.gz"
+builddir="$srcdir/company-mode-$pkgver"
+
+build() {
+	emacs -batch -q -no-site-file -L . \
+		-eval '(setq byte-compile-error-on-warn t)' \
+		-f batch-byte-compile \
+		./*.el
+}
+
+check() {
+	emacs -batch -q -nw -no-site-file -L . -l test/all.el \
+		-eval "(ert-run-tests-batch-and-exit
+			'(not (or
+				(tag interactive)
+				(tag gui))))"
+}
+
+package() {
+	install -Dvm644 ./*.el ./*.elc \
+		-t "$pkgdir"/usr/share/emacs/site-lisp/$_pkgreal/
+
+	cd "$pkgdir"/usr/share/emacs/site-lisp/$_pkgreal
+	emacs -batch -q -no-site-file \
+		-eval "(loaddefs-generate \".\" \"$_pkgreal-loaddefs.el\")"
+}
+
+sha512sums="
+37c776fca0e5957e26d3f996c3ac7ef8836b30a427bcaea826f2e799a4a1d555eb6d552cd657108f9dbbf9fad9a6c3311ee17147bfd88501420868c621d47d09  emacs-company-1.1.0.tar.gz
+"

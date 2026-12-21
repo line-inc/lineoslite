@@ -1,0 +1,38 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+# Maintainer: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+pkgname=py3-cma
+_pkgorig=cma
+pkgver=4.6.0
+pkgrel=0
+pkgdesc="Python implementation of CMA-ES"
+url="https://github.com/CMA-ES/pycma"
+arch="noarch"
+license="BSD-3-Clause"
+depends="
+	python3
+	py3-matplotlib
+	py3-numpy
+	"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://files.pythonhosted.org/packages/source/c/cma/cma-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgorig-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	PYTHONPATH=build/lib python3 -c "import cma"
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+8290c7261587edc23f69033fd5d08f2e8b2f693dc5d05445d04fdd8a52fd17762c78574183e873557ddc3c932e7d21cc9fcd1f19796d320cda382e4a6b15fc63  py3-cma-4.6.0.tar.gz
+"

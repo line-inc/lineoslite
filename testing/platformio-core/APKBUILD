@@ -1,0 +1,47 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Contributor: Marten Ringwelski <git+alpine@maringuu.de>
+# Maintainer: Francesco Carmelo Capria <francesco@capria.eu>
+pkgname=platformio-core
+pkgver=6.2.0
+pkgrel=0
+pkgdesc="An open source ecosystem for IoT development"
+url="https://platformio.org"
+# armhf, ppc64le: limited by py3-starlette
+arch="noarch !armhf !ppc64le"
+license="Apache-2.0"
+depends="
+	py3-aiofiles
+	py3-ajsonrpc
+	py3-bottle
+	py3-click
+	py3-colorama
+	py3-marshmallow
+	py3-elftools
+	py3-packaging
+	py3-pyserial
+	py3-requests
+	py3-semantic-version
+	py3-starlette
+	py3-tabulate
+	py3-wsproto
+	py3-zeroconf
+	uvicorn
+	"
+makedepends="py3-setuptools py3-gpep517"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/platformio/platformio-core/archive/v$pkgver.tar.gz"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	gpep517 install-wheel --destdir "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+030c6d0e2c5df9406f9caee68f723dc3daa85532f89e9c230cc7db0bcae2b6b437acbcf68c990327cad94dc95641b4ea0b7894f5cc875b017ff16a1388723f2b  platformio-core-6.2.0.tar.gz
+"

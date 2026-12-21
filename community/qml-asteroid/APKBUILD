@@ -1,0 +1,60 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=asteroid
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=qml-asteroid
+pkgver=2.1_git20260731
+pkgrel=0
+_commit="7eb92e63e4a0b8357fb9ab68babb710252e5ba77"
+pkgdesc="QML components, styles and demos for AsteroidOS"
+url="https://github.com/AsteroidOS/qml-asteroid"
+# armhf blocked by qt5-qtdeclarative
+arch="all !armhf"
+license="LGPL-2.1-only"
+depends="
+	qt6-qt5compat
+	qt6-qtvirtualkeyboard
+	"
+# grep is required for the asteroid-generate-desktop.sh script, which is used by other packages
+depends_dev="
+	grep
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtsvg-dev
+	qt6-qttools-dev
+	"
+makedepends="$depends_dev
+	extra-cmake-modules
+	mapplauncherd-qt-dev
+	samurai
+	"
+subpackages="
+	$pkgname-dbg
+	$pkgname-dev
+	"
+source="$pkgname-$_commit.tar.gz::https://github.com/AsteroidOS/qml-asteroid/archive/$_commit.tar.gz"
+options="!check" # No tests
+builddir="$srcdir/$pkgname-$_commit"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DINSTALL_QML_IMPORT_DIR=/usr/lib/qt6/qml
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+dev() {
+	default_dev
+
+	amove usr/share/*/cmake
+	amove usr/bin
+}
+
+sha512sums="
+fa558377491462cdb275569c26fba20330f2b85d509e0563e2d53125b00dc08f1a9950a32eea553b785d8bd003611ba417d39e9b0eab3d1b2aed187127daef7d  qml-asteroid-7eb92e63e4a0b8357fb9ab68babb710252e5ba77.tar.gz
+"

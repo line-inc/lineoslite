@@ -1,0 +1,70 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=setroubleshoot
+pkgver=3.3.37
+pkgrel=0
+pkgdesc="Helps troubleshoot SELinux problems"
+url="https://gitlab.com/setroubleshoot/setroubleshoot"
+arch="all"
+license="GPL-2.0-or-later"
+depends="
+	gtk+3.0
+	py3-dasbus
+	py3-dbus
+	py3-gobject3
+	py3-libselinux
+	py3-libxml2
+	xdg-utils
+	"
+makedepends="
+	autoconf
+	audit-dev
+	dbus-dev
+	glib-dev
+	gtk+3.0-dev
+	intltool
+	libnotify-dev
+	libselinux-dev
+	py3-pip
+	py3-setuptools
+	automake
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-lang
+	$pkgname-pyc
+	$pkgname-systemd
+	"
+source="https://gitlab.com/-/project/24478376/uploads/cbdfc2a87b350583c32b168fd9aad9fd/setroubleshoot-$pkgver.tar.gz
+	no-pip-net.patch
+	"
+
+prepare() {
+	default_prepare
+
+	# for no-pip-net.patch
+	autoreconf -vfi
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+8b67b28c2e2d2f766c00723f2a67e82fc43079a9a5868c4598f80331bb12ae0e94749cd68fedc718462ae9203e5b9d363033902c699f597a79865d6d31df61cd  setroubleshoot-3.3.37.tar.gz
+c9ba457385c89b502e850fe330b26899c9f43be3758cf8298b75d929f4e4c964ff36c90054d86b9fa4f2ee9890c7e4ae2132bac01f240263cc48b7c36d14700c  no-pip-net.patch
+"

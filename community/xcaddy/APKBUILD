@@ -1,0 +1,28 @@
+# Contributor: Fabricio Silva <hi@fabricio.dev>
+# Maintainer: Fabricio Silva <hi@fabricio.dev>
+pkgname=xcaddy
+pkgver=0.4.7
+pkgrel=0
+pkgdesc="Build Caddy with plugins"
+url="https://github.com/caddyserver/xcaddy"
+license="Apache-2.0"
+arch="all"
+depends="go"
+source="https://github.com/caddyserver/xcaddy/archive/v$pkgver/xcaddy-$pkgver.tar.gz"
+options="net" # for downloading Go modules
+
+build() {
+	go build -trimpath -o bin/xcaddy ./cmd/xcaddy
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 bin/xcaddy -t "$pkgdir"/usr/sbin/
+}
+
+sha512sums="
+f7f37a3ea14c940423002b3af3847201bbcf2f0f06e11edcf42bd7098f957896ea01de0d906c1ab4f8b33109e37017de11f5d267570b83afe53dd5df96ea35cc  xcaddy-0.4.7.tar.gz
+"

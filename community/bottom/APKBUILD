@@ -1,0 +1,49 @@
+# Contributor: guddaff <guddaff@protonmail.com>
+# Maintainer: guddaff <guddaff@protonmail.com>
+pkgname=bottom
+pkgver=0.15.0
+pkgrel=0
+pkgdesc="Graphical process/system monitor with a customizable interface"
+url="https://github.com/ClementTsang/bottom"
+arch="all"
+license="MIT"
+makedepends="cargo cargo-auditable"
+subpackages="
+	$pkgname-fish-completion
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-doc
+	"
+source="https://github.com/ClementTsang/bottom/archive/$pkgver/bottom-$pkgver.tar.gz
+	rustix-1.1.5.patch
+	"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	BTM_GENERATE=true cargo auditable build --frozen --release
+}
+
+check() {
+	# Integration tests spawn btm in PTYs; parallel runs segfault on builders.
+	CARGO_HUSKY_DONT_INSTALL_HOOKS=true cargo test --frozen -- --test-threads=1
+}
+
+package() {
+	install -Dm755 target/release/btm -t "$pkgdir"/usr/bin/
+
+	install -Dm644 sample_configs/default_config.toml -t "$pkgdir"/usr/share/doc/$pkgname/
+
+	cd target/tmp/bottom/completion
+	install -Dm644 _btm "$pkgdir"/usr/share/zsh/site-functions/_btm
+	install -Dm644 btm.bash "$pkgdir"/usr/share/bash-completion/completions/btm
+	install -Dm644 btm.fish "$pkgdir"/usr/share/fish/vendor_completions.d//btm.fish
+}
+
+sha512sums="
+23bdc185143936f01249d1e77639b75ea1915c3c2c27e304f37ebedc432f5de5d8e42c1fea018b41c4083a9216df335d0f2e6d2749998ba1ad8e82f0e23f0967  bottom-0.15.0.tar.gz
+10f1436927b0c6d9343e886b2e9eb53dd54bbe74e1b580c68771777842083086111bf808f6772fff3416b50cc0363dd658fce9e639eb57380a9aefec1db58c66  rustix-1.1.5.patch
+"

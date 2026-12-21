@@ -1,0 +1,50 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=cloc
+pkgver=2.12
+pkgrel=0
+pkgdesc="Count lines of code"
+url="https://github.com/AlDanial/cloc"
+arch="noarch"
+license="GPL-2.0-or-later Artistic-2.0"
+makedepends="git"
+checkdepends="gzip cpio"
+depends="perl perl-algorithm-diff perl-regexp-common
+	perl-parallel-forkmanager"
+subpackages="$pkgname-doc"
+source="https://github.com/AlDanial/cloc/archive/v$pkgver/cloc-$pkgver.tar.gz
+	skip-submodule-tests.patch
+	"
+builddir="$srcdir/$pkgname-$pkgver/Unix"
+
+prepare() {
+	default_prepare
+
+	# Some tests expect the tests/ directory to be a Git repository.
+	# We do some basic Git configuration here to make them pass.
+	git init -q ..
+	git config --local user.name "example"
+	git config --local user.email "example@example.com"
+	git add ../tests
+	git commit -m "tests"
+}
+
+build() {
+	make
+}
+
+check() {
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -Dm644 NEWS README AUTHORS \
+		-t "$pkgdir"/usr/share/doc/$pkgname/
+}
+
+sha512sums="
+08a4f8f16a91abf4a9f86736098308534f24dffe29777b1126e81ec4b3ef7477253464f1627000a46bd8aad981a82bbfbc501531932998e2b8dd246dea183237  cloc-2.12.tar.gz
+879246caf06fed6bdc3b0f0839982d2803248ea56772e63deb43182a49d99d4f50b3ec62ba176497d01cf1723e3432962ad5c9a13d73d9252a67a3b5bcff0a25  skip-submodule-tests.patch
+"

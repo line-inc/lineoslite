@@ -1,0 +1,41 @@
+# Contributor: Thomas Kienlen <kommander@laposte.net>
+# Maintainer: Thomas Kienlen <kommander@laposte.net>
+pkgname=scaleway-cli
+pkgver=2.68.0
+pkgrel=0
+pkgdesc="Command-line client for Scaleway Cloud"
+url="https://www.scaleway.com/en/cli"
+arch="all"
+license="Apache-2.0"
+makedepends="go"
+source="$pkgname-$pkgver.tar.gz::https://github.com/scaleway/scaleway-cli/archive/refs/tags/v$pkgver.tar.gz"
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+options="chmod-clean net !check" # failing on the package builders, go
+
+build() {
+	go build -o scw ./cmd/scw/main.go
+	PATH=. scw autocomplete script shell=bash > bashcomp
+	PATH=. scw autocomplete script shell=fish > fishcomp
+	PATH=. scw autocomplete script shell=zsh > zshcomp
+}
+
+check() {
+	go test -v ./...
+}
+
+package() {
+	install -Dm755 scw "$pkgdir"/usr/bin/scw
+
+	install -Dm644 bashcomp "$pkgdir"/usr/share/bash-completion/completions/scw
+	install -Dm644 fishcomp "$pkgdir"/usr/share/fish/vendor_completions.d/scw.fish
+	install -Dm644 zshcomp "$pkgdir"/usr/share/zsh/site-functions/_scw
+
+}
+
+sha512sums="
+55a41e168941393ef821e692be1d2108d64dd664ebf231bde5a7aa688d7ea4e652a3e2a6e5354bc0fc78d04230a2420b3e5877cf08932aec524964c982056826  scaleway-cli-2.68.0.tar.gz
+"

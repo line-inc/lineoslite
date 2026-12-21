@@ -1,0 +1,32 @@
+# Maintainer: Willow Barraco <contact@willowbarraco.fr>
+pkgname=fyi
+pkgver=1.0.4
+pkgrel=0
+pkgdesc="A notify-send alternative"
+url="https://codeberg.org/dnkl/fyi"
+arch="all"
+license="MIT"
+makedepends="meson ninja scdoc dbus-dev"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+"
+options="!check"
+source="
+	$pkgname-$pkgver-1.tar.gz::https://codeberg.org/dnkl/fyi/archive/$pkgver.tar.gz
+"
+builddir="$srcdir/fyi"
+
+build() {
+	abuild-meson -Ddocs=enabled build
+	meson compile -C build
+}
+
+package() {
+	meson install -C build --no-rebuild --destdir "$pkgdir"
+}
+
+sha512sums="
+361dcafd673b91290dd5caf7243233c2c4533723f48703af353b3d132f7f825acad607aaf69a8da300d8466c706882ffd28954781480d78f7a64e671fb6f4a42  fyi-1.0.4-1.tar.gz
+"

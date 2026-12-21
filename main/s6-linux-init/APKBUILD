@@ -1,0 +1,36 @@
+# Maintainer: Laurent Bercot <ska-devel@skarnet.org>
+pkgname=s6-linux-init
+pkgver=1.2.0.2
+pkgrel=1
+pkgdesc="Set of tools to create and run an s6-based init system"
+url="https://skarnet.org/software/s6-linux-init/"
+arch="all"
+license="ISC"
+options="!check"
+depends="execline s6"
+makedepends="skalibs-dev execline-dev s6-dev linux-headers"
+subpackages="$pkgname-static $pkgname-libs $pkgname-dev $pkgname-doc"
+source="https://skarnet.org/software/s6-linux-init/s6-linux-init-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--libexecdir="/usr/libexec/$pkgname" \
+		--skeldir=/etc/s6-linux-init/skel \
+		--enable-shared \
+		--disable-allstatic \
+		--with-pkgconfig \
+		--enable-pkgconfig
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	mkdir -p "$pkgdir"/usr/share/doc
+	cp -a "$builddir"/doc "$pkgdir"/usr/share/doc/$pkgname
+}
+
+sha512sums="
+e319301ec85738f0cf30c6970bd2df8ccea841fb847e1ffbd1353f599a330b438f300c25d447f6ebecac5223774b3d86cfb930e9a3f19481643ff880419ba67d  s6-linux-init-1.2.0.2.tar.gz
+"

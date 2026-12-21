@@ -1,0 +1,39 @@
+# Contributor: Clayton Craft <clayton@craftyguy.net>
+# Maintainer: Clayton Craft <clayton@craftyguy.net>
+pkgname=py3-evdev
+pkgver=2.0.0
+pkgrel=0
+pkgdesc="Python bindings to the kernel's generic input event interface (evdev) and to uinput"
+url="https://github.com/gvalkov/python-evdev"
+arch="all"
+license="BSD-3-Clause"
+depends="libevdev python3"
+makedepends="
+	linux-headers
+	py3-setuptools
+	python3-dev
+	py3-gpep517
+	"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://github.com/gvalkov/python-evdev/archive/v$pkgver/py3-evdev-$pkgver.tar.gz"
+builddir="$srcdir/python-evdev-$pkgver"
+options="!check"  # tests broken: https://github.com/gvalkov/python-evdev/issues/153
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+55f7a263f0500a8a6e2ba49038507388d1579a8482d0b3614815867e583ae6a2dd7e141c6dec9ff3bda6389c8c71ad0b42935ee448c96ce2d943482669797162  py3-evdev-2.0.0.tar.gz
+"

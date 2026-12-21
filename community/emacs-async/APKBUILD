@@ -1,0 +1,38 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=emacs-async
+pkgver=2.0
+pkgrel=0
+_pkgreal=async
+pkgdesc="Simple library for asynchronous processing"
+url="https://github.com/jwiegley/emacs-async"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="cmd:emacs"
+makedepends="emacs-nox"
+checkdepends="emacs-buttercup"
+source="https://github.com/jwiegley/emacs-async/archive/v$pkgver/emacs-async-$pkgver.tar.gz"
+
+build() {
+	emacs -batch -q -no-site-file -L . \
+		-eval '(setq byte-compile-error-on-warn t)' \
+		-f batch-byte-compile \
+		./*.el
+}
+
+check() {
+	HOME="$srcdir" buttercup -L . --traceback pretty
+}
+
+package() {
+	install -Dvm644 ./*.el ./*.elc \
+		-t "$pkgdir"/usr/share/emacs/site-lisp/$pkgname/
+
+	cd "$pkgdir"/usr/share/emacs/site-lisp/$pkgname
+	emacs -batch -q -no-site-file \
+		-eval "(loaddefs-generate \".\" \"$_pkgreal-loaddefs.el\")"
+}
+
+sha512sums="
+f2474d98709840d744f032d7a294f4cb7dd807914fd0ae77c6de8ec8ba95a20e9dd1afe7a075130d4af33f1e3658ef116ee0cbad7ba4583aa1cd3c5401298b6e  emacs-async-2.0.tar.gz
+"

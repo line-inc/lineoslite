@@ -1,0 +1,48 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=greetd-tuigreet
+_projname=tuigreet
+pkgver=0.11.1
+pkgrel=0
+pkgdesc="Graphical console greeter for greetd"
+url="https://github.com/apognu/tuigreet"
+# s390x: no desktop on this arch
+# loongarch64: fail to build nix
+arch="all !s390x !loongarch64"
+license="GPL-3.0"
+depends="greetd"
+makedepends="cargo scdoc cargo-auditable"
+pkgusers="greetd"
+subpackages="$pkgname-doc"
+source="https://github.com/apognu/tuigreet/archive/$pkgver/tuigreet-$pkgver.tar.gz"
+builddir="$srcdir/$_projname-$pkgver"
+options="!check"  # no tests provided
+
+export CARGO_PROFILE_RELEASE_OPT_LEVEL="z"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+
+	scdoc < contrib/man/tuigreet-1.scd > contrib/man/tuigreet.1
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -D -m755 target/release/tuigreet -t "$pkgdir"/usr/bin/
+	install -D -m644 contrib/man/tuigreet.1 -t "$pkgdir"/usr/share/man/man1/
+
+	install -d -m700 -o greetd -g root "$pkgdir"/var/cache/tuigreet
+}
+
+sha512sums="
+105ca67a85de02fe21c7271ce95359ab06d804d385e6877b1b45eab0609be084f75e156bf3a10a286167552a435305adc33f3f5427323007a213f153ac27d688  tuigreet-0.11.1.tar.gz
+"

@@ -1,0 +1,37 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=atkmm2.36
+pkgver=2.36.4
+pkgrel=0
+pkgdesc="C++ bindings for atk"
+#options="!check" # No testsuite
+url="https://www.gtkmm.org/en/"
+arch="all"
+license="LGPL-2.0-or-later"
+makedepends="at-spi2-core-dev glibmm-dev>2.68 libsigc++3-dev meson m4 doxygen graphviz"
+subpackages="$pkgname-devhelp $pkgname-dev $pkgname-doc"
+source="https://download.gnome.org/sources/atkmm/${pkgver%.*}/atkmm-$pkgver.tar.xz"
+builddir="$srcdir/atkmm-$pkgver"
+
+replaces="gtkmm"
+
+build() {
+	abuild-meson -Dbuild-documentation=true . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+dev() {
+	default_dev
+	amove usr/lib/*/proc/m4/
+}
+
+sha512sums="
+268a16bae365427c13ae5f318c0913782ddfdd705dd577407424f2b08a2454acc9a6435c67abcd1eef3986c7ca0e23936c78179269fd844dde402c69d2c95976  atkmm-2.36.4.tar.xz
+"

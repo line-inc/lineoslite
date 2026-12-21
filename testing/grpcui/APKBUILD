@@ -1,0 +1,27 @@
+# Contributor: Jonas <spameier+alpine@proton.me>
+# Maintainer: Jonas <spameier+alpine@proton.me>
+pkgname=grpcui
+pkgver=1.5.4
+pkgrel=1
+pkgdesc="Interactive web UI for gRPC, along the lines of postman"
+url="https://github.com/fullstorydev/grpcui"
+arch="all"
+license="MIT"
+makedepends="go"
+source="$pkgname-$pkgver.tar.gz::https://github.com/fullstorydev/grpcui/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	go build -v -ldflags "-X main.version=v$pkgver" ./cmd/grpcui/
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 grpcui -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+a383533281c0dc7ca7df32a95bf388ac195fcbc8f04675aa0028efcd684d8cf75e19cbd7e33fe83e4ce8f248ea5f747b766ba72d4f2c0053a6edf84bc3c3001f  grpcui-1.5.4.tar.gz
+"

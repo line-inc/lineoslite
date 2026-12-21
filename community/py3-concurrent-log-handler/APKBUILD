@@ -1,0 +1,47 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-concurrent-log-handler
+_pyname=concurrent-log-handler
+pkgver=0.9.31
+pkgrel=0
+arch="noarch"
+pkgdesc="RotatingFileHandler replacement with concurrency, gzip and Windows support"
+url="https://pypi.python.org/project/concurrent-log-handler"
+license="Apache-2.0"
+depends="
+	py3-portalocker
+	"
+makedepends="
+	py3-setuptools
+	py3-gpep517
+	py3-wheel
+	py3-hatchling
+	"
+checkdepends="
+	py3-pytest
+	py3-pytest-mock
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/Preston-Landers/concurrent-log-handler/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir"/$_pyname-$pkgver
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -v
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+945e21d897afe095faf12dd27f9e71302d0538175741760897888da34e6065ab0ab8befcea21bf415b475a31e0486a05fc3820739e3079afe9a22c918829958e  py3-concurrent-log-handler-0.9.31.tar.gz
+"

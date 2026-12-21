@@ -1,0 +1,33 @@
+# Contributor: Zeyi Shen <qazxdrcssc2006@163.com>
+# Maintainer: Zeyi Shen <qazxdrcssc2006@163.com>
+pkgname=msgsl
+pkgver=4.2.2
+pkgrel=1
+pkgdesc="C++ Guideline Support Library implementation by Microsoft"
+url="https://github.com/microsoft/GSL"
+arch="noarch"
+license="MIT"
+makedepends="cmake gtest samurai"
+source="$pkgname-$pkgver.tar.gz::https://github.com/microsoft/GSL/archive/v$pkgver.tar.gz"
+builddir="$srcdir/GSL-$pkgver"
+
+build() {
+	cmake3.5 -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON
+	cmake --build build
+}
+
+check() {
+	cd build
+	ctest
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+3b9eb1c670dadc5f14e2ffedc225a8b60164853d3f9099d37d03ec4a6c2d88c6184ff16f930395b047248cd92d0034c93fb42aa73472b5dced8d8d63eace8223  msgsl-4.2.2.tar.gz
+"

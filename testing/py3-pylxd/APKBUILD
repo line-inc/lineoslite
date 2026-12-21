@@ -1,0 +1,35 @@
+# Contributor: Robin Candau <robincandau@mailbox.org>
+# Maintainer: Robin Candau <robincandau@mailbox.org>
+pkgname=py3-pylxd
+pkgver=2.4.3
+pkgrel=0
+pkgdesc="Library for interacting with the LXD REST API"
+url="https://pylxd.readthedocs.io/en/latest"
+arch="noarch"
+license="Apache-2.0"
+depends="py3-cryptography py3-dateutil py3-requests-toolbelt py3-ws4py"
+makedepends="py3-gpep517 py3-build py3-installer py3-wheel py3-setuptools"
+checkdepends="py3-pytest py3-pytest-cov py3-ddt py3-requests-mock"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/canonical/pylxd/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/pylxd-$pkgver"
+
+# secfixes:
+#   2.4.3-r0:
+#     - CVE-2026-127163
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+check() {
+	pytest --doctest-modules pylxd
+}
+
+package() {
+	gpep517 install-wheel --destdir "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+9bbc7bb2f5f3954f4b175fb06eba436c590a7c740a4b01e6aab2f809887ca60c62c3038d619a4a27c1ff03b982b67f374aa26e14604aa7490d29024215382b7f  py3-pylxd-2.4.3.tar.gz
+"

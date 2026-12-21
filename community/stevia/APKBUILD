@@ -1,0 +1,78 @@
+# Contributor: jane400 <alpine@j4ne.de>
+maintainer="team/phosh <newbyte@postmarketos.org>"
+pkgname=stevia
+pkgver=0.59.0
+pkgrel=0
+pkgdesc="Alternative OSK for phosh"
+arch="all"
+url="https://gitlab.gnome.org/World/Phosh/stevia"
+license="GPL-3.0-or-later"
+depends="hunspell-en-us $pkgname-schemas"
+makedepends="
+	$pkgname-schemas
+	cmd:rst2man
+	dconf-dev
+	elogind-dev
+	feedbackd-dev
+	fzf
+	glib-dev
+	gmobile-dev
+	gnome-desktop-dev
+	gst-plugins-base-dev
+	gstreamer-dev
+	gtk+3.0-dev
+	hunspell-dev
+	json-glib-dev
+	libsoup3-dev
+	libhandy1-dev
+	meson
+	presage-dev
+	uim-dev
+	wayland-dev
+	wayland-protocols
+	"
+checkdepends="xvfb-run words-en"
+subpackages="
+	$pkgname-dbg
+	$pkgname-doc
+	$pkgname-lang
+	$pkgname-schemas
+	$pkgname-systemd
+	"
+source="https://gitlab.gnome.org/World/Phosh/stevia/-/archive/v$pkgver/stevia-v$pkgver.tar.gz
+	emoji-db.patch
+	"
+builddir="$srcdir/stevia-v$pkgver"
+
+provides="phosh-keyboard=0 phosh-osk-stub=$pkgver-r$pkgrel"
+provider_priority=1
+replaces="phosh"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dman=true \
+		-Dwordlist=/usr/share/dict/american-english \
+		. output
+	meson compile -C output
+}
+
+check() {
+	xvfb-run -a meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+schemas() {
+	pkgdesc="$pkgdesc (schemas)"
+	depends=
+
+	amove usr/share/glib-2.0/schemas
+}
+
+sha512sums="
+b46637a8fd093d89e7d079f0ee164812cdad3e8e1002414f547afa4b2f8396e20f14f38421f969be0fb1fcbe98e639f3dede11563b98ac3203dd78d39d67f1a0  stevia-v0.59.0.tar.gz
+a7c97f986a840c803239322f69dec6df6586a19b1e7d9ca11cff6a0b47861ab1d68263318b6ab93452d6526543428f6ced9617edbadd0c902c7e9767727c5c76  emoji-db.patch
+"

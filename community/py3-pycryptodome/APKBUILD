@@ -1,0 +1,45 @@
+# Contributor: Leonardo Arena <rnalrd@alpinelinux.org>
+# Maintainer: Kevin Daudt <kdaudt@alpinelinux.org>
+pkgname=py3-pycryptodome
+pkgver=4.7.0
+pkgrel=0
+pkgdesc="Self-contained cryptographic library"
+url="https://www.pycryptodome.org"
+arch="all"
+license="BSD-2-Clause AND Unlicense"
+makedepends="py3-gpep517 py3-wheel py3-setuptools"
+checkdepends="py3-pytest"
+source="$pkgname-$pkgver.tar.gz::https://github.com/Legrandin/pycryptodome/archive/v$pkgver.tar.gz"
+subpackages="$pkgname-pyc"
+builddir="$srcdir"/pycryptodome-$pkgver
+_test_vectors_dir="$builddir/test_vectors"
+
+build() {
+	# pycryptodome - "Crypto" namespace (PyCrypto compatible)
+	msg "Building Crypto"
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+
+	msg "Building test_vectors"
+	cd $_test_vectors_dir
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	msg "Running SelfTest"
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m installer test_vectors/.dist/*.whl
+	.testenv/bin/python3 -m Crypto.SelfTest
+}
+
+package() {
+	python3 -m installer --destdir="$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+10dc225490c402597c1d86c58ede36d451ab6bafc688163959a2949dc67831429bfadb30b120282050f50d4ef2190f08130b73696304e2157274c6b6ddf03af7  py3-pycryptodome-4.7.0.tar.gz
+"

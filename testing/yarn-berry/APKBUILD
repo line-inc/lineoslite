@@ -1,0 +1,33 @@
+maintainer="Fabricio Silva <hi@fabricio.dev>"
+pkgname=yarn-berry
+pkgver=4.18.1
+pkgrel=0
+pkgdesc="Fast, reliable, and secure dependency management for Node.js - Active development version"
+url="https://yarnpkg.com/"
+license="BSD-2-Clause"
+arch="noarch"
+depends="!yarn nodejs" # not backward compatible with yarn classic (v1)
+source="$pkgname-$pkgver.tgz::https://registry.npmjs.org/@yarnpkg/cli-dist/-/cli-dist-$pkgver.tgz"
+builddir="$srcdir/package"
+replaces="yarn"
+
+check() {
+	./bin/yarn.js --version
+	./bin/yarn.js --help
+}
+
+package() {
+	local destdir="usr/share/node_modules/@yarnpkg/cli-dist"
+
+	mkdir -p "$pkgdir"/$destdir/bin
+	install -Dm0644 package.json -t "$pkgdir"/$destdir
+	install -Dm0755 bin/yarn.js -t "$pkgdir"/$destdir/bin
+
+	mkdir -p "$pkgdir"/usr/bin
+	ln -s ../share/node_modules/@yarnpkg/cli-dist/bin/yarn.js "$pkgdir"/usr/bin/yarn
+	ln -s yarn "$pkgdir"/usr/bin/yarnpkg
+}
+
+sha512sums="
+107f80e13c40b41597284d03190c56f41a3d72b5c72c9ef799fc634d026ebfc5e89cd5964e97a2f014392637331c9354f4644e4f27303059fc88ebd12195d470  yarn-berry-4.18.1.tgz
+"

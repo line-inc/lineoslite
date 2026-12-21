@@ -1,0 +1,28 @@
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: Michał Polański <michal@polanski.me>
+pkgname=hey
+pkgver=0.1.5
+pkgrel=1
+pkgdesc="HTTP load generator"
+url="https://github.com/rakyll/hey"
+arch="all"
+license="Apache-2.0"
+makedepends="go"
+options="net" # go
+source="$pkgname-$pkgver.tar.gz::https://github.com/rakyll/hey/archive/v$pkgver.tar.gz"
+
+build() {
+	go build -v
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 "$builddir"/$pkgname "$pkgdir"/usr/bin/$pkgname
+}
+
+sha512sums="
+df5d5a92b4dcdf759ce27094ff2834fe0420fba024b8a40a71a860f580aa0d999023ea607bbfd951bc7b8dd77de2445ffacc87e3795c3c84729838413456bb0a  hey-0.1.5.tar.gz
+"

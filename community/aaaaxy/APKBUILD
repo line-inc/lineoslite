@@ -1,0 +1,65 @@
+# Contributor: Rudolf Polzer <divVerent@gmail.com>
+# Maintainer: Rudolf Polzer <divVerent@gmail.com>
+pkgname=aaaaxy
+pkgver=1.7.239
+pkgrel=1
+pkgdesc="A nonlinear puzzle platformer taking place in impossible spaces"
+url="https://divVerent.github.io/aaaaxy/"
+# s390x: https://github.com/divVerent/aaaaxy/issues/633
+# x86: https://github.com/divVerent/aaaaxy/issues/632
+arch="all !s390x !x86"
+license="Apache-2.0"
+makedepends="
+	advancecomp
+	alsa-lib-dev
+	go
+	libx11-dev
+	libxcursor-dev
+	libxinerama-dev
+	libxi-dev
+	libxrandr-dev
+	mesa-dev
+	strip-nondeterminism
+	zip
+"
+checkdepends="xvfb-run mesa-dri-gallium"
+source="
+	https://github.com/divVerent/aaaaxy/archive/v$pkgver/aaaaxy-$pkgver.tar.gz
+	https://github.com/divVerent/aaaaxy/releases/download/v$pkgver/sdl-gamecontrollerdb-for-aaaaxy-v$pkgver.zip
+"
+options="net"  # Needed for go mod download.
+
+prepare() {
+	default_prepare
+
+	mv "$srcdir"/third_party/SDL_GameControllerDB/assets/input/* \
+		third_party/SDL_GameControllerDB/assets/input/
+	go mod download
+}
+
+build() {
+	export AAAAXY_BUILD_USE_VERSION_FILE=true
+	make BUILDTYPE=release
+}
+
+check() {
+	xvfb-run sh scripts/regression-test-demo.sh aaaaxy \
+		"on track for Any%, All Paths, All Flipped, No Teleports and No Coil" \
+		./aaaaxy assets/demos/benchmark.dem
+}
+
+package() {
+	install -Dm644 io.github.divverent.aaaaxy.metainfo.xml \
+		"$pkgdir"/usr/share/metainfo/io.github.divverent.aaaaxy.metainfo.xml
+	install -Dm644 aaaaxy.png \
+		"$pkgdir"/usr/share/icons/hicolor/128x128/apps/aaaaxy.png
+	install -Dm644 aaaaxy.desktop \
+		"$pkgdir"/usr/share/applications/aaaaxy.desktop
+	install -Dm755 aaaaxy \
+		"$pkgdir"/usr/bin/aaaaxy
+}
+
+sha512sums="
+d7f1ac37fcdadd78cf33af6b8944b4825cf856e700c911a0082de92cc44fcff04e45002e33fa3591f7baacafc801474da7d00a25176ab3d7f79e11a9ed886220  aaaaxy-1.7.239.tar.gz
+58191857865d8df579aadfaef94e22e6ec8c1081302e83b6ae43a6579c2c544461558b467fc1d03c7d8eea59563ad13e09b8a4b8546f7656719fc5a4f66f9815  sdl-gamecontrollerdb-for-aaaaxy-v1.7.239.zip
+"

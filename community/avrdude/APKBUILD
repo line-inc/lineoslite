@@ -1,0 +1,47 @@
+# Contributor: Stefan Wagner <stw@bit-strickerei.de>
+# Maintainer: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+pkgname=avrdude
+pkgver=8.3
+pkgrel=0
+pkgdesc="Download/upload/manipulate the ROM and EEPROM contents of AVR microcontrollers"
+url="https://github.com/avrdudes/avrdude"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="
+	byacc
+	cmake
+	elfutils-dev
+	flex
+	hidapi-dev
+	libftdi1-dev
+	libgpiod-dev
+	libusb-dev
+	linux-headers
+	samurai
+	"
+subpackages="$pkgname-dev $pkgname-libs $pkgname-doc"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/avrdudes/avrdude/archive/refs/tags/v$pkgver.tar.gz
+	"
+options="!check" # no tests
+
+build() {
+	CFLAGS="$CFLAGS -flto=auto" \
+	cmake -B build -G Ninja -Wno-dev \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_INSTALL_SYSCONFDIR=/etc \
+		-DHAVE_LINUXGPIO=ON \
+		-DHAVE_LINUXSPI=ON \
+		-DBUILD_SHARED_LIBS=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+4dfced28f3dc1cee44e76f6ca09434a5258384c734fe125b036332628500ff4b80437f7922aa2c8345a5bc566c81ee925924d06116171a84e1f7d2d2f50e959c  avrdude-8.3.tar.gz
+"

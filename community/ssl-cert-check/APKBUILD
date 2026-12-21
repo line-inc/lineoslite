@@ -1,0 +1,31 @@
+# Contributor: Patrick Useldinger <alpine@usel.me>
+# Maintainer: Patrick Useldinger <alpine@usel.me>
+pkgname=ssl-cert-check
+pkgver=5.0
+pkgrel=0
+_commit="906d34b9e2c495bbed82edcb19404a01f7196b8f"
+pkgdesc="SSL Certification Expiration Checker"
+url="https://github.com/Matty9191/ssl-cert-check"
+arch="noarch"
+license="GPL-2.0-or-later"
+depends="bash"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/Matty9191/ssl-cert-check/archive/$_commit.tar.gz
+	keyStore.p12
+	"
+builddir="$srcdir/$pkgname-$_commit"
+
+check() {
+	./ssl-cert-check -b -c "$srcdir/keyStore.p12" -k "password" | grep " Jun 16, 2034 "
+}
+
+package() {
+	install -Dm755 ssl-cert-check -t "$pkgdir"/usr/bin/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+}
+
+sha512sums="
+502f59b16352df583de4ed488720d66cefb4bf8911515f97f49c686da12f1faaaba114bdc595c708d46fba12d9ec11a5b39bfcdd24ac345d2f79381588ab16c7  ssl-cert-check-5.0.tar.gz
+02fb5bfa73bac317492ed79c0dabae80d2153d42f2a2bef764792f8622563fe1ced5ab813816c62d55a11e2072e51baf2569f232fc1c8710f91c7709c51fef28  keyStore.p12
+"

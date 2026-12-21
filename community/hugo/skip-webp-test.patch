@@ -1,0 +1,13 @@
+Reason: Skip time-sensitive test which might fail on busy machines
+Upstream: No
+
+--- a/internal/warpc/webp_integration_test.go
++++ b/internal/warpc/webp_integration_test.go
+@@ -94,6 +94,7 @@ Resized RelPermalink: {{ $resized.RelPermalink }}|
+ 
+ // This test isn't great, but we have golden tests to verify the output itself.
+ func TestWebPAnimation(t *testing.T) {
++	t.Skip("skip time-sensitive test")
+ 	htesting.SkipSlowWasmTestOn32Bit(t)
+ 
+ 	files := `

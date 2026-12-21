@@ -1,0 +1,36 @@
+# Contributor: Luca Weiss <luca@lucaweiss.eu>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=fluster
+pkgver=0.8.0
+pkgrel=0
+pkgdesc="Testing framework for decoders conformance"
+url="https://github.com/fluendo/fluster"
+arch="noarch"
+license="LGPL-3.0-or-later"
+# optional dependencies for runtime:
+# * aom
+# * dav1d
+# * ffmpeg
+# * gstreamer-tools
+# * libvpx-utils
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+subpackages="$pkgname-doc $pkgname-pyc"
+source="https://github.com/fluendo/fluster/archive/v$pkgver/fluster-v$pkgver.tar.gz"
+options="!check" # no test suite
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+	mkdir -p "$pkgdir"/usr/share/fluster/
+	cp -r test_suites "$pkgdir"/usr/share/fluster/
+}
+
+sha512sums="
+769ff4d1d62fb62bbbd9b6652dcd1358475c4ec168858030085230b20953ed423847823abe4d757e5b19f3a55eef8c00ef93b81cd967a75f0d693616aa603340  fluster-v0.8.0.tar.gz
+"

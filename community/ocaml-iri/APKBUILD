@@ -1,0 +1,80 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Robert Mongold <rtmongold@gmail.com>
+pkgname=ocaml-iri
+pkgver=1.2.0
+pkgrel=2
+pkgdesc="Implementation of Internationalized Resource Identifiers (IRIs)"
+url="https://framagit.org/zoggy/ocaml-iri"
+arch="all !riscv64 !loongarch64" # ocaml
+license="LGPL-3.0-only"
+depends_dev="
+	$pkgname=$pkgver-r$pkgrel
+	ocaml-sedlex-dev
+	ocaml-uunf-dev
+	ocaml-uutf-dev
+	"
+makedepends="
+	$depends_dev
+	dune
+	ocaml
+	"
+subpackages="$pkgname-dev"
+source="https://zoggy.frama.io/ocaml-iri/releases/ocaml-iri-$pkgver.tar.bz2"
+
+# 32-bit archs
+case "$CARCH" in
+	arm*|x86) options="$options textrels" ;;
+esac
+
+build() {
+	dune build --release --verbose
+}
+
+check() {
+	dune runtest --build-dir=.testenv --verbose
+}
+
+package() {
+	dune install --destdir="$pkgdir" --docdir=/.omit
+}
+
+dev() {
+	default_dev
+
+	cd "$pkgdir"
+
+	local path; find usr/lib/ocaml \( \
+			-name '*.cmt' -o \
+			-name '*.cmti' -o \
+			-name '*.ml' -o \
+			-name '*.mli' \
+		\) | while read -r path
+	do
+		amove "$path"
+	done
+}
+
+prepare_py_provides() {
+	local datadir="${subpkgdir:-$pkgdir}"
+	local pkgbasedir=${pkgbasedir:-"$startdir/pkg"}
+	local controldir="$pkgbasedir"/.control.${subpkgname:-$pkgname}
+
+	options_has "!tracedeps" && return 0
+
+	ocaml4-abuild-find provides \
+		"$datadir"/usr/lib/ocaml \
+		"$controldir" \
+		"$pkgver-r$pkgrel"
+}
+
+scan_python3_dependency() {
+	local controldir="$2" datadir="$3"
+
+	ocaml4-abuild-find requires \
+		"$datadir"/usr/lib/ocaml \
+		"$controldir"
+}
+
+sha512sums="
+59cfb686d427b692e4638d4117999dfe43784790a570c0aff810d0b03aa45c48ef1803e4da12f7bd1b50f13b759141f27a60f71f101b6a2979c9b24203dc32b6  ocaml-iri-1.2.0.tar.bz2
+"

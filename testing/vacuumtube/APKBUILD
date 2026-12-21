@@ -1,0 +1,45 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=vacuumtube
+pkgver=2.1.1
+pkgrel=0
+pkgdesc="YouTube Leanback on the desktop"
+url="https://github.com/shy1132/VacuumTube"
+arch="aarch64 x86_64" # electron
+license="MIT"
+depends="electron"
+makedepends="
+	nodejs
+	npm
+	"
+source="https://github.com/shy1132/VacuumTube/archive/v$pkgver/VacuumTube-$pkgver.tar.gz
+	startvacuumtube
+	"
+builddir="$srcdir/VacuumTube-$pkgver"
+options="net !check" # npm & electron
+
+prepare() {
+	default_prepare
+
+	NPM_CONFIG_ALLOW_GIT=all npm i
+}
+
+build() {
+	npm run linux:build-unpacked
+}
+
+package() {
+	install -Dm644 dist/linux*unpacked/resources/app.asar -t "$pkgdir"/usr/lib/vacuumtube/
+
+	install -Dm755 "$srcdir"/startvacuumtube -t "$pkgdir"/usr/bin/
+
+	install -Dm644 flatpak/rocks.shy.VacuumTube.metainfo.xml -t "$pkgdir"/usr/share/metainfo/
+	install -Dm644 flatpak/rocks.shy.VacuumTube.desktop -t "$pkgdir"/usr/share/applications/
+	install -Dm644 assets/icon.svg "$pkgdir"/usr/share/icons/hicolor/scalable/apps/rocks.shy.VacuumTube.svg
+
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/"$pkgname"/LICENSE
+}
+
+sha512sums="
+73bbcd05bd4ef5e411e8b699ca8fca7ba8b66fa8c51691aa2ad114cd75f8b434b69a5cb3024af5fe1e24c8aff5cd02dca2f4a8aaeebed8f32aa3f44324f9bd58  VacuumTube-2.1.1.tar.gz
+4e77c46a7840ec6cee8cb6089e1e8d0697bce779187d3e05f1e077350c8c5dd5404526b44d579fc6f4049e658685631de61e7d75f168ec30ecc09c124e54d2af  startvacuumtube
+"

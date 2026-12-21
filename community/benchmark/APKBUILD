@@ -1,0 +1,44 @@
+# Contributor: Duncan Bellamy <dunk@denkimushi.com>
+# Maintainer: Duncan Bellamy <dunk@denkimushi.com>
+pkgname=benchmark
+pkgver=1.10.0
+pkgrel=0
+pkgdesc="microbenchmark support library"
+url="https://github.com/google/benchmark"
+arch="all"
+license="Apache-2.0"
+makedepends="cmake doxygen gtest-dev samurai"
+subpackages="$pkgname-dev $pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/google/benchmark/archive/v$pkgver.tar.gz"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		_cmake_crossopts="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build \
+		-G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DBENCHMARK_ENABLE_ASSEMBLY_TESTS=OFF \
+		-DBENCHMARK_ENABLE_DOXYGEN=ON \
+		-DBENCHMARK_ENABLE_LTO=ON \
+		-DBENCHMARK_ENABLE_WERROR=OFF \
+		-DBENCHMARK_USE_BUNDLED_GTEST=OFF \
+		$_cmake_crossopts .
+	cmake --build build
+}
+
+check() {
+	cd build
+	ctest
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+a75672db9ae72a54bb5436c3c16b2eb186eec45ef6b8b5bd0ffbc62a150bd7b8aaeeb937239d166492306b3f3c36a244be5a73253d697d24cc50961def500e0f  benchmark-1.10.0.tar.gz
+"

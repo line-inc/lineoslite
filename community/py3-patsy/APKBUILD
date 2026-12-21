@@ -1,0 +1,40 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+# Maintainer: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+pkgname=py3-patsy
+pkgver=1.0.3
+pkgrel=0
+pkgdesc="Describing statistical models in Python using symbolic formulas"
+url="https://github.com/pydata/patsy"
+arch="noarch"
+license="BSD-2-Clause"
+depends="
+	python3
+	py3-numpy
+	py3-scipy
+	"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest-xdist py3-pytest-cov"
+subpackages="$pkgname-pyc"
+source="https://github.com/pydata/patsy/archive/v$pkgver/patsy-$pkgver.tar.gz"
+builddir="$srcdir/patsy-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -n auto
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+51e8e8eae9a1807c844ee21f7caaa95b81ea48d04c3c2dfaf58e4fec46b4027211bf78362e1a81ae8e0ee094b8a22f373891e3276fcff7428433efcab6749437  patsy-1.0.3.tar.gz
+"

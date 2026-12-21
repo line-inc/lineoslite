@@ -1,0 +1,120 @@
+--- a/index.js
++++ b/index.js
+@@ -432,36 +432,92 @@
+         }
+       }
+     } else if (process.arch === 'ppc64') {
+-      try {
+-        return require('./tailwindcss-oxide.linux-ppc64-gnu.node')
+-      } catch (e) {
+-        loadErrors.push(e)
+-      }
+-      try {
+-        const binding = require('@tailwindcss/oxide-linux-ppc64-gnu')
+-        const bindingPackageVersion = require('@tailwindcss/oxide-linux-ppc64-gnu/package.json').version
+-        if (bindingPackageVersion !== '4.3.3' && process.env.NAPI_RS_ENFORCE_VERSION_CHECK && process.env.NAPI_RS_ENFORCE_VERSION_CHECK !== '0') {
+-          throw new Error(`Native binding package version mismatch, expected 4.3.3 but got ${bindingPackageVersion}. You can reinstall dependencies to fix this issue.`)
++      if (isMusl()) {
++        try {
++          return require('./tailwindcss-oxide.linux-ppc64-musl.node')
++        } catch (e) {
++          loadErrors.push(e)
+         }
+-        return binding
+-      } catch (e) {
+-        loadErrors.push(e)
++        try {
++          const binding = require('@tailwindcss/oxide-linux-ppc64-musl')
++          const bindingPackageVersion = require('@tailwindcss/oxide-linux-ppc64-musl/package.json').version
++          if (bindingPackageVersion !== '4.3.3' && process.env.NAPI_RS_ENFORCE_VERSION_CHECK && process.env.NAPI_RS_ENFORCE_VERSION_CHECK !== '0') {
++            throw new Error(`Native binding package version mismatch, expected 4.3.3 but got ${bindingPackageVersion}. You can reinstall dependencies to fix this issue.`)
++          }
++          return binding
++        } catch (e) {
++          loadErrors.push(e)
++        }
++      } else {
++        try {
++          return require('./tailwindcss-oxide.linux-ppc64-gnu.node')
++        } catch (e) {
++          loadErrors.push(e)
++        }
++        try {
++          const binding = require('@tailwindcss/oxide-linux-ppc64-gnu')
++          const bindingPackageVersion = require('@tailwindcss/oxide-linux-ppc64-gnu/package.json').version
++          if (bindingPackageVersion !== '4.3.3' && process.env.NAPI_RS_ENFORCE_VERSION_CHECK && process.env.NAPI_RS_ENFORCE_VERSION_CHECK !== '0') {
++            throw new Error(`Native binding package version mismatch, expected 4.3.3 but got ${bindingPackageVersion}. You can reinstall dependencies to fix this issue.`)
++          }
++          return binding
++        } catch (e) {
++          loadErrors.push(e)
++        }
+       }
+     } else if (process.arch === 's390x') {
+-      try {
+-        return require('./tailwindcss-oxide.linux-s390x-gnu.node')
+-      } catch (e) {
+-        loadErrors.push(e)
++      if (isMusl()) {
++        try {
++          return require('./tailwindcss-oxide.linux-s390x-musl.node')
++        } catch (e) {
++          loadErrors.push(e)
++        }
++        try {
++          const binding = require('@tailwindcss/oxide-linux-s390x-musl')
++          const bindingPackageVersion = require('@tailwindcss/oxide-linux-s390x-musl/package.json').version
++          if (bindingPackageVersion !== '4.3.3' && process.env.NAPI_RS_ENFORCE_VERSION_CHECK && process.env.NAPI_RS_ENFORCE_VERSION_CHECK !== '0') {
++            throw new Error(`Native binding package version mismatch, expected 4.3.3 but got ${bindingPackageVersion}. You can reinstall dependencies to fix this issue.`)
++          }
++          return binding
++        } catch (e) {
++          loadErrors.push(e)
++        }
++      } else {
++        try {
++          return require('./tailwindcss-oxide.linux-s390x-gnu.node')
++        } catch (e) {
++          loadErrors.push(e)
++        }
++        try {
++          const binding = require('@tailwindcss/oxide-linux-s390x-gnu')
++          const bindingPackageVersion = require('@tailwindcss/oxide-linux-s390x-gnu/package.json').version
++          if (bindingPackageVersion !== '4.3.3' && process.env.NAPI_RS_ENFORCE_VERSION_CHECK && process.env.NAPI_RS_ENFORCE_VERSION_CHECK !== '0') {
++            throw new Error(`Native binding package version mismatch, expected 4.3.3 but got ${bindingPackageVersion}. You can reinstall dependencies to fix this issue.`)
++          }
++          return binding
++        } catch (e) {
++          loadErrors.push(e)
++        }
+       }
+-      try {
+-        const binding = require('@tailwindcss/oxide-linux-s390x-gnu')
+-        const bindingPackageVersion = require('@tailwindcss/oxide-linux-s390x-gnu/package.json').version
+-        if (bindingPackageVersion !== '4.3.3' && process.env.NAPI_RS_ENFORCE_VERSION_CHECK && process.env.NAPI_RS_ENFORCE_VERSION_CHECK !== '0') {
+-          throw new Error(`Native binding package version mismatch, expected 4.3.3 but got ${bindingPackageVersion}. You can reinstall dependencies to fix this issue.`)
++    } else if (process.arch === 'ia32') {
++      if (isMusl()) {
++        try {
++          return require('./tailwindcss-oxide.linux-i586-musl.node')
++        } catch (e) {
++          loadErrors.push(e)
+         }
+-        return binding
+-      } catch (e) {
+-        loadErrors.push(e)
++        try {
++          const binding = require('@tailwindcss/oxide-linux-i586-musl')
++          const bindingPackageVersion = require('@tailwindcss/oxide-linux-i586-musl/package.json').version
++          if (bindingPackageVersion !== '4.3.3' && process.env.NAPI_RS_ENFORCE_VERSION_CHECK && process.env.NAPI_RS_ENFORCE_VERSION_CHECK !== '0') {
++            throw new Error(`Native binding package version mismatch, expected 4.3.3 but got ${bindingPackageVersion}. You can reinstall dependencies to fix this issue.`)
++          }
++          return binding
++        } catch (e) {
++          loadErrors.push(e)
++        }
++      } else {
++        loadErrors.push(new Error(`Unsupported architecture on Linux: ${process.arch} (glibc)`))
+       }
+     } else {
+       loadErrors.push(new Error(`Unsupported architecture on Linux: ${process.arch}`))

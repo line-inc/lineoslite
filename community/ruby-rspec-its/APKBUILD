@@ -1,0 +1,44 @@
+# Maintainer: Will Sinatra <wpsinatra@gmail.com>
+pkgname=ruby-rspec-its
+_gemname=${pkgname#ruby-}
+pkgver=2.0.0
+pkgrel=2
+pkgdesc="RSpec extension gem for attribute matching"
+url="https://rubygems.org/gems/rspec-its"
+arch="noarch"
+license="MIT"
+checkdepends="ruby-rake ruby-rspec ruby-bunder"
+depends="ruby ruby-rspec-core ruby-rspec-expectations"
+source="$pkgname-$pkgver.tar.gz::https://github.com/rspec/rspec-its/archive/refs/tags/v$pkgver.tar.gz
+	gemspec.patch"
+builddir="$srcdir/$_gemname-$pkgver"
+options="!check" # Depends on ruby-cucumber, which is not packaged yet.
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	rake
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install --local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Clean-up...
+	rm -r "$gemdir"/cache \
+		"$gemdir"/build_info \
+		"$gemdir"/doc \
+		"$gemdir"/extensions
+	rmdir "$gemdir"/plugins || true
+}
+sha512sums="
+a31b0bdff78269ee96c4f93f56d7e7cf741c6d93f40609854c44e85979f9bd44da5457b48e664b7c2f45841dfb74963662300044ca9fecd8347dd7a6b7c7dda2  ruby-rspec-its-2.0.0.tar.gz
+524257b99bbe24f49b8d8f177e2e7933e94834874e083d2e95a94999ddf78b7f9fb997133fa3202870dd51c7298282e765208c5281fc3681d6584aa5574d9175  gemspec.patch
+"

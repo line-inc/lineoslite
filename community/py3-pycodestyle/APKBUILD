@@ -1,0 +1,44 @@
+# Contributor: Leonardo Arena <rnalrd@alpinelinux.org>
+# Contributor: Keith Maxwell <keith.maxwell@gmail.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=py3-pycodestyle
+_pkgname=pycodestyle
+pkgver=2.15.0
+pkgrel=0
+pkgdesc="Check your Python code against some of the style conventions in PEP 8"
+url="https://pypi.org/project/pycodestyle/"
+arch="noarch"
+license="MIT"
+depends="python3"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/PyCQA/$_pkgname/archive/$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+replaces="py-pycodestyle" # Backwards compatibility
+provides="py-pycodestyle=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	mkdir -p "$pkgdir"/usr/bin
+	ln -s pycodestyle "$pkgdir"/usr/bin/pycodestyle-3
+
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+fdf6719a49283e46388dd9cf790c344041ce913c565ee6120f3bcafe650f2d181af9a11670de883fb64d1bfb2fab46ab81d73c640dcf478d7c216a7b4df0c7dd  py3-pycodestyle-2.15.0.tar.gz
+"

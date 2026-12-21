@@ -1,0 +1,42 @@
+# Contributor: Luca Weiss <luca@lucaweiss.eu>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=ayatana-indicator-keyboard
+pkgver=26.6.3
+pkgrel=0
+pkgdesc="Ayatana Indicator Keyboard Applet"
+url="https://github.com/AyatanaIndicators/ayatana-indicator-keyboard"
+arch="all"
+license="GPL-3.0-only"
+makedepends="
+	accountsservice-dev
+	cmake
+	cmake-extras
+	eudev-dev
+	glib-dev
+	intltool
+	libayatana-common-dev
+	libx11-dev
+	libxkbcommon-dev
+	libxklavier-dev
+	samurai
+	"
+subpackages="$pkgname-dev $pkgname-lang"
+source="https://github.com/AyatanaIndicators/ayatana-indicator-keyboard/archive/$pkgver/ayatana-indicator-keyboard-$pkgver.tar.gz"
+options="!check" # No tests
+
+build() {
+	cmake -B build \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+8f743d73e03f17154da1b1b4490f20819783b17e9196531c0859172a1526d993e988a666e7dc15c204946c1096aa92ba044a883274e824f25cd40f86acbc8540  ayatana-indicator-keyboard-26.6.3.tar.gz
+"

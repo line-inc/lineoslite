@@ -1,0 +1,92 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=starship
+pkgver=1.27.0
+pkgrel=0
+pkgdesc="Minimal, blazing-fast and infinitely customizable prompt for any shell"
+url="https://starship.rs"
+arch="all"
+license="ISC"
+makedepends="
+	cargo
+	cargo-auditable
+	dbus-dev
+	openssl-dev>3
+	zlib-ng-dev
+	"
+checkdepends="tzdata"
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	$pkgname-zsh-plugin:_zsh_plugin:noarch
+	"
+source="https://github.com/starship/starship/archive/v$pkgver/starship-$pkgver.tar.gz
+	starship.plugin.zsh
+
+	rustix-1.1.6.patch
+	"
+options="net" # fetching dependencies
+
+# test process exits with SIGTRAP on the riscv64 CI
+[ "$CARCH" = "riscv64" ] && options="$options !check"
+
+prepare() {
+	cargo fetch --target="$CTARGET" --locked
+
+	default_prepare
+
+	# Rust target triple.
+	local target=$(rustc -vV | sed -n 's/host: //p')
+
+	# Build against system-provided libz-ng.
+	mkdir -p .cargo
+	cat >> .cargo/config.toml <<-EOF
+		[target.$target]
+		z-ng = { rustc-link-lib = ["z-ng"], rustc-cfg = ["zng"] }
+	EOF
+
+	# Update after patching Cargo.toml.
+	cargo fetch --target="$CTARGET"
+}
+
+build() {
+	cargo auditable build --frozen --release
+
+	local i; for i in bash fish zsh; do
+		./target/release/starship completions $i > target/starship.$i
+	done
+}
+
+check() {
+	# tests fail with this
+	unset GIT_CEILING_DIRECTORIES
+	# Some tests sporadically fail, try to repeat 3 times before failing.
+	local i; for i in $(seq 0 3); do
+		[ $i -eq 0 ] || msg "Retrying ($i/3)..."
+		cargo test --frozen && return 0
+		sleep 1
+	done
+	return 1
+}
+
+package() {
+	install -D -m755 target/release/starship -t "$pkgdir"/usr/bin/
+	install -D -m644 target/starship.bash "$pkgdir"/usr/share/bash-completion/completions/starship
+	install -D -m644 target/starship.fish "$pkgdir"/usr/share/fish/vendor_completions.d/starship.fish
+	install -D -m644 target/starship.zsh "$pkgdir"/usr/share/zsh/site-functions/_starship
+}
+
+_zsh_plugin() {
+	pkgdesc="$pkgdesc (Zsh plugin)"
+	depends="$pkgname=$pkgver-r$pkgrel"
+
+	install -D -m644 "$srcdir"/starship.plugin.zsh \
+		-t "$subpkgdir"/usr/share/zsh/plugins/starship/
+}
+
+sha512sums="
+55416d88127d922b65c5170417fc4850cdaef50e542c01f5e2055b7c4d78fbcff4292211cf459a6367b644a8305f4701add460661c2094e53308da2f54ab33a5  starship-1.27.0.tar.gz
+384a3b84b103005d347ef76c9a61f8c5e21cc97f17f195cff157f71f42dbd76fd6f54f93715cbebbee2eab70a275e39917334721fa21d130bd715a7b6334418b  starship.plugin.zsh
+e15a76f08309c982c4ceda714e946e7893a7f28109b3f17f5d6da92598fe2e48bdb84f34b85f34086074e7abb69b2a9fd98b83bfd55d27f242795eb0363981dc  rustix-1.1.6.patch
+"

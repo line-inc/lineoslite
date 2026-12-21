@@ -1,0 +1,36 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=grcov
+pkgver=0.10.7
+pkgrel=0
+pkgdesc="Rust tool to collect and aggregate code coverage data"
+url="https://github.com/mozilla/grcov"
+arch="x86_64 armv7 armhf aarch64 x86 ppc64le" # Limited by cargo
+license="MPL-2.0"
+depends="gcc" # gcov
+makedepends="cargo cargo-auditable"
+options="net !check" # Failing due to utf-8 (locale?)
+source="$pkgname-$pkgver.tar.gz::https://github.com/mozilla/grcov/archive/v$pkgver.tar.gz"
+
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/grcov -t "$pkgdir"/usr/bin
+}
+
+sha512sums="
+dac7f6691c49c51f30d1ed6cb0dfe3c5c598a5ee3dd19181fe56d71fe752b377c6505d8d99f5ba26e8476596ed371b1c517624854a6890b03f903700b422c51f  grcov-0.10.7.tar.gz
+"

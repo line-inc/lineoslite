@@ -1,0 +1,10 @@
+LineOS Lite Secure Boot files
+
+shimx64.efi, mmx64.efi (MokManager), fbx64.efi (fallback): shim 16.1 signed
+by Microsoft, from Debian 13 (packages shim-signed 1.51~1+deb13u1+16.1-2~deb13u1
+and shim-helpers-amd64-signed 1+16.1+2~deb13u1). Unchanged; see
+/usr/share/licenses/lineos-lite-secureboot/shim-copyright.
+
+GRUB and the kernels are signed with a key made on each computer
+(/etc/lineos-lite/secureboot), enrolled once with MokManager.
+sbat.csv: SBAT data built into the LineOS Lite GRUB.

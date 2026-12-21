@@ -1,0 +1,41 @@
+# Contributor: Guy Godfroy <guy.godfroy@gugod.fr>
+# Maintainer: Guy Godfroy <guy.godfroy@gugod.fr>
+pkgname=go-tools
+pkgver=0.52.0
+pkgrel=1
+pkgdesc="Go tools"
+url="https://pkg.go.dev/golang.org/x/tools"
+arch="all"
+license="BSD-3-Clause"
+makedepends="go"
+source="$pkgname-$pkgver.tar.gz::https://github.com/golang/tools/archive/refs/tags/v$pkgver.tar.gz"
+# net: go deps
+# !check: tests are failing, and community/gopls which is based on the same
+# repo has the checks disabled too, so no further investigation was done.
+options="net !check"
+builddir="$srcdir/tools-$pkgver"
+
+prepare() {
+	default_prepare
+	mkdir -p bin
+}
+
+build() {
+	go build -v -o bin ./cmd/...
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -m755 -d "$pkgdir"/usr/bin
+	for bin in bin/*
+	do
+		install -m755 $bin "$pkgdir"/usr/bin
+	done
+}
+
+sha512sums="
+b8de56605a6ae94ad110d4c99eb3662093e81ef531b8e74626c16efea373a61f4c767b5caad296de1a0227f6c102f4eb45b8569f04d7b1f7a9d28e674ae15ee6  go-tools-0.52.0.tar.gz
+"

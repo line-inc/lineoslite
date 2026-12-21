@@ -1,0 +1,70 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=postgresql-pg_partman
+_projname=pg_partman
+pkgver=5.5.1
+pkgrel=0
+pkgdesc="Partition management extension for PostgreSQL"
+url="https://github.com/pgpartman/pg_partman"
+arch="all"
+license="PostgreSQL"
+_depends_scripts="
+	py3-psycopg2
+	python3
+	"
+makedepends="
+	$_depends_scripts
+	postgresql-dev
+	"
+subpackages="
+	$pkgname-scripts:_scripts:noarch
+	$pkgname-bitcode
+	$pkgname-doc
+	"
+source="https://github.com/pgpartman/pg_partman/archive/v$pkgver/$_projname-$pkgver.tar.gz
+	fix-python-shebang.patch
+	"
+builddir="$srcdir/$_projname-$pkgver"
+options="!check"  # tests require running PostgreSQL
+
+# secfixes:
+#   5.5.1-r0:
+#     - CVE-2026-61781
+#     - CVE-2026-61817
+#     - CVE-2026-61818
+#     - CVE-2026-61819
+#     - CVE-2026-61820
+#     - CVE-2026-61821
+#     - CVE-2026-61822
+
+build() {
+	make
+}
+
+package() {
+	depends="postgresql$(pg_config --major-version)"
+
+	make DESTDIR="$pkgdir" install
+}
+
+_scripts() {
+	pkgdesc="$pkgdesc - Python scripts"
+	depends="$pkgname=$pkgver-r$pkgrel $_depends_scripts"
+	# Declare it as a "soft dependency", so the user can opt-out from installing.
+	install_if="$pkgname=$pkgver-r$pkgrel"
+
+	amove usr/libexec/postgresql*/*.py
+}
+
+bitcode() {
+	pkgdesc="$pkgdesc (bitcode for JIT)"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	install_if="postgresql$(pg_config --major-version)-jit $pkgname=$pkgver-r$pkgrel"
+
+	amove usr/lib/postgresql*/bitcode
+}
+
+sha512sums="
+a94093d63de399c888f34a5ab4150848fe00a41175376e3ff035e09c5e6b3c270972fe4ae85d8b91bf80848b237ba8c3474007195669d2dca12fdf443e2e1363  pg_partman-5.5.1.tar.gz
+e3cdd19267b6fc73173c05b0bcc33038f9c7dc8d53ec348ec2a641de03695c247522a503867cd93a750964c05b4fa17d6dc5f4f21e9673925d0656a90a4afb79  fix-python-shebang.patch
+"

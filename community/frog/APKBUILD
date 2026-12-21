@@ -1,0 +1,33 @@
+# Contributor: Maarten van Gompel <proycon@anaproy.nl>
+# Maintainer: Maarten van Gompel <proycon@anaproy.nl>
+pkgname=frog
+pkgver=0.35.1
+pkgrel=0
+pkgdesc="Integration of natural language processing models for Dutch"
+options="!check"
+arch="all"
+url="https://github.com/LanguageMachines/frog"
+license="GPL-3.0-only"
+depends="frogdata"
+makedepends="libtool ticcutils-dev ucto-dev libfolia-dev timbl-dev
+	mbt-dev mbtserver-dev icu-dev libxml2-dev libexttextcat-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/LanguageMachines/frog/releases/download/v$pkgver/frog-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--localstatedir=/var
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+6e7ff9ceecc882274d1f2e249aa6c515e0a72a1e01a820a977f5f6757a0856b5ab38033e84ad4c417a59ea104acc1b702579c91b8f488c17c4e1f9ebfa0cb69d  frog-0.35.1.tar.gz
+"

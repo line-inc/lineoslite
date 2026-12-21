@@ -1,0 +1,31 @@
+# Maintainer: Oliver Smith <ollieparanoid@postmarketos.org>
+pkgname=vermin
+pkgver=1.9.2
+pkgrel=0
+pkgdesc="Detect the minimum Python versions needed to run code"
+url="https://github.com/netromdk/vermin"
+arch="noarch"
+license="MIT"
+makedepends="py3-setuptools py3-gpep517 py3-installer py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/netromdk/vermin/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 runtests.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+e37aceb6e70397a600af8b1fabcb3c1d61988651b182d7f6f2adbcfa89f0b5982eab1f9407805d33f60ad57e0d7d7801ef3233c5dd9bbc2c0a38ebe96c0be3d7  vermin-1.9.2.tar.gz
+"

@@ -1,0 +1,62 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-imap-tools
+_pyname="imap-tools"
+pkgver=1.16.0
+pkgrel=0
+arch="noarch"
+pkgdesc="Work with email and mailbox by IMAP"
+url="https://pypi.python.org/project/imap-tools"
+license="Apache-2.0"
+makedepends="
+	py3-setuptools
+	py3-gpep517
+	py3-wheel
+	"
+checkdepends="
+	py3-pytest
+	py3-mock
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/ikvk/imap_tools/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir"/imap_tools-$pkgver
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+# ConnectionTest:test_connection, IdleTest::test_idle, MessageTest::test_attributes,
+# 	MessageTest::test_live FoldersTest::test_folders, MailboxTest:testa_action:
+# 	Requires manual setup of imap server
+# 	See https://github.com/ikvk/imap_tools/issues/215
+# tests/test_mailbox.py::LoginQuotingTest::test_login_quotes_plain_usernameo
+# tests/test_mailbox.py::LoginQuotingTest::test_login_quotes_username_with_special_chars
+#   Error:AttributeError: Mock object has no attribute '_encoding'
+#   Caused by 3.14.7
+#   See https://github.com/ikvk/imap_tools/issues/271
+#
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -v \
+		--deselect tests/test_connection.py::ConnectionTest::test_connection \
+		--deselect tests/test_idle.py::IdleTest::test_idle \
+		--deselect tests/test_message.py::MessageTest::test_attributes \
+		--deselect tests/test_message.py::MessageTest::test_live \
+		--deselect tests/test_folders.py::FoldersTest::test_folders \
+		--deselect tests/test_mailbox.py::MailboxTest::test_action \
+		--deselect tests/test_mailbox.py::LoginQuotingTest::test_login_quotes_plain_username \
+		--deselect tests/test_mailbox.py::LoginQuotingTest::test_login_quotes_username_with_special_chars
+}
+
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+80ad06568696c76c2e8ce2885a46534056f67fe7d681c8eaeb8ab2b08dcb299967b2e9111ceaefe7be40b8ad97ca131e18bb5305efa4d1836671abcb2ebcd40b  py3-imap-tools-1.16.0.tar.gz
+"

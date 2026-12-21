@@ -1,0 +1,39 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=miniupnpc
+pkgver=2.3.5
+pkgrel=0
+pkgdesc="Library and tool to control NAT in UPnP-enabled routers"
+url="http://miniupnp.free.fr"
+arch="all"
+license="BSD-3-Clause"
+makedepends="bsd-compat-headers py3-setuptools python3-dev"
+subpackages="$pkgname-dev py3-$pkgname:_py3 $pkgname-doc"
+source="http://miniupnp.free.fr/files/miniupnpc-$pkgver.tar.gz
+	includes.patch
+	"
+
+build() {
+	make
+	python3 setup.py build
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr install
+	python3 setup.py install --skip-build --root="$pkgdir"
+}
+
+_py3() {
+	pkgdesc="Python bindings for miniupnpc"
+
+	amove usr/lib/python3*
+}
+
+sha512sums="
+b0e900791e93705fa9f25499f7373001cc95a257cbf8f0358d00533e851d746c2157012f2fef7e1884eaf730615e2b06a218ab2a83097736148cc3cc6cbf8bd7  miniupnpc-2.3.5.tar.gz
+fcb593e17e947c7b610d4380c6642a57611fb6ab6151ce35cc69319c348b595c9b08327876b5f093f5035827161cba81a986623a1b23cdb2f4dd340b9449de69  includes.patch
+"

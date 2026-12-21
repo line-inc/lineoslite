@@ -1,0 +1,72 @@
+# Contributor: Peter Shkenev <santurysim@gmail.com>
+# Maintainer: Peter Shkenev <santurysim@gmail.com>
+pkgname=xfe
+pkgver=2.1.7
+pkgrel=0
+pkgdesc="MS-Explorer or Commander like file manager for X"
+url="http://roland65.free.fr/xfe/index.php?page=home"
+arch="all"
+license="GPL-2.0-only"
+makedepends="
+	fox-dev
+	libx11-dev
+	freetype-dev
+	libxft-dev
+	xcb-util-dev
+	gettext-dev
+	intltool
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-lang
+	$pkgname-xfi
+	$pkgname-xfp
+	$pkgname-xfw
+	$pkgname-xfa
+	"
+source="
+	https://downloads.sourceforge.net/xfe/xfe-$pkgver.tar.xz
+	"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+xfi() {
+	pkgdesc="$pkgdesc (image viewer)"
+	amove usr/bin/xfi
+}
+
+xfp() {
+	pkgdesc="$pkgdesc (DEB/RPM package viewer)"
+	amove usr/bin/xfp
+}
+
+xfw() {
+	pkgdesc="$pkgdesc (text editor)"
+	amove usr/bin/xfw
+}
+
+xfa() {
+	pkgdesc="$pkgdesc (archive viewer)"
+	amove usr/bin/xfa
+}
+
+sha512sums="
+f6fa6f547fd0bdaf4d2e56dc61ea77fcc73a1f1a1d3bbac8bbc4f22d28a0421359811cc760f63c30899955e6133996a8e2b506048ff3c87f829586e7e7be7998  xfe-2.1.7.tar.xz
+"

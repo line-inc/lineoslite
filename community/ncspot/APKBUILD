@@ -1,0 +1,53 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+maintainer="Leon White <badfunkstripe@gmail.com>"
+pkgname=ncspot
+pkgver=1.5.1
+pkgrel=0
+pkgdesc="Cross-platform ncurses Spotify client inspired by ncmpc and the likes"
+url="https://github.com/hrkfdn/ncspot"
+arch="all"
+license="BSD-2-Clause"
+makedepends="
+	cargo
+	cargo-auditable
+	cmake
+	libxcb-dev
+	openssl-dev>3
+	pulseaudio-dev
+	python3
+	samurai
+	"
+source="https://github.com/hrkfdn/ncspot/archive/v$pkgver/ncspot-$pkgver.tar.gz
+	rustix.patch
+	"
+
+# Build with crossterm_backend, the default, instead of ncurses_backend
+# (ncurses-rs is archived), and enable cover and share_selection.
+_cargo_opts="
+	--frozen
+	--no-default-features
+	--features share_clipboard,pulseaudio_backend,mpris,notify,cover,share_selection,crossterm_backend
+	"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build $_cargo_opts --release
+}
+
+check() {
+	cargo test $_cargo_opts
+}
+
+package() {
+	install -D -m755 target/release/$pkgname -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+e8a56ccb4349c0b14cad280075b9b1f0d105aeeaea537a234535afa1dd21c190f74a1de9edef1ea39bd65133fd17dde911aec452ddc69f3f05b1693bb9905918  ncspot-1.5.1.tar.gz
+7748edabb9f74ca54d7e29885744825f0ffc8ffae88ccda958a2bb7f0731fcba1f3c7b42290d7cd4772e8f0a9e3042894e75b18925268103feef59363824b0f7  rustix.patch
+"

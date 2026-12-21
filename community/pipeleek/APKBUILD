@@ -1,0 +1,33 @@
+# Contributor: Jonas <spameier+alpine@proton.me>
+# Maintainer: Jonas <spameier+alpine@proton.me>
+pkgname=pipeleek
+pkgver=1.5.3
+pkgrel=0
+pkgdesc="Pipeleek scans CI/CD logs and artifacts to detect leaked secrets and pivot from them"
+url="https://compasssecurity.github.io/pipeleek/"
+# armhf, armv7, x86: ulikunitz/xz/lzma
+# ppc64le, riscv64, s390x: headzoo/surf/agent
+arch="all !armhf !armv7 !ppc64le !riscv64 !s390x !x86"
+license="MIT"
+makedepends="go"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/CompassSecurity/pipeleek/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-$pkgver/cmd/pipeleek"
+options="net"
+
+build() {
+	go build
+}
+
+check() {
+	go test -timeout 1h ./...
+}
+
+package() {
+	install -Dm755 "$builddir/pipeleek" -t "$pkgdir/usr/bin/"
+	install -Dm644 "$srcdir/$pkgname-$pkgver/LICENSE" -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
+
+sha512sums="
+b87c35f8a74b9d09185fb5523d7d47dcd02b7df9987287f1412faf39a13189760ff603693bf3f731eca494658258422c9ed58452f8541373819684cc0867ca96  pipeleek-1.5.3.tar.gz
+"

@@ -1,0 +1,42 @@
+# Maintainer: Maria Lisina <sekoohaka.sarisan@gmail.com>
+pkgname=telegram-bot-api
+pkgver=10.5
+pkgrel=0
+# they don't tag releases
+_commit=5df614c91dab8662cfbb24a501ec89949fdcfebb
+_td_commit=f10611ee1f03f91ddae8185483a1ccfd3d664668
+pkgdesc="Telegram Bot API server"
+url="https://core.telegram.org/bots"
+arch="all !s390x" # td fails to build on big-endian
+license="BSL-1.0"
+makedepends="cmake gperf linux-headers openssl-dev samurai zlib-dev"
+source="$pkgname-$_commit.tar.gz::https://github.com/tdlib/telegram-bot-api/archive/$_commit.tar.gz
+	td-$_td_commit.tar.gz::https://github.com/tdlib/td/archive/$_td_commit.tar.gz
+	"
+options="!check" # package doesn't have a testsuite
+
+builddir="$srcdir/$pkgname-$_commit"
+
+prepare() {
+	default_prepare
+
+	rm -fr "$builddir/td"
+	ln -sf "$srcdir/td-$_td_commit" "$builddir/td"
+}
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr
+
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+3458381a3d5b2e8c394027ca13d042cd0aebe3315149807317b952a5a58a02bbad00cad909cc83242a2022cf838ef872dc8c6d3025d78c6e6dd11727bfa118f9  telegram-bot-api-5df614c91dab8662cfbb24a501ec89949fdcfebb.tar.gz
+683bbce0ce41ca38bfc60da28b8eaff4e5c4d50093b581a29ad722d80f92498da8ce6012667a83b259af721c081d811042a073735ccae97d9b67f4c2eaa3907f  td-f10611ee1f03f91ddae8185483a1ccfd3d664668.tar.gz
+"

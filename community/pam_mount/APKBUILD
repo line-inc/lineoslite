@@ -1,0 +1,59 @@
+# Maintainer: John Vogel <jvogel@stygian.me>
+maintainer="John Vogel <jvogel@stygian.me>"
+pkgname=pam_mount
+pkgver=2.23
+pkgrel=0
+pkgdesc="Pluggable Authentication Module that can mount volumes for a user session"
+url="https://codeberg.org/jengelh/pam_mount"
+arch="all"
+license="LGPL-2.1-or-later"
+makedepends="
+	cryptsetup-dev
+	libhx-dev
+	libxml2-dev
+	linux-pam-dev
+	openssl-dev
+	pcre2-dev
+	perl
+	util-linux-dev
+	zstd
+	"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	libcryptmount
+	"
+source="https://inai.de/files/pam_mount/pam_mount-$pkgver.tar.zst
+	0001-src-loop.c-add-missing-include.patch"
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--host=$CHOST \
+		--build=$CBUILD \
+		--sysconfdir=/etc \
+		--localstatedir=/var \
+		--with-rundir=/run \
+		--with-slibdir=/usr/lib \
+		--disable-dependency-tracking
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+libcryptmount() {
+	pkgdesc="$pkgdesc (libcryptmount library)"
+
+	amove usr/lib/libcryptmount.so.*
+}
+
+sha512sums="
+83604e309303890dd39ec2e8b793e8b41e12ec5993c11d6e893a66ef38df798c3a505c89191049cfdaeff3a682c89501e1eb7b416b1880b21bcc96ae8df20062  pam_mount-2.23.tar.zst
+c798d137fdb8aa3d9e413b4dbd9604da04ee218bedb2d80756d39492c34f0a41c28864630be11dd5c24eb07a7b34c6ed7deba3e6639035f2de96117e88bfb64c  0001-src-loop.c-add-missing-include.patch
+"

@@ -1,0 +1,39 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-timecop
+_gemname=${pkgname#ruby-}
+pkgver=0.9.11
+pkgrel=1
+pkgdesc="A gem providing 'time travel' and 'time freezing' capabilities"
+url="https://github.com/travisjeffery/timecop"
+arch="noarch"
+license="MIT"
+depends="ruby"
+options="!check"  # tests require dependencies we don't have yet
+source="$pkgname-$pkgver.tar.gz::https://github.com/travisjeffery/$_gemname/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$_gemname-$pkgver"
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install --local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Remove unnecessary files.
+	cd "$gemdir"
+	rm -r cache/ build_info/ doc/ extensions/
+	rmdir plugins || true
+	cd gems/$_gemname-$pkgver
+	rm -r Rakefile README* LICENSE
+}
+
+sha512sums="
+0669f6883ad87c22dfbbeb581d14c9c6b6a9286568e4474979e3021adc306d9828acc48f6f9194c0be62af6d2bd4dd916cbe27683a79fe8a065939106051c58c  ruby-timecop-0.9.11.tar.gz
+"

@@ -1,0 +1,57 @@
+# Contributor: Sam Dodrill <shadowh511@gmail.com>
+# Contributor: TBK <alpine@jjtc.eu>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=py3-virtualenv
+pkgver=21.14.13
+pkgrel=0
+pkgdesc="Virtual Python3 Environment builder"
+url="https://virtualenv.pypa.io/en/latest/"
+arch="noarch"
+license="MIT"
+depends="py3-platformdirs py3-distlib py3-filelock py3-python-discovery"
+makedepends="
+	py3-gpep517
+	py3-hatchling
+	py3-hatch-vcs
+	py3-wheel
+	"
+checkdepends="
+	musl-locales
+	py3-flaky
+	py3-pytest-env
+	py3-pytest-mock
+	py3-pytest-timeout
+	py3-pytest-xdist
+	py3-time-machine
+	python3-dev
+	bash
+	"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/v/virtualenv/virtualenv-$pkgver.tar.gz"
+builddir="$srcdir/virtualenv-$pkgver"
+options="net" # fetches stuff during tests
+
+replaces="py-virtualenv" # Backwards compatibility
+provides="py-virtualenv=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -n auto -v \
+		-k "not test_can_build_c_extensions"
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+320fdbf35181b377a5e4c807f566d4224d84b2e0dee2f272379684b42649ea165379ae8e931657ca25e62f5d04d75163b84cc6839f884f0d471fe8915971aa38  virtualenv-21.14.13.tar.gz
+"

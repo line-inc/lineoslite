@@ -1,0 +1,60 @@
+# Contributor: Anjandev Momi <anjan@momi.ca>
+# Maintainer: Adam Thiede <me@adamthiede.com>
+pkgname=river
+pkgver=0.5.2
+pkgrel=0
+pkgdesc="Non-monolithic Wayland compositor"
+url="https://codeberg.org/river/river"
+arch="all !armhf !armv7 !x86" # limited by zig aport
+license="GPL-3.0-only"
+makedepends="
+	libevdev-dev
+	libxkbcommon-dev
+	pixman-dev
+	scdoc
+	wayland-dev
+	wayland-protocols
+	wlroots0.20-dev
+	zig
+	"
+depends="xwayland seatd"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="net"
+source="
+	https://codeberg.org/river/river/releases/download/v$pkgver/river-$pkgver.tar.gz
+	"
+
+_buildzigflags="-Dpie -Dxwayland -Dllvm -Dcpu=baseline"
+
+build() {
+	# This installs it to $builddir/out
+	DESTDIR="$builddir/out" zig build \
+		-Doptimize=ReleaseSafe \
+		$_buildzigflags \
+		--prefix /usr install
+}
+
+check() {
+	zig build test $_buildzigflags
+}
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -r out/* "$pkgdir"
+
+	# Fix location of pkgconfig files, must be fixed upstream
+	mkdir -p "$pkgdir"/usr/lib
+	mv "$pkgdir"/usr/share/pkgconfig "$pkgdir"/usr/lib
+}
+
+dev() {
+	default_dev
+	amove usr/share/river-protocols
+}
+
+sha512sums="
+90fea86476e30cf8216c384a5cd398aa59417df2819c79b1e1fe3d6bb1856d592f8650dac9981849124fc58bb5697a11e6e6a1326ea4e894c2fae096b219ff80  river-0.5.2.tar.gz
+"

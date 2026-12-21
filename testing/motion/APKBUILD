@@ -1,0 +1,67 @@
+# Contributor: Katie Holly <holly@fuslvz.ws>
+# Contributor: Łukasz Jendrysik <scadu@yandex.com>
+# Contributor: Mika Havela <mika.havela@gmail.com>
+# Contributor: Patrycja Rosa <alpine@ptrcnull.me>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=motion
+pkgver=4.7.1
+pkgrel=2
+pkgdesc="Detect if a significant part of the picture has changed (e.g. from a webcam)"
+url="https://motion-project.github.io"
+arch="all"
+options="!check"
+license="GPL-2.0-or-later"
+pkgusers="motion"
+pkggroups="motion"
+depends="v4l-utils"
+makedepends="
+	autoconf
+	automake
+	bash
+	gettext-dev
+	v4l-utils-dev
+	linux-headers
+	libjpeg-turbo-dev
+	ffmpeg-dev
+	libmicrohttpd-dev
+	libwebp-dev
+	xz
+	"
+install="$pkgname.pre-install"
+subpackages="$pkgname-doc $pkgname-openrc $pkgname-lang"
+source="https://github.com/Motion-Project/motion/archive/release-$pkgver/motion-$pkgver.tar.gz
+	motion.confd
+	motion.initd
+	"
+
+builddir="$srcdir"/$pkgname-release-$pkgver
+
+prepare() {
+	default_prepare
+	autoreconf -fiv
+}
+
+build() {
+	./configure \
+		--without-pgsql \
+		--without-mysql \
+		--without-sqlite3 \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--without-optimizecpu
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -d -o "$pkgusers" -g "$pkggroups" "$pkgdir"/run/motion
+	install -d -o "$pkgusers" -g "$pkggroups" "$pkgdir"/var/lib/motion    # Default config is configured to store captures here
+	install -Dm644 "$srcdir"/"$pkgname".confd "$pkgdir"/etc/conf.d/"$pkgname"
+	install -Dm755 "$srcdir"/"$pkgname".initd "$pkgdir"/etc/init.d/"$pkgname"
+}
+
+sha512sums="
+77f6f18d7313db5643bf0162f57e2f5ac5ecafb245c55a8a94bb96105b295b3c81ef1482731a01cfadd3479ce1926cff1a61d7fad2d82aa644c22c310d15fd86  motion-4.7.1.tar.gz
+b2a06642244f62ec8f117734f0d9538aedc56da00ad25c5f96e66f4139edaaa0b27f84cf29114c03151f5da40d7ab40aa83fecf2493bce5503b3f8b893383524  motion.confd
+652fca5a556c6ee02b80cd50b0dc91d52d4e7ffd28811df3060274d0751fddb39789276316f82b20c6d19284afb2dc471d146d0dfb24c3d27da339b833aada77  motion.initd
+"

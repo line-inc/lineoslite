@@ -1,0 +1,55 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+# Maintainer: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+pkgname=ruby-json-schema
+_gemname=${pkgname#ruby-}
+pkgver=6.2.1
+pkgrel=1
+pkgdesc="Ruby JSON Schema Validator"
+url="https://github.com/voxpupuli/json-schema"
+arch="noarch"
+license="MIT"
+depends="
+	ruby
+	ruby-addressable
+	ruby-bigdecimal
+	"
+checkdepends="
+	ruby-minitest
+	ruby-rake
+	ruby-test-unit
+	"
+source="https://github.com/voxpupuli/$_gemname/archive/v$pkgver/ruby-json-schema-$pkgver.tar.gz"
+builddir="$srcdir/$_gemname-$pkgver"
+options="!check" # missing dependency: ruby-webmock
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	rake test
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+	local geminstdir="$gemdir/gems/$_gemname-$pkgver"
+
+	gem install --local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Remove unnecessary files.
+	cd "$gemdir"
+	rm -r cache/ build_info/ doc/ extensions/
+	rmdir plugins || true
+
+	cd "$geminstdir"
+	rm -r ./*.md
+
+}
+
+sha512sums="
+7a4cb921bf451d5be4df8ca7ca23a079c40b20d4a015071919de83a9bc601195c8c0338edc53e8b55af667a95a33c18493da7f2d9ed0d75a1113ef70ddf973f8  ruby-json-schema-6.2.1.tar.gz
+"

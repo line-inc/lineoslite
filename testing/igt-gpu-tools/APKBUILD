@@ -1,0 +1,62 @@
+# Contributor: Dennis Krupenik <dennis@krupenik.com>
+# Maintainer: Dennis Krupenik <dennis@krupenik.com>
+pkgname=igt-gpu-tools
+pkgver=2.6
+pkgrel=0
+pkgdesc="collection of tools for development and testing of the DRM drivers"
+url="https://gitlab.freedesktop.org/drm/igt-gpu-tools/"
+arch="x86_64" # intel gpus, aarch64 fails to build
+license="MIT"
+depends_dev="
+	alsa-lib-dev
+	cairo-dev
+	curl-dev
+	elfutils-dev
+	eudev-dev
+	gsl-dev
+	jansson-dev
+	kmod-dev
+	libdrm-dev
+	liboping-dev
+	libpciaccess-dev
+	libunwind-dev
+	libxrandr-dev
+	libxv-dev
+	pciutils-dev
+	pixman-dev
+	xmlrpc-c-dev
+	"
+makedepends="
+	$depends_dev
+	bison
+	flex
+	meson
+	"
+# Test igt_hook calls grep -z
+checkdepends="bash grep"
+subpackages="$pkgname-dev"
+source="https://xorg.freedesktop.org/archive/individual/app/igt-gpu-tools-$pkgver.tar.xz
+	musl-stdout.patch
+	skip-tests.patch
+	"
+
+build() {
+	abuild-meson \
+		-Dvalgrind=disabled \
+		-Dversion_hash=$pkgver \
+		. build
+	meson compile -C build
+}
+
+check() {
+	meson test --print-errorlogs -C build
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C build
+}
+sha512sums="
+7b06f2aa9c1e4cc87092625d9b8eae946dcb7ac4b0a77534d4f49a880a071fba85fdb9e519e6a9d3cedeeb5181c8d6051a9a3ecd27c7b667d389008752102fe2  igt-gpu-tools-2.6.tar.xz
+1e186f8eef1f750f7266474a89da8bd95a4e79c15c46871a6a5eef83abc09e1f438675bee166d5e36b6e5ebee1ec0905112bfcb7c52054e3afa8b3b654dec1a8  musl-stdout.patch
+24062a9a4c5f18ad667781c354f28b8fcd12159fe131be4cf4d1e5eaa78ceee990d941b3bbf5df9de38de4ca6615caf03a018902ab630b228df62312b9a57ba2  skip-tests.patch
+"

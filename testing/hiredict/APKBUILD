@@ -1,0 +1,51 @@
+# Contributor: Eivind Uggedal <eu@eju.no>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=hiredict
+pkgver=1.3.1
+pkgrel=1
+pkgdesc="C client library for Redict"
+url="https://codeberg.org/redict/hiredict"
+arch="all"
+license="BSD-3-Clause"
+makedepends="openssl-dev>3"
+checkdepends="redict"
+subpackages="$pkgname-ssl $pkgname-dev"
+source="$pkgname-$pkgver-1.tar.gz::https://codeberg.org/redict/hiredict/archive/$pkgver.tar.gz"
+builddir="$srcdir/$pkgname"
+options="!check" # failing on package builders
+
+build() {
+	make USE_SSL=1 PREFIX=/usr DEBUG="$CFLAGS" LDFLAGS="$LDFLAGS"
+}
+
+check() {
+	redict-server \
+		--dir "$builddir" \
+		--enable-debug-command local \
+		--unixsocket "$builddir"/redict.sock&
+	local _redictpid=$!
+
+	make hiredict-test
+
+	# make sure socket is available before we start running tests
+	local _n=100 # wait up to 10 sec
+	while ! [ -e "$builddir"/redict.sock ] && [ $_n -gt 0 ]; do
+		sleep 0.1s
+		_n="$((_n - 1))"
+	done
+
+	./hiredict-test -s "$builddir"/redict.sock || (kill $_redictpid && false)
+	kill $_redictpid || true
+}
+
+package() {
+	make USE_SSL=1 PREFIX="$pkgdir"/usr install
+}
+
+ssl() {
+	amove usr/lib/libhiredict_ssl.so*
+}
+
+sha512sums="
+1ba5fcc62d827481bde26c4e14dddef4a0639f5924db030653d826fd7d489f268dcc93d593789da189aeda1701728af7ce42bd29c6a699f85e941e004bd00476  hiredict-1.3.1-1.tar.gz
+"

@@ -1,0 +1,45 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=selinux-python
+pkgver=3.11
+pkgrel=0
+pkgdesc="SELinux python tools and libraries"
+url="https://github.com/SELinuxProject/selinux/"
+arch="all"
+license="GPL-2.0-or-later"
+depends="
+	checkpolicy
+	python3
+	"
+makedepends="
+	gettext
+	libselinux-dev
+	libsepol-dev
+	linux-headers
+	py3-build
+	py3-setuptools
+	py3-pip
+	"
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-doc
+	$pkgname-lang
+	$pkgname-pyc
+	"
+source="https://github.com/SELinuxProject/selinux/releases/download/$pkgver/selinux-python-$pkgver.tar.gz"
+options="!check" # needs PYTHONPATH adapting
+
+build() {
+	make
+}
+
+check() {
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+43d65baec6544c7f56e37798c723edfa669edacf065e877d43a1b7124bd6730f5b641f709d1a123f6756c13ce166bdf444a53dfc2370a2f302e771ebee0d281a  selinux-python-3.11.tar.gz
+"

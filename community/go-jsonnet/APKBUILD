@@ -1,0 +1,37 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=go-jsonnet
+pkgver=0.22.0
+pkgrel=0
+pkgdesc="Implementation of Jsonnet in Go"
+url="https://jsonnet.org"
+arch="all"
+license="Apache-2.0"
+makedepends="go"
+checkdepends="jsonnet-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/google/go-jsonnet/archive/refs/tags/v$pkgver.tar.gz"
+options="net"
+
+# Ref: https://github.com/google/go-jsonnet/issues/767
+case "$CARCH" in
+	s390x) options="$options !check" ;;
+esac
+
+build() {
+	for bin in jsonnet jsonnetfmt jsonnet-deps jsonnet-lint; do
+		go build -v ./cmd/$bin
+	done
+}
+
+check() {
+	# C bindings tests (using Python) depend on the vendored jsonnet C++ source code
+	go test ./...
+}
+
+package() {
+	install -Dm755 jsonnet jsonnetfmt jsonnet-deps jsonnet-lint \
+		-t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+8e28cbd1166eb073c5d82dc8d7ffcd3416ce58fc5bc72bd688eac7b3dc510f3ab2f4eaced9b99af71ec1a921363a884d38b46a88f674f525ea92c92751f556b0  go-jsonnet-0.22.0.tar.gz
+"

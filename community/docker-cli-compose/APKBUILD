@@ -1,0 +1,52 @@
+# Contributor: Jake Buchholz Göktürk <tomalok@gmail.com>
+# Maintainer: Jake Buchholz Göktürk <tomalok@gmail.com>
+pkgname=docker-cli-compose
+pkgver=5.8.1
+pkgrel=0
+pkgdesc="Docker CLI plugin for extended build capabilities"
+url="https://docs.docker.com/compose/cli-command"
+arch="all"
+license="Apache-2.0"
+depends="docker-cli"
+makedepends="go"
+options="net"
+source="$pkgname-$pkgver.tar.gz::https://github.com/docker/compose/archive/v$pkgver.tar.gz"
+
+provides="docker-compose=$pkgver-r$pkgrel"
+
+# secfixes:
+#   5.6.1-r0:
+#     - CVE-2026-111943
+#   2.15.1-r0:
+#     - CVE-2022-27664
+#     - CVE-2022-32149
+#   2.12.1-r0:
+#     - CVE-2022-39253
+
+_plugin_installdir="/usr/libexec/docker/cli-plugins"
+
+builddir="$srcdir"/compose-"$pkgver"
+
+build() {
+	PKG=github.com/docker/compose/v5
+	local ldflags="-X '$PKG/internal.Version=v$pkgver'"
+	go build -ldflags="$ldflags" -o docker-compose ./cmd
+}
+
+check() {
+	# e2e tests are excluded because they depend on live dockerd/kubernetes/ecs
+	local pkgs="$(go list ./... | grep -Ev '/(watch|e2e)(/|$)')"
+	go test -short -skip '^(TestPs|TestPlatformPinnedDigest)$' $pkgs
+	./docker-compose version
+}
+
+package() {
+	install -Dm755 docker-compose -t "$pkgdir$_plugin_installdir"/
+
+	mkdir -p "$pkgdir"/usr/bin
+	ln -sfv ../libexec/docker/cli-plugins/docker-compose "$pkgdir"/usr/bin/docker-compose
+}
+
+sha512sums="
+179a28936b33b44cf1423449124322b1ad7c6aa8a8a31c579ce3f9beaf8014918778732f4dffea4b7a3c84ac50b421d5f958ef76a0595cc5b15b62df229ee2bb  docker-cli-compose-5.8.1.tar.gz
+"

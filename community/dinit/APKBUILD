@@ -1,0 +1,60 @@
+maintainer="Patrycja Rosa <alpine@ptrcnull.me>"
+pkgname=dinit
+pkgver=0.22.1
+pkgrel=0
+pkgdesc="Service monitoring/init system"
+url="https://github.com/davmac314/dinit"
+arch="all"
+license="Apache-2.0"
+subpackages="
+	$pkgname-dbg
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	$pkgname-shutdown:_shutdown
+	"
+makedepends="m4"
+source="$pkgname-$pkgver.tar.gz::https://github.com/davmac314/dinit/archive/refs/tags/v$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	CXXFLAGS="$CXXFLAGS -fno-rtti -flto" \
+	./configure \
+		--platform=Linux \
+		--exec-prefix=/usr \
+		--disable-strip \
+		--shutdown-prefix=dinit-
+}
+
+build() {
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	cd "$builddir"/contrib/shell-completion
+	install -Dm644 bash/dinitctl -t "$pkgdir"/usr/share/bash-completion/completions/
+	install -Dm644 zsh/_dinit -t "$pkgdir"/usr/share/zsh/site-functions/
+	install -Dm644 fish/dinitctl.fish -t "$pkgdir"/usr/share/fish/vendor_completions.d/	
+}
+
+_shutdown() {
+	pkgdesc="dinit shutdown utils"
+	depends="$pkgname=$pkgver-r$pkgrel"
+
+	amove usr/sbin/dinit-shutdown
+	amove usr/sbin/dinit-halt
+	amove usr/sbin/dinit-reboot
+	amove usr/sbin/dinit-soft-reboot
+	amove usr/sbin/dinit-poweroff
+}
+
+sha512sums="
+91192270482fac888c68e07b43c6fedb98d3116655e3c2c3a135b9ec8cec6ea1be528188192d1628659f56f0bd8b877f6694dd52e984d05fc53d68b9fcbb09de  dinit-0.22.1.tar.gz
+"

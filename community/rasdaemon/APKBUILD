@@ -1,0 +1,94 @@
+# Contributor: Henrik Riomar <henrik.riomar@gmail.com>
+# Maintainer: Henrik Riomar <henrik.riomar@gmail.com>
+pkgname=rasdaemon
+pkgver=1.0.1
+pkgrel=0
+pkgdesc="utility to receive RAS error tracings"
+url="https://github.com/mchehab/rasdaemon"
+arch="x86_64"
+license="GPL-2.0-or-later"
+depends="
+	dmidecode
+	perl
+	perl-dbd-sqlite
+	"
+makedepends="
+	argp-standalone
+	bsd-compat-headers
+	libtraceevent-dev
+	linux-headers
+	meson
+	pciutils-dev
+	samurai
+	sqlite-dev
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-openrc
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	"
+
+# no more -dev subpackage
+replaces="$pkgname-dev"
+provides="$pkgname-dev=$pkgver-r$pkgrel"
+
+source="$pkgname-$pkgver.tar.gz::https://github.com/mchehab/rasdaemon/archive/refs/tags/v$pkgver.tar.gz
+	$pkgname.initd
+	0001-fix-SYSCONFDEFDIR.patch
+	"
+
+build() {
+	abuild-meson \
+		-Dc_std=gnu11 \
+		-Dc_args="-Dusleep=usleep -include unistd.h -include time.h" \
+		-Dc_link_args="-largp" \
+		-Dabrt-report=enabled \
+		-Daer=enabled \
+		-Damp-ns-decode=disabled \
+		-Dampere-oem-sel=disabled \
+		-Darm=disabled \
+		-Ddevlink=enabled \
+		-Ddiskerror=enabled \
+		-Dextlog=enabled \
+		-Dhisi-ns-decode=disabled \
+		-Djaguar-ns-decode=disabled \
+		-Dmce=enabled \
+		-Dmemory-failure=enabled \
+		-Dmysql=disabled \
+		-Dnvidia-ns-decode=disabled \
+		-Dopenbmc-unified-sel=disabled \
+		-Dpostgresql=disabled \
+		-Dreri=disabled \
+		-Dsqlite3=enabled \
+		-Dyitian-ns-decode=disabled \
+		output
+
+	ninja -C output
+}
+
+check() {
+	meson test -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	install -m644 -D "$srcdir"/$pkgname-$pkgver/misc/rasdaemon.env \
+		"$pkgdir"/etc/ras/rasdaemon
+
+	install -m755 -D "$srcdir"/$pkgname.initd \
+		"$pkgdir"/etc/init.d/$pkgname
+
+	# Wipe Python bytecode caching directory
+	find "$pkgdir" -name "__pycache__" -type d -exec rm -rf {} +
+
+	rm -rf "$pkgdir"/etc/sysconfig
+	rm -rf "$pkgdir"/usr/lib/systemd
+}
+
+sha512sums="
+e54cf0d7d8aa22f951877ee580e2f063c76bdc0ac52624c727a8c5e750590ef0256594210cc169adbc7636c2009680a58d11233470d8bcaabc529850637231b2  rasdaemon-1.0.1.tar.gz
+b538a2b069df56f9384afcb20416d6939842fe1b16d2b4df167c38c6a36b17abc434e8e391361592c8e6df6986f96e26be362f226cdd39683319b1f9f6055482  rasdaemon.initd
+a79cf91ad34874827bf88e9f66b1a831f890973faa07f04841d4c47f4e4642da2427a730744aa4e04117e973e87eb6088c418686bc63fdb14b2a32a4b3f4a4f0  0001-fix-SYSCONFDEFDIR.patch
+"

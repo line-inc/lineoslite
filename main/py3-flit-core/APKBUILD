@@ -1,0 +1,38 @@
+# Maintainer: Kevin Daudt <kdaudt@alpinelinux.org>
+pkgname=py3-flit-core
+pkgver=4.2.0
+pkgrel=0
+pkgdesc="simple packaging tool for simple packages (core)"
+url="https://flit.readthedocs.io/"
+arch="noarch"
+license="BSD-3-Clause"
+makedepends="py3-installer"
+checkdepends="py3-pytest py3-testpath"
+subpackages="$pkgname-pyc"
+source="flit-$pkgver.tar.gz::https://github.com/pypa/flit/archive/refs/tags/$pkgver.tar.gz
+	vendor-licenses.patch"
+builddir="$srcdir/flit-$pkgver/flit_core"
+options="!check" # py3-testpath depends on this
+
+# split from py3-flit, allow replacing files
+replaces="py3-flit<3.5.1-r3"
+
+build() {
+	# don't need this with py3.11 for tomli
+	rm -rf flit_core/vendor/
+	python3 build_dists.py
+}
+
+check() {
+	python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		dist/flit_core-$pkgver-py3-none-any.whl
+}
+
+sha512sums="
+1d01e3bc2c5cd40b24b5a4deffe7af081899a1555c7351f1d806c0805f25f1c34610ddd5c80dd46feb2d9be28bad5681812c5a74dd382bfa19781fa56feb59ed  flit-4.2.0.tar.gz
+37f5382e565752e27fe27fb60c73dafe2ecae02a74fd3a48846885542e7209a2ee73c9a522e6cf9e494f7be7f50831b24218f0d4572242d722b74907657797ec  vendor-licenses.patch
+"

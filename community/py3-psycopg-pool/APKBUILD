@@ -1,0 +1,34 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=py3-psycopg-pool
+pkgver=3.3.1
+pkgrel=0
+pkgdesc="Connection pool for psycopg"
+url="https://www.psycopg.org/"
+arch="noarch"
+license="LGPL-2.0-or-later"
+depends="py3-typing-extensions"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+subpackages="$pkgname-pyc"
+source="https://github.com/psycopg/psycopg/archive/pool-$pkgver/psycopg-pool-$pkgver.tar.gz"
+builddir="$srcdir/psycopg-pool-$pkgver/psycopg_pool"
+options="!check"  # no tests provided
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+857f79fac420547817feda08270045330c65b3976b9932fdabfe730605104f5e59dca2c77664656716527f1a1b536457b793d420611c4142ce7382f6e8184a08  psycopg-pool-3.3.1.tar.gz
+"

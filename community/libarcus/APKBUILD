@@ -1,0 +1,53 @@
+# Contributor: Aiden Grossman <agrossman154@yahoo.com>
+# Maintainer:
+pkgname=libarcus
+# Needs to be upgraded in sync with the py3-arcus aport
+# Should be in sync with the CuraEngine aport, but sometimes
+# upstream doesn't version them together
+pkgver=5.3.0
+pkgrel=0
+pkgdesc="Communication library for Cura"
+url="https://github.com/Ultimaker/libArcus"
+arch="all"
+license="LGPL-3.0-or-later"
+makedepends="
+	cmake
+	protobuf-dev
+	py3-sip
+	python3-dev
+	samurai
+	"
+subpackages="$pkgname-dev"
+options="!check" # no test suite
+source="https://github.com/Ultimaker/libArcus/archive/$pkgver/libArcus-$pkgver.tar.gz
+	cmake-build.patch
+	ArcusConfig.patch
+	pb-errorcollector.patch
+	protobuf-31.patch
+	gcc15-cstdint.patch
+	"
+builddir="$srcdir/libArcus-$pkgver"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_INSTALL_INCLUDEDIR=/usr/include \
+		-DBUILD_SHARED_LIBS=ON \
+		-DARCUS_VERSION=$pkgver
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+8106bbcd595921d56e39bf694fbee43c6146a9c661edf9fb1fe271bbcf199a202e399cfbda5b83711c9daad1c55d8242ba23ce4fb52c416ddd862fb6de2bcab3  libArcus-5.3.0.tar.gz
+38b95f98a11ff062b8f4fdfdb57fc142e7b7c549f4758ac638557e3e3cd16401a0fc3ace03074ea8ab3ca4e7cc79d66098217a1732c297b422b11e10012d4ecd  cmake-build.patch
+9a058e240014de0c6698b3cc38a4b5064455adc0901fad05c0f78b67ae6cf82e9ca5dd4e74a8cc95d8915fd57b10336c7974b19f061e5a53a28d7b63f80c4851  ArcusConfig.patch
+0d6c4fa0916bc3c0d7dbf3dadf8c99aa3b8161775094f3e00a21795baf146af37f02815f904010bdd3780ff942132e2a13b49808fad5497cf4770199fa6f72e5  pb-errorcollector.patch
+3c6118736038b7593a5975f813ed2a6e181fde4e14fc57c9784169037e1ab9181df64d13ef6af5d6dd035d4431778fdc2f84f57a774650b2b8c7443bf3da6496  protobuf-31.patch
+878bd921266ce4d6e5bab2401a55b729da80dc3d2bdee3c967c6d1356e119b78c1607af5a3521bd6ab68d489316161bbbe2f36ef859f885573e8baa43318408d  gcc15-cstdint.patch
+"

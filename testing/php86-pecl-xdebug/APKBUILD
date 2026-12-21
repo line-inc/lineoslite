@@ -1,0 +1,54 @@
+# Contributor: Valery Kartel <valery.kartel@gmail.com>
+# Contributor: Fabio Ribeiro <fabiorphp@gmail.com>
+# Maintainer: Andy Postnikov <apostnikov@gmail.com>
+pkgname=php86-pecl-xdebug
+_extname=xdebug
+pkgver=3.6.0_alpha1
+_pkgver=${pkgver/_/}
+pkgrel=2
+pkgdesc="PHP 8.6 extension that provides functions for function traces and profiling - PECL"
+url="https://pecl.php.net/package/xdebug"
+arch="all"
+license="PHP-3.0"
+_phpv=86
+_php=php$_phpv
+depends="$_php-common"
+makedepends="$_php-dev linux-headers"
+#source="php-pecl-$_extname-$pkgver.tgz::https://pecl.php.net/get/$_extname-$pkgver.tgz"
+source="php-pecl-$_extname-$_pkgver.tgz::https://github.com/xdebug/xdebug/archive/refs/tags/$_pkgver.tar.gz"
+builddir="$srcdir/$_extname-$_pkgver"
+provides="$_php-xdebug=$pkgver-r$pkgrel" # for backward compatibility
+replaces="$_php-xdebug" # for backward compatibility
+
+install_if="php-$_extname php$_phpv"
+
+build() {
+	phpize$_phpv
+	./configure --prefix=/usr --with-php-config=php-config$_phpv
+	make
+}
+
+check() {
+	# PECL package has no test suite.
+	$_php -d zend_extension="$builddir"/modules/xdebug.so -r 'xdebug_info();'
+}
+
+package() {
+	make INSTALL_ROOT="$pkgdir" install
+
+	local _confdir="$pkgdir"/etc/$_php/conf.d
+	mkdir -p $_confdir
+	# should go after opcache
+	cat > $_confdir/50_$_extname.ini <<-EOF
+		; Uncomment and configure mode https://xdebug.org/docs/all_settings#xdebug.mode
+		;zend_extension=$_extname.so
+		;xdebug.mode=off
+	EOF
+
+	install -D -m644 -t "$pkgdir"/usr/share/$_php/xdebug/ contrib/tracefile-analyser.php
+	install -D -m644 -t "$pkgdir"/usr/share/vim/vimfiles/syntax/ contrib/xt.vim
+}
+
+sha512sums="
+d0c4b121b279b498fa248bc9d43fd5a257e78b01c4bad6642793c703350f0e2b9f55d873f97d13a476d805e93d123483d9b29d30f7dcdf279420145f1b0f04d2  php-pecl-xdebug-3.6.0alpha1.tgz
+"

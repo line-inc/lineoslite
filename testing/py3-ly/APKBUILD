@@ -1,0 +1,36 @@
+# Maintainer: Krystian Chachuła <krystian@krystianch.com>
+pkgname=py3-ly
+_pkgname=python-ly
+pkgver=0.9.10
+pkgrel=0
+pkgdesc="Tool and library for manipulating LilyPond files"
+url="https://github.com/frescobaldi/python-ly"
+arch="noarch"
+license="GPL-2.0-or-later"
+makedepends="py3-gpep517 py3-hatchling py3-sphinx"
+subpackages="$pkgname-pyc $pkgname-doc"
+source="$_pkgname-$pkgver.tar.gz::https://github.com/frescobaldi/python-ly/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+options="!check" # tests are broken
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir dist \
+		--output-fd 3 3>&1 >&2
+
+	sphinx-build -b man doc doc/build/man/
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		dist/*.whl
+
+	mkdir -p "$pkgdir"/usr/share/man/man1/
+
+	install -m 644 doc/build/man/ly-server.1 doc/build/man/ly.1 \
+		"$pkgdir"/usr/share/man/man1/
+}
+
+sha512sums="
+91921aedf787d7362059f1eee983259f2bd27b52453112eb43083fc765367f9eec33cd00d558d9cce020708f3b29293e1d0cea4a7cacbfde89de0fa0781f517c  python-ly-0.9.10.tar.gz
+"

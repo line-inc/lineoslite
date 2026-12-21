@@ -1,0 +1,37 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=gnome-user-docs
+pkgver=51.2
+pkgrel=0
+pkgdesc="GNOME User Documentation"
+url="https://gitlab.gnome.org/GNOME/gnome-user-docs"
+arch="noarch"
+license="CC-BY-3.0"
+makedepends="
+	gettext-dev
+	itstool
+	libxml2-utils
+	meson
+	yelp-tools
+	"
+source="https://download.gnome.org/sources/gnome-user-docs/${pkgver%.*}/gnome-user-docs-$pkgver.tar.xz"
+options="!check" # fails
+
+build() {
+	abuild-meson \
+		-Dtests="$(want_check && echo true || echo false)" \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+ed14b4e3c3df718a0859d646edf7aab772db2540cdc8633e4cdd0dfd424073ead0bb6889cb6bb318e4666993d30120a2102145b72b174186192c6426301e2615  gnome-user-docs-51.2.tar.xz
+"

@@ -1,0 +1,24 @@
+# Contributor: Adam Thiede <me@adamthiede.com>
+# Maintainer: Adam Thiede <me@adamthiede.com>
+pkgname=reader
+pkgver=0.6.0
+pkgrel=1
+pkgdesc="reader parses a web page for its actual content and displays it in nicely highlighted text on the command line."
+url="https://github.com/mrusme/reader"
+arch="all"
+license="GPL-3.0-only"
+makedepends="go"
+source="$pkgname-$pkgver.tar.gz::https://github.com/mrusme/reader/archive/v$pkgver.tar.gz"
+options="!check net" # no tests, go
+
+build() {
+	go build
+}
+
+package() {
+	install -Dm755 "$pkgname" "$pkgdir"/usr/bin/"$pkgname"
+}
+
+sha512sums="
+f381ecb8fb91cf75001d62444b798a94848782e278f7bb733775aa121f851a7801b067274839dbf8e83627c6108c31f3d4b5f6fc50032fc82c5cebd28222868e  reader-0.6.0.tar.gz
+"

@@ -1,0 +1,42 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=py3-websocket-client
+pkgver=1.9.2
+pkgrel=0
+pkgdesc="WebSocket client library for Python"
+url="https://github.com/websocket-client/websocket-client"
+arch="noarch"
+license="Apache-2.0"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="
+	py3-python-socks
+	"
+subpackages="$pkgname-pyc"
+source="https://github.com/websocket-client/websocket-client/archive/v$pkgver/websocket-client-v$pkgver.tar.gz"
+builddir="$srcdir/websocket-client-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m unittest discover
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+	rm -r "$pkgdir"/usr/lib/python3*/site-packages/websocket/tests
+}
+
+sha512sums="
+34180c6f5bd68641418f02d410cbb9baf4babe6dc7ba2fe76a7b344c808651708ec772cb566c2e067ec0cf6125f15a4457c36d5836f21f89ae35fb1ac70d35f1  websocket-client-v1.9.2.tar.gz
+"

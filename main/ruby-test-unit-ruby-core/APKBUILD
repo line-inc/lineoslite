@@ -1,0 +1,46 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-test-unit-ruby-core
+_gemname=test-unit-ruby-core
+pkgver=1.0.16
+pkgrel=0
+pkgdesc="Additional test assertions for Ruby standard libraries"
+url="https://github.com/ruby/test-unit-ruby-core"
+arch="noarch"
+license="BSD-2-Clause AND Ruby"
+depends="ruby ruby-test-unit"
+makedepends="ruby-rdoc"
+subpackages="$pkgname-doc"
+source="https://github.com/ruby/test-unit-ruby-core/archive/v$pkgver/$_gemname-$pkgver.tar.gz"
+builddir="$srcdir/$_gemname-$pkgver"
+options="!check"  # no tests provided
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--document ri \
+		--verbose \
+		$_gemname
+
+	# Remove unnessecary files
+	cd "$gemdir"
+	rm -r build_info cache extensions
+	rmdir plugins || true
+}
+
+doc() {
+	pkgdesc="$pkgdesc (ri docs)"
+
+	amove "$(ruby -e 'puts Gem.default_dir')"/doc
+}
+
+sha512sums="
+5987d9c953c3aba3f23e9d20c0d317603336af3de484d1fcfa3b9d7d541f16781cbe507d296ba5ed28e410e76b6d65c39ff8c2b4c14fb23e81618c249c9253a8  test-unit-ruby-core-1.0.16.tar.gz
+"

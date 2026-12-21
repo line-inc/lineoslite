@@ -1,0 +1,77 @@
+# Contributor: Jeff Dickey <alpine@mise.jdx.dev>
+# Contributor: Fabricio Silva <hi@fabricio.dev>
+# Maintainer: Robert Mongold <rtmongold@gmail.com>
+pkgname=mise
+pkgver=2026.10.24
+pkgrel=0
+pkgdesc="Polyglot runtime and dev tool version manager"
+url="https://mise.jdx.dev/"
+arch="all !s390x !riscv64 !x86 !armhf !armv7"
+# s390x: nix 0.30.1: https://github.com/nix-rust/nix/issues/2641
+# riscv64: rustc 1.96.1 SIGSEGV compiling gix-attributes
+# x86: sonic-simd 0.1.4: unresolved import core::arch::x86_64
+# armhf and armv7: rustc-LLVM: OOM
+license="MIT"
+makedepends="
+	cargo
+	cargo-auditable
+	clang-libclang
+	cmake
+	direnv
+	openssl-dev
+	lua5.1-dev
+	bzip2-dev
+	samurai
+	zstd-dev
+	"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/jdx/mise/archive/refs/tags/v$pkgver.tar.gz"
+options="net !check" # cargo fetch; tests are OOM some builders
+provides="rtx=$pkgver-r$pkgrel" # backwards compatibility
+replaces="rtx"
+
+prepare() {
+	default_prepare
+
+	# Rust target triple
+	local target=$(rustc -vV | sed -n 's/host: //p')
+
+	# build against system-provided libs
+	mkdir -p .cargo
+	cat >> .cargo/config.toml <<-EOF
+		[target.$target]
+		bzip2 = { rustc-link-lib = ["bz2"] }
+		zstd = { rustc-link-lib = ["zstd"] }
+	EOF
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	case "$CARCH" in
+	x86)
+		export CARGO_BUILD_JOBS=1
+		;;
+	*)
+		export CARGO_BUILD_JOBS=2
+		;;
+	esac
+
+	export CARGO_PROFILE_RELEASE_LTO="false"
+	export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+	cargo auditable build --release --frozen --no-default-features --features native-tls
+}
+
+check() {
+	cargo test --frozen --no-default-features --features native-tls
+}
+
+package() {
+	install -Dm755 target/release/mise -t "$pkgdir"/usr/bin/
+	install -Dm644 man/man1/*.1 -t "$pkgdir"/usr/share/man/man1/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+a06e0ab6dbae0fc8953cfffab06522e059c8af7c6ad2da57808651040dc4ea6b968a32972f384aa035d257b362af14b09cf18ea598265898170cf0f31055bbb5  mise-2026.10.24.tar.gz
+"

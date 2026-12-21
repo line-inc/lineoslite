@@ -1,0 +1,35 @@
+# Contributor: Thomas Deutsch <thomas@tuxpeople.org>
+# Maintainer: Thomas Deutsch <thomas@tuxpeople.org>
+pkgname=lazygit
+pkgver=0.67.0
+pkgrel=0
+pkgdesc="Simple terminal UI for git commands"
+url="https://github.com/jesseduffield/lazygit"
+arch="all"
+license="MIT"
+depends="git"
+makedepends="go"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/jesseduffield/lazygit/archive/v$pkgver.tar.gz"
+options="net" # downloading go packages
+
+build() {
+	go build -mod=mod -ldflags="-X main.version=$pkgver" -v
+}
+
+check() {
+	# in Voidlinux, TestIntegration was disabled with the 0.44.0 upgrade
+	go test -mod=mod -v -skip=TestIntegration ./...
+}
+
+package() {
+	install -Dm0755 $pkgname -t "$pkgdir"/usr/bin
+
+	install -dm0755 "$pkgdir"/usr/share/doc
+	mv docs "$pkgdir"/usr/share/doc/"$pkgname"
+	install -Dm0644 LICENSE -t "$pkgdir"/usr/share/licenses/"$pkgname"
+}
+
+sha512sums="
+b2055655e8adea1ebb357a74e609e97efc6369126b67d42ab0a016e8ff3b3f012c3b9e1568d8b35aaa5226cf31ebd987de110d8c61b6b9979024b86409f321f0  lazygit-0.67.0.tar.gz
+"

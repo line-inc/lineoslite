@@ -1,0 +1,34 @@
+# Maintainer: mio <miyopan@e.email>
+maintainer="mio <miyopan@e.email>"
+pkgname=leocad
+pkgver=26.09
+_libver=26.08
+pkgrel=0
+pkgdesc="CAD application for creating virtual LEGO models"
+url="https://www.leocad.org/"
+license="GPL-2.0-or-later"
+arch="all"
+makedepends="qt6-qtbase-dev qt6-qttools-dev zlib-dev"
+subpackages="$pkgname-doc"
+source="https://github.com/leozide/leocad/archive/v$pkgver/leocad-v$pkgver.tar.gz
+	leocad-library-$_libver.zip::https://github.com/leozide/leocad/releases/download/v$pkgver/Library-$_libver.zip
+	"
+options="!check" # No tests
+
+build() {
+	DISABLE_UPDATE_CHECK=1 LDRAW_LIBRARY_PATH=/usr/share/leocad \
+		qmake6 leocad.pro
+	make
+}
+
+package() {
+	INSTALL_ROOT="$pkgdir" make install
+
+	# Install parts library
+	install -Dm644 "$srcdir"/library.bin -t "$pkgdir"/usr/share/leocad
+}
+
+sha512sums="
+2b4c73b9793d7a51e8f7b6da9735db0185bec16e484c7990efeffab7de77454821ec126bf009bf77bce4d152386d38996c78551ecd0eb8db526a3ea0997e39a4  leocad-v26.09.tar.gz
+8b03945b108cabfb804bd547a202c12a2f3961229ce8ef4a9316309cbedbb9b655b1aad177ad47def36c91436e058a524d54fad725d54bf1d05a00fd68f62b96  leocad-library-26.08.zip
+"

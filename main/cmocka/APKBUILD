@@ -1,0 +1,37 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=cmocka
+pkgver=2.0.4
+pkgrel=0
+pkgdesc="An elegant unit testing framework for C with support for mock objects"
+url="https://cmocka.org/"
+arch="all"
+license="Apache-2.0"
+makedepends="cmake samurai"
+subpackages="$pkgname-dev"
+source="https://cmocka.org/files/${pkgver%.*}/cmocka-$pkgver.tar.xz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DUNIT_TESTING=ON
+	cmake --build build
+}
+
+check() {
+	cd "$builddir"/build
+
+	# If some tests fail, run them again in verbose mode.
+	ninja test || ctest --rerun-failed --extra-verbose
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+41aa9be402886145488c0dcb5465d3c0210c60a231a63bd8123e67c0aea5cb8a1a55e0fcb54f6337e6ca588b694387cd0e76996d6d9d559294b380494c7188da  cmocka-2.0.4.tar.xz
+"

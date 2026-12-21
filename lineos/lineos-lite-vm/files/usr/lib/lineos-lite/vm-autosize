@@ -1,0 +1,61 @@
+#!/bin/sh
+# LineOS Lite in virtual machines - Copyright (c) Line Inc. License: GPL-3.0-only.
+# https://lineinc.ro
+#
+# The desktop follows the size of the VirtualBox or VMware window. The guest
+# tools tell the kernel driver (vmwgfx) the new size; Xfce does not switch to
+# it by itself. A size chosen in the display settings stays until the window
+# of the virtual machine is resized again.
+#   vm-autosize once   only now (LightDM: before the login screen and the desktop)
+#   vm-autosize        in the desktop, until it ends
+grep -q '^vmwgfx ' /proc/modules 2>/dev/null || exit 0   # a real computer
+
+fit() {
+	# outputs whose preferred mode (+) is not the current one (*)
+	xrandr 2>/dev/null | awk '
+		/ connected/ { out = $1 }
+		/^ / && /\+/ && !/\*/ && out { print out; out = "" }
+		/^ / && /\*/ && /\+/ { out = "" }
+	' | while read -r out; do xrandr --output "$out" --preferred; done
+}
+
+# wait until the desktop is drawn: xfdesktop and the programs that read its
+# pictures (glycin) use no processor time for two seconds (at most 60 s)
+desktop_ready() {
+	local n=0 idle=0 now last=
+	while [ $n -lt 300 ] && [ $idle -lt 10 ]; do
+		now=$(for pid in $(pgrep -x -u "$(id -u)" xfdesktop) $(pgrep -u "$(id -u)" -f glycin); do
+			cat "/proc/$pid/stat"; done 2>/dev/null | awk '{ t += $14 + $15 } /\(xfdesktop\)/ { d = 1 } END { if (d) print NR, t }')
+		if [ -n "$now" ] && [ "$now" = "$last" ]; then idle=$((idle + 1)); else idle=0; fi
+		last=$now; n=$((n + 1)); sleep 0.2
+	done
+}
+
+# When the size changes while xfdesktop loads the first wallpaper, it keeps the
+# wallpaper of the old size and the rest stays black ("xfdesktop --reload" does
+# not help). Another background colour and back makes it draw again; the colour
+# is behind the picture, and the user's setting stays as it was.
+redraw() {
+	local set old
+	for set in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | sed -n 's#/last-image$#/color-style#p'); do
+		if old=$(xfconf-query -c xfce4-desktop -p "$set" 2>/dev/null); then
+			xfconf-query -c xfce4-desktop -p "$set" -s $((old == 1 ? 0 : 1))
+			sleep 0.3
+			xfconf-query -c xfce4-desktop -p "$set" -s "$old"
+		else
+			xfconf-query -c xfce4-desktop -p "$set" -n -t int -s 1
+			sleep 0.3
+			xfconf-query -c xfce4-desktop -p "$set" -r
+		fi
+	done
+}
+
+if [ "$1" = once ]; then fit; exit 0; fi
+# left over from the last session (it ends by itself only at the next event)
+pkill -u "$(id -u)" -f 'udevadm monitor --kernel --subsystem-match=dr[m]'
+desktop_ready
+redraw
+# the empty line: udevadm listens now (a size sent before that is not missed)
+udevadm monitor --kernel --subsystem-match=drm 2>/dev/null | while read -r line; do
+	case $line in ""|*" change "*) fit ;; esac
+done

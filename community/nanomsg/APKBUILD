@@ -1,0 +1,37 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=nanomsg
+pkgver=1.3.0
+pkgrel=0
+pkgdesc="Socket library that provides several common communication patterns"
+url="https://nanomsg.org"
+arch="all"
+license="MIT"
+makedepends="
+	asciidoctor
+	cmake
+	samurai
+	xmlto
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/nanomsg/nanomsg/archive/$pkgver.tar.gz"
+
+build() {
+	cmake3.5 -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+09eca0dd91d26eade67f79ae63d2d41e68dc3cf641c4597c0a9e4546241134a03052545b9a95eaf29d69b73013774507bfca7953bda2398f67fca0564bf862ad  nanomsg-1.3.0.tar.gz
+"

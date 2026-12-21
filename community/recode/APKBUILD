@@ -1,0 +1,45 @@
+# Maintainer: Nicolas Lorin <androw95220@gmail.com>
+pkgname=recode
+pkgver=3.7.17
+pkgrel=0
+pkgdesc="Charset converter tool and library"
+url="https://github.com/rrthomas/recode"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="libtool automake autoconf texinfo flex bison gettext-dev
+	python3"
+checkdepends="cython python3-dev py3-setuptools"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/rrthomas/recode/releases/download/v$pkgver/recode-$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	rm -f acinclude.m4 m4/libtool.m4
+	autoreconf -vif
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--infodir=/usr/share/info \
+		--localstatedir=/var \
+		--disable-nls \
+		--disable-static
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+ef0677b26b16fa7e077288ede95f48de8f888df50c64247762407e7d1242395ad308716a9dcb8dba0e0d140d1e937f4bbe474e91fa852ce0e315ff241f9ecf2f  recode-3.7.17.tar.gz
+"

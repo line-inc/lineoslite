@@ -1,0 +1,94 @@
+# Contributor: Bart Ribbers <bribbers@disroot.org>
+# Contributor: knuxify <knuxify@gmail.com>
+# Maintainer: Sertonix <sertonix@posteo.net>
+pkgname=prismlauncher
+pkgver=11.1.1
+pkgrel=1
+_libnbtplusplus_commit=687e43031df0dc641984b4256bcca50d5b3f7de3
+pkgdesc="A custom launcher for Minecraft that allows you to easily manage multiple installations of Minecraft at once"
+url="https://prismlauncher.org/"
+# riscv64: blocked by openjdk
+arch="all !riscv64"
+license="GPL-3.0-only AND Apache-2.0"
+depends="
+	java-jre
+	qt6-qtimageformats
+	qt6-qtsvg
+	"
+makedepends="
+	cmake
+	cmark-dev
+	extra-cmake-modules
+	gamemode-dev
+	libarchive-dev
+	libqrencode-dev
+	qt6-qtbase-dev
+	qt6-qtimageformats-dev
+	qt6-qtnetworkauth-dev
+	openjdk8
+	samurai
+	scdoc
+	tomlplusplus-dev
+	zlib-dev
+	"
+case "$CARCH" in
+armv7|armhf) makedepends="$makedepends clang" ;; # fails to build with gcc, see note in build()
+esac
+source="$pkgname-$pkgver.tar.gz::https://github.com/PrismLauncher/PrismLauncher/archive/refs/tags/$pkgver.tar.gz
+	libnbtplusplus-$_libnbtplusplus_commit.tar.gz::https://github.com/PrismLauncher/libnbtplusplus/archive/$_libnbtplusplus_commit.tar.gz
+	0001-system-jemalloc.patch
+	0002-native-openal-lwjgl-2.patch
+	0003-system-allocator.patch
+	0004-use-system.patch
+	0005-no-Werror.patch
+
+	README.alpine
+	"
+subpackages="$pkgname-doc"
+builddir="$srcdir/PrismLauncher-$pkgver"
+
+prepare() {
+	rmdir libraries/libnbtplusplus
+	ln -s "$srcdir"/libnbtplusplus-$_libnbtplusplus_commit libraries/libnbtplusplus
+
+	default_prepare
+}
+
+build() {
+	case "$CARCH" in
+	armv7|armhf)
+		# building with gcc fails, see https://github.com/PrismLauncher/PrismLauncher/issues/128
+		export CC=clang
+		export CXX=clang++
+		;;
+	esac
+
+	JAVA_HOME=/usr/lib/jvm/java-1.8-openjdk \
+	cmake -B build \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DLauncher_BUILD_PLATFORM=alpinelinux \
+		-DLauncher_ENABLE_JAVA_DOWNLOADER_DEFAULT=OFF
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dm644 "$srcdir"/README.alpine -t "$pkgdir"/usr/share/doc/$pkgname
+}
+
+sha512sums="
+21d79c47473764e96e58f158851b5ee64fe1480d7c0371ad0f2d5075fc05255c1249e951289b87e0343b7cc17fdb3bfd23c75a56788b01c20137c547d0aede74  prismlauncher-11.1.1.tar.gz
+2ead07c3b8ca55ad59a561358e7773549703f291bdceb40e64c0b1a6ff5298ebd68ec54216954b4bb1f66a566e9da93b00008af859fcfe76cfdd9b72e9923064  libnbtplusplus-687e43031df0dc641984b4256bcca50d5b3f7de3.tar.gz
+b01dd4388bfb6ea79f0e16a52fe730a376e28edf741d718e2287a003d051275ecec5eafe3bbed7ac421ab9750a9bc9ca6022132b3d712efd052db8e5a58b4ba9  0001-system-jemalloc.patch
+1d2174b1d8673c4ae07a15e3d649cfa79c6e55e3eb28c86ae2f84bfc354734284f7e4b7fb3b3934cae4e4a139572b74721d04bdc6cb944c731960cc30f105cec  0002-native-openal-lwjgl-2.patch
+749515fa97d59bf5ca329c7f48cf205ceb9d46b93b154419791dccd910e3f1c7e3dd84fd53f82143bd0c5cb73037fc25a8bca2119a8081ec719b1cfa98f92514  0003-system-allocator.patch
+205d3715cc7bb857706ca6a29cc7ceff01597547e47b317b88e5b843e964c95586604c0e3a27aede69c2496c2d3f08d962bafe6f4dcc01c220081214630d5f6c  0004-use-system.patch
+3c1f48f49ba6108a0aa1a8c4e05ac1c398ac495474f5b5bb72f0283c5bec97486b68821942774b03842ca9f79df889e118056b062043bd4a1175e2fed845a24b  0005-no-Werror.patch
+83850cc3260dfa2d2964c9526e5546112be305d3a44e6378f7176a73ee8022f637f95349568deb93bc5c0c2bc625df3bda940ec571dae06a89f3189f9216389f  README.alpine
+"

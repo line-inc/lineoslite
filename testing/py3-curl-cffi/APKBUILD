@@ -1,0 +1,46 @@
+# Contributor: Hugo Osvaldo Barrera <hugo@whynothugo.nl>
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=py3-curl-cffi
+_pyname=curl_cffi
+pkgver=0.16.3
+pkgrel=0
+pkgdesc="Python binding for curl-impersonate via"
+url="https://github.com/lexiforest/curl_cffi"
+# ppc64le, s390x: libcurl-impersonate
+arch="all !ppc64le !s390x"
+license="MIT"
+depends="
+	python3
+	py3-cffi
+	py3-certifi
+	"
+makedepends="
+	libcurl-impersonate
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	python3-dev
+	"
+subpackages="$pkgname-pyc"
+source="
+	https://files.pythonhosted.org/packages/source/${_pyname:0:1}/$_pyname/$_pyname-$pkgver.tar.gz
+	0001-Simplify-mapping-of-target-properties.patch
+	0002-Dynamically-link-system-libcurl-impersonate.patch
+	"
+builddir="$srcdir/$_pyname-$pkgver"
+
+options="!check" # Tests require network
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+84db66080bb563c340f554f2680a12cbaaf92002864c7df38d85aaf4143b509a6bf7c4e4b72f74b7604abbfb10021f5e690e25c8396a1287421aa9430503c07f  curl_cffi-0.16.3.tar.gz
+cb7df0cbba172811b548a0772e613dcac17efeb2430d9277a004d2a45c5ea348ce3030a3a734669d4e40c16bb6978509e3882ddf323900102d2f85415082439a  0001-Simplify-mapping-of-target-properties.patch
+d79c1c57e8f9920d8a1c288ce2dd0d717861d40ec43a0a2cdab86ace7a4343cfb92349a92753200f1d558e067a0d8c200bbd8726238fd3cc695e75f58a232db0  0002-Dynamically-link-system-libcurl-impersonate.patch
+"

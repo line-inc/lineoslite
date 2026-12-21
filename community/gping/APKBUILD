@@ -1,0 +1,38 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=gping
+pkgver=1.21.0
+pkgrel=0
+pkgdesc="Ping, but with a graph"
+url="https://github.com/orf/gping"
+license="MIT"
+arch="all"
+makedepends="cargo cargo-auditable"
+source="https://github.com/orf/gping/archive/gping-v$pkgver/gping-$pkgver.tar.gz"
+builddir="$srcdir/gping-gping-v$pkgver"
+options="net" # fetch dependencies
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	# skip tests that require internet access
+	cargo test --frozen -- \
+		--skip test::tests::test_integration_any \
+		--skip test::tests::test_integration_ip6 \
+		--skip test::tests::test_integration_ipv4
+}
+
+package() {
+	install -Dm755 target/release/$pkgname -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+38a697ae0316baa519ae589d77b9c1f1e315cdf7e665f8f851f4255a0db0b76c5c1c0fcd278e2a68419529002e2988a60cb279e674fceb5232de22de8044a808  gping-1.21.0.tar.gz
+"

@@ -1,0 +1,60 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=matridge
+pkgver=0.5.1
+pkgrel=0
+pkgdesc="XMPP gateway for Matrix"
+url="https://codeberg.org/slidge/matridge"
+arch="noarch"
+license="AGPL-3.0-or-later"
+pkgusers="matridge"
+pkggroups="matridge"
+install="$pkgname.pre-install"
+depends="
+	py3-async-lru
+	py3-beautifulsoup4
+	py3-matrix-nio-e2e
+	py3-slidge
+	py3-slidge-style-parser
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-setuptools_scm
+	py3-wheel
+	"
+checkdepends="
+	py3-pytest
+	py3-pytest-asyncio
+	"
+subpackages="$pkgname-pyc $pkgname-openrc"
+source="https://files.pythonhosted.org/packages/source/m/matridge/matridge-$pkgver.tar.gz
+	$pkgname.initd
+	$pkgname.confd
+	$pkgname.conf
+	"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+
+	install -Dm 755 "$srcdir/$pkgname.initd" "$pkgdir/etc/init.d/$pkgname"
+	install -Dm 644 "$srcdir/$pkgname.confd" "$pkgdir/etc/conf.d/$pkgname"
+	install -Dm 640 -g matridge "$srcdir/matridge.conf" "$pkgdir/etc/matridge/matridge.conf"
+	install -d -m 750 -o matridge -g matridge "$pkgdir/var/lib/matridge"
+}
+
+sha512sums="
+35c3c6841ee4634f2edb96b52bc860bf7cc8780b3fa699189f66371c158b4c2700b5a1623e20d4bce9e4b92be4d73b8bc31fa2cdcc70d4c085ba9cd3d0ee28b4  matridge-0.5.1.tar.gz
+41f4790debd7157a55fd886ef9b727d180148b31c95543ff4a7515fbc347823aec0b6f91e5458406358cce202b3defd497f5ceb878a12baf1983c1efbe1f8a9f  matridge.initd
+71de48d7d2a3d607fc6075f1366b6b089a9da23413cc7f44162b33537eaee00599324b2c79bb3fb90dfa2807333ee1ce460fe0061355025996b254a26683e5e7  matridge.confd
+f27acd8c2d126779bb370664b7ee48998ca7fce37476b0f4f91d28b59971f32ca5b246e9efef61904d8e9c13770af7278039ba0d97365ead25f5c260b67859d8  matridge.conf
+"

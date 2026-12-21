@@ -1,0 +1,34 @@
+# Maintainer: dabao1955 <dabao1955@163.com>
+pkgname=ruri
+pkgver=3.9.5
+pkgrel=0
+pkgdesc="A self-contained Linux container implementation"
+url="https://github.com/RuriOSS/ruri"
+arch="all"
+license="MIT"
+options="!check" # Upstream have test but can not run in docker enviroment.
+makedepends="
+	libcap-dev
+	libseccomp-dev
+	cmake
+	samurai
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/RuriOSS/ruri/archive/refs/tags/v$pkgver.tar.gz"
+subpackages="$pkgname-doc"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_BUILD_TYPE=Release
+
+	cmake --build build
+}
+
+package() {
+	install -Dm755 build/ruri -t "$pkgdir"/usr/bin/
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/COPYING
+}
+
+sha512sums="
+78dc1574c34d7922085e3d76406204b053ff7d115da12cecd443bb842f198b121ee8b35eb8ee2bc83c150cd797918cb7b0ddcfdaf12bda2482637939ce73eb06  ruri-3.9.5.tar.gz
+"

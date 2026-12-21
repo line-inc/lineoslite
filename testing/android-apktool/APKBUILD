@@ -1,0 +1,26 @@
+# Contributor: Patrycja Rosa <alpine@ptrcnull.me>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=android-apktool
+pkgver=3.0.3
+pkgrel=0
+pkgdesc="Tool for reverse engineering Android apk files"
+url="https://apktool.org/"
+arch="all !x86 !armhf !armv7 !riscv64" # blocked by openjdk11
+license="Apache-2.0"
+depends="openjdk11-jre-headless"
+source="https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_$pkgver.jar
+	apktool
+	"
+options="!check"
+# no tests available
+builddir="$srcdir"
+
+package() {
+	install -Dm644 "$srcdir"/apktool_$pkgver.jar "$pkgdir"/usr/share/apktool/apktool.jar
+	install -Dm755 "$srcdir"/apktool "$pkgdir"/usr/bin/apktool
+}
+
+sha512sums="
+db981572137fe44f2de7315f8b016317ac5251343b79dbe9127f130cd49316ff4b70891e8264f62cb1b3d5c694de8e8f95f65ab0611533b61646fe03b3c39298  apktool_3.0.3.jar
+8cb0d693996fe5a3df2f49120336962bc4d36ad6540744b6bc53dd1c03cc2b34e339f3749804abd9c054510b7093da77b18e77e886795c4f6b2206c64ea0247e  apktool
+"

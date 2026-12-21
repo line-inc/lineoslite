@@ -1,0 +1,36 @@
+# Contributor: Grigory Kirillov <txgk@bk.ru>
+# Maintainer: mio <miyopan@e.email>
+maintainer="mio <miyopan@e.email>"
+pkgname=newsraft
+pkgver=0.38
+pkgrel=0
+pkgdesc="Feed reader with text-based user interface"
+url="https://codeberg.org/newsraft/newsraft"
+arch="all"
+license="ISC"
+makedepends_host="
+	curl-dev
+	expat-dev
+	gumbo-parser-dev
+	sqlite-dev
+	"
+subpackages="$pkgname-doc"
+source="https://codeberg.org/newsraft/newsraft/archive/newsraft-$pkgver.tar.gz"
+builddir="$srcdir/newsraft"
+
+build() {
+	make -e all
+}
+
+check() {
+	./newsraft -v
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr install install-desktop
+	install -Dm644 doc/license.txt -t "$pkgdir"/usr/share/licenses/$pkgname
+}
+
+sha512sums="
+91fc82da3e4c89c494bea9b28db5133b1f2fe402cae6b3706ea36a7758fcf5e8ab99f8b961785f1ad9f91df2d8cfd2c833cc1380b965d273592a1700518e3430  newsraft-0.38.tar.gz
+"

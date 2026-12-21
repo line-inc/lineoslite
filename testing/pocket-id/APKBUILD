@@ -1,0 +1,77 @@
+# Contributor: Guy Godfroy <guy.godfroy@ovhcloud.com>
+# Maintainer: Guy Godfroy <guy.godfroy@ovhcloud.com>
+pkgname=pocket-id
+pkgver=2.19.2
+pkgrel=1
+pkgdesc="Simple OIDC provider that allows users to authenticate with passkeys"
+url="https://pocket-id.org/"
+# x86: no vite-plus ia32 native binding.
+# armv7, armhf, ppc64le, s390x, loongarch64: no vite-plus on npm
+# riscv64: rolldown is !riscv64
+arch="all !x86 !armv7 !armhf !ppc64le !s390x !loongarch64 !riscv64"
+license="BSD-2-Clause"
+makedepends="go nodejs pnpm rolldown rollup node-lightningcss node-tailwindcss-oxide"
+install="$pkgname.pre-install"
+pkgusers="$pkgname"
+pkggroups="$pkgname"
+subpackages="$pkgname-openrc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/pocket-id/pocket-id/archive/refs/tags/v$pkgver.tar.gz
+	$pkgname.initd
+	$pkgname.confd
+	"
+options="net" # go modules and pnpm dependencies
+
+export GOFLAGS="$GOFLAGS -trimpath -mod=readonly -buildvcs=false"
+
+build() {
+	# build the frontend; svelte's adapter-static writes to
+	# backend/frontend/dist, which the backend embeds via go:embed
+	pnpm --filter pocket-id-frontend install --frozen-lockfile
+	_rolldown="$(echo node_modules/.pnpm/rolldown@*/node_modules/rolldown)"
+	rm -rf "$_rolldown"
+	ln -s /usr/share/node_modules/rolldown "$_rolldown"
+	for _rollup in node_modules/.pnpm/rollup@*/node_modules/rollup; do
+		[ -d "$_rollup" ] || continue
+		rm -rf "$_rollup"
+		ln -s /usr/share/node_modules/rollup "$_rollup"
+	done
+	for _lightningcss in node_modules/.pnpm/lightningcss@*/node_modules/lightningcss; do
+		[ -d "$_lightningcss" ] || continue
+		rm -rf "$_lightningcss"
+		ln -s /usr/share/node_modules/lightningcss "$_lightningcss"
+	done
+	for _oxide in node_modules/.pnpm/@tailwindcss+oxide@*/node_modules/@tailwindcss/oxide; do
+		[ -d "$_oxide" ] || continue
+		rm -rf "$_oxide"
+		ln -s /usr/share/node_modules/@tailwindcss/oxide "$_oxide"
+	done
+	pnpm --filter pocket-id-frontend run build
+
+	cd backend
+	go build \
+		-ldflags="-X github.com/pocket-id/pocket-id/backend/internal/common.Version=$pkgver" \
+		-o "$builddir/pocket-id" \
+		./cmd
+}
+
+check() {
+	cd backend
+	# scope to self-contained packages; other suites need a database
+	go test ./internal/common/... ./frontend/...
+}
+
+package() {
+	install -Dm755 "$builddir/pocket-id" "$pkgdir/usr/bin/pocket-id"
+
+	install -Dm755 "$srcdir/$pkgname.initd" "$pkgdir/etc/init.d/$pkgname"
+	install -Dm640 -g "$pkgname" "$srcdir/$pkgname.confd" \
+		"$pkgdir/etc/conf.d/$pkgname"
+
+	install -dm750 -o "$pkgname" -g "$pkgname" "$pkgdir/var/lib/$pkgname"
+}
+
+sha512sums="
+cc5290c70a63bcaa4a21cc04edf978d8e2e289e741df939ac9034695b782e726257e1b54a9d430aca1ac6f345ce9fc6c73b459485212794b841ccd6d8df22b8b  pocket-id-2.19.2.tar.gz
+30fbc34ec82d8858918f3e9860e8318c87edfed11f939e79f19691cbdbb9ae628f3b0c9ca8be983aa22df588c1f10c1ff9874d0012051af17ea326e58f849c02  pocket-id.initd
+66605098eebc1f179ea571b9a3ab57f71fbd2df96c9392a77db47c621c7de15cf4c7f76cf27706b2bd24800fdbb3047ca07fdc808a65c134318da110d93a226c  pocket-id.confd
+"

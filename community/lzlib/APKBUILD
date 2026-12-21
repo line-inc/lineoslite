@@ -1,0 +1,36 @@
+# Contributor: Klemens Nanni <kl3@posteo.org>
+# Maintainer: Jingyun Hua <huajingyun@loongson.cn>
+maintainer="Jingyun Hua <huajingyun@loongson.cn>"
+pkgname=lzlib
+pkgver=1.16
+pkgrel=0
+pkgdesc="Library for the lzip compression file format"
+url="https://www.nongnu.org/lzip/lzlib.html"
+arch="all"
+license="GPL-2.0-or-later"
+subpackages="$pkgname-doc $pkgname-dev"
+source="https://download-mirror.savannah.gnu.org/releases/lzip/lzlib/lzlib-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--disable-static
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+5976eb912729d382a313ad12b307b4d420615ffb44e0bd23a2a2a61263adcefaecbfa54579aad48a873a87f93f07517f5b75b0d210936bb95460e088268c169e  lzlib-1.16.tar.gz
+"

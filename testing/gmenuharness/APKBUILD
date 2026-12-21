@@ -1,0 +1,46 @@
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=gmenuharness
+pkgver=0.1.6
+pkgrel=1
+pkgdesc="Library to test GMenuModel structures"
+url="https://gitlab.com/ubports/development/core/gmenuharness"
+arch="all !armhf" # blocked by lomiri-api-dev
+license="LGPL-3.0-only"
+depends_dev="
+	glib-dev
+	gtest-dev
+	lomiri-api-dev
+	qt5-qtbase-dev
+	"
+makedepends="
+	$depends_dev
+	cmake
+	cmake-extras
+	gmock
+	libqtdbustest-qt5
+	samurai
+	"
+checkdepends="dbus"
+source="https://gitlab.com/ubports/development/core/gmenuharness/-/archive/$pkgver/gmenuharness-$pkgver.tar.gz"
+subpackages="$pkgname-dev"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+f969d344f6ebd958752ceba8edabe02307ab5150da4fb2fbf160403b67d82d386012c6754ac0acfd35684b24bd7108d6132d92a7c8d86540b93fcb9d6d010e4a  gmenuharness-0.1.6.tar.gz
+"

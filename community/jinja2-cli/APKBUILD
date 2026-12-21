@@ -1,0 +1,30 @@
+# Contributor: Kaarle Ritvanen <kunkku@alpinelinux.org>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=jinja2-cli
+pkgver=1.0.1
+pkgrel=0
+pkgdesc="CLI for Jinja2"
+options="!check" # No testsuite in pypi tarball
+url="https://github.com/mattrobenolt/jinja2-cli"
+arch="noarch"
+license="BSD-2-Clause"
+depends="py3-jinja2"
+makedepends="py3-uv-build py3-gpep517 py3-installer"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/j/jinja2-cli/jinja2_cli-$pkgver.tar.gz"
+builddir="$srcdir/jinja2_cli-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+ea5bab5ce45783983bda3aa8360348ff8ff0d3dbff8246027a8b030628bbd3157f7e63777614af73276a768a004b288c389609d7ba4b4017cecc13cf1fd1e416  jinja2_cli-1.0.1.tar.gz
+"

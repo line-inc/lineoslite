@@ -1,0 +1,48 @@
+# Contributor: Holger Jaekel <holger.jaekel@gmx.de>
+maintainer="Holger Jaekel <holger.jaekel@gmx.de>"
+pkgname=sfcgal
+pkgver=2.3.0
+pkgrel=0
+pkgdesc="Library for ISO 19107:2013 and OGC SFA 1.2 for 3D operations"
+url="https://sfcgal.gitlab.io/SFCGAL/index.html"
+arch="all"
+license="LGPL-2.0-or-later"
+makedepends="
+	boost-dev
+	cgal-dev
+	cmake
+	gmp-dev
+	mpfr-dev
+	nlohmann-json
+	samurai
+	"
+subpackages="$pkgname-dev"
+source="https://gitlab.com/sfcgal/SFCGAL/-/archive/v$pkgver/SFCGAL-v$pkgver.tar.bz2"
+builddir="$srcdir/SFCGAL-v$pkgver"
+
+[ "$CARCH" = s390x ] && options="$options !check" # hangs on the CI
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DSFCGAL_BUILD_TESTS="$(want_check && echo ON || echo OFF)" \
+		-DSFCGAL_WITH_OSG=OFF \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build -E "garden-test"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	# installs tests
+	rm -rf "$pkgdir"/usr/bin/*test*
+}
+
+sha512sums="
+70de0b6f03e59b4971d52d9342a8042ede104540205489997bf4a8052a2b3f652288a10c1539f755ed97b568dd23ce08bcfc3b8d80201d95b245b9c981848fd5  SFCGAL-v2.3.0.tar.bz2
+"

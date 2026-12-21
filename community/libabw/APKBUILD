@@ -1,0 +1,36 @@
+# Contributor: Timo Teräs <timo.teras@iki.fi>
+maintainer="Krassy Boykinov <kboykinov@teamcentrixx.com>"
+pkgname=libabw
+pkgver=0.1.4
+pkgrel=0
+pkgdesc="Import filter and tools for AbiWord documents"
+url="https://wiki.documentfoundation.org/DLP/Libraries/libabw"
+arch="all"
+license="MPL-2.0"
+makedepends="doxygen gperf perl librevenge-dev libxml2-dev zlib-dev"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-tools"
+source="https://dev-www.libreoffice.org/src/libabw/libabw-$pkgver.tar.xz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--infodir=/usr/share/info \
+		--localstatedir=/var
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+tools() {
+	amove usr/bin
+}
+
+sha512sums="
+e68627a08522e512382e79357500d3b299beac72f40050efaeb5e64bea973af9c0c9f6a3ac298efbaadc23673ff5580bb59404a354e51f56b05a6e7e22f75f5e  libabw-0.1.4.tar.xz
+"

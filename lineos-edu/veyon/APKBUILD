@@ -1,0 +1,62 @@
+# LineOS Lite Education Edition - Veyon for the classroom, packaged by Line Inc.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+# Veyon: https://veyon.io (GPL-2.0). New Veyon version: change pkgver, run
+# "abuild checksum"; CI publishes it in the lineos-edu repository.
+pkgname=veyon
+pkgver=4.11.6
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="Classroom management: see, control and lock the student computers (Veyon)"
+url="https://veyon.io"
+arch="x86 x86_64"
+license="GPL-2.0-only"
+depends="x11vnc"
+makedepends="cmake samurai qt6-qtbase-dev qt6-qttools-dev qt6-qtdeclarative-dev qt6-qthttpserver-dev qca-qt6-dev
+	libvncserver-dev libfakekey-dev procps-ng-dev libxtst-dev libxrandr-dev libxdamage-dev
+	libxcomposite-dev libxinerama-dev lzo-dev openldap-dev cyrus-sasl-dev linux-pam-dev
+	openssl-dev pipewire-dev libjpeg-turbo-dev libpng-dev zlib-dev"
+subpackages="$pkgname-openrc"
+source="https://github.com/veyon/veyon/releases/download/v$pkgver/veyon-$pkgver-src.tar.bz2
+	veyon.initd
+	musl-no-backtrace.patch
+	qt-quit-on-last-window.patch
+	variantstream-reset-status.patch
+	"
+builddir="$srcdir/veyon-$pkgver"
+# suid: veyon-input-helper blocks keyboard and mouse while the teacher locks the screens
+options="!check suid"
+
+prepare() {
+	default_prepare
+	# a distribution build must not fail on new compiler warnings
+	sed -i 's/"-Wall;-Werror"/"-Wall"/' cmake/modules/SetDefaultTargetProperties.cmake
+}
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DWITH_QT6=ON \
+		-DWITH_LTO=OFF \
+		-DWITH_PCH=OFF \
+		-DWITH_TESTS=OFF
+	# -k 0: report every failing file in one run, not only the first
+	cmake --build build -- -k 0
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	rm -rf "$pkgdir"/usr/lib/systemd "$pkgdir"/lib/systemd
+	rmdir "$pkgdir"/lib 2>/dev/null || true
+	install -Dm755 "$srcdir"/veyon.initd "$pkgdir"/etc/init.d/veyon
+	install -d "$pkgdir/etc/xdg/Veyon Solutions"
+	printf '[Authentication]\nMethod=1\n' > "$pkgdir/etc/xdg/Veyon Solutions/Veyon.conf"
+}
+
+sha512sums="
+af5e470357e397491136ac97b815e573248c0ef7defbb3d32ed59139e5c53cde2bbb82952dc5a0c2c88f9de32fc4fe877285dd73b0f74adb8e57de9e55fcafb8  veyon-$pkgver-src.tar.bz2
+dbbd61bcc8a1d7d59c3af6a965cb5b2fb131c43860827e974a5b24f4fab51bc4503c82ec59e4e70df56682d1a0964ea6d8eb392e1c9556274daa175f6cd3f11c  veyon.initd
+76ddfd83200c8b609366b7cd5908c83133ad8ef40dc88c4ddf1156fdda1077377e42041cd7c4d3b86ec0c5947872454cb24d0dd7183e16e6d333a0fbe8457e7a  musl-no-backtrace.patch
+2db77f3913293fef901ae3a47b068288384aaffb97ee075b594c6ecfd26c7b6bd3d2bf1a1121fb5a74d37d6040ae67ea097d144b73c5895ef021dc525bef3fa3  qt-quit-on-last-window.patch
+bb37fb5c8261f43e80b9b36d02e2a6268fc257ed4fe9d42bc3a70aae9de86ba144cf78b62a7182e8d731696eddb5914cac92c447a232565d95fbc788bba619ed  variantstream-reset-status.patch
+"

@@ -1,0 +1,41 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=py3-mopidy-local
+_pyname=${pkgname#py3-}
+pkgver=4.0.1
+pkgrel=0
+pkgdesc="Mopidy extension for playing music from local music archive"
+url="https://github.com/mopidy/mopidy-local"
+arch="noarch"
+license="Apache-2.0"
+depends="
+	mopidy
+	python3
+	py3-pykka
+	py3-uritools
+	"
+makedepends="py3-setuptools py3-gpep517"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$_pyname-$pkgver.tar.gz::https://github.com/mopidy/mopidy-local/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pyname-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	gpep517 install-wheel --destdir "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+231d752dd64449ff8b53262d7823aa3934422a73c43a51ee78e4ae2b23bdfc66feb847158063d87f4a2fed049ab022db13e7a4c27ff912006f8f4ace3a58dd1b  mopidy-local-4.0.1.tar.gz
+"

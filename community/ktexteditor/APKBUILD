@@ -1,0 +1,91 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-frameworks
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=ktexteditor
+pkgver=6.32.0
+pkgrel=0
+pkgdesc="Advanced embeddable text editor"
+# armhf blocked by qt6-qtdeclarative -> ki18n
+arch="all !armhf"
+url="https://community.kde.org/Frameworks"
+license="LGPL-2.0-or-later AND (LGPL-2.0-only OR LGPL-3.0-only)"
+depends_dev="
+	editorconfig-dev
+	karchive-dev
+	kauth-dev
+	kconfig-dev
+	kguiaddons-dev
+	ki18n-dev
+	kiconthemes-dev
+	kio-dev
+	kparts-dev
+	sonnet-dev
+	syntax-highlighting-dev
+	"
+makedepends="$depends_dev
+	doxygen
+	extra-cmake-modules
+	graphviz
+	kde-qdoc-common
+	qt6-qttools-dev
+	samurai
+	"
+checkdepends="xwayland-run"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-lang"
+_repo_url="https://invent.kde.org/frameworks/ktexteditor.git"
+source="https://download.kde.org/stable/frameworks/${pkgver%.*}/ktexteditor-$pkgver.tar.xz"
+
+replaces="ktexteditor5"
+
+build() {
+	export KDE_DOCS=/usr/share/kde/documentation
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_TESTING=ON
+	cmake --build build
+
+	cmake --build build --target prepare_docs
+	cmake --build build --target generate_docs
+	cmake --build build --target generate_qch
+}
+
+check() {
+	local skipped_tests="(encoding_utf8.txt_diff"
+	local tests="
+		encoding_cp1251.txt_diff
+		encoding_cyrillic_utf8.txt_diff
+		encoding_koi8-r.txt_diff
+		encoding_latin15-with-utf8-bom.txt_diff
+		encoding_latin15.txt_diff
+		encoding_one-char-latin-15.txt_diff
+		encoding_utf16.txt_diff
+		encoding_utf16be.txt_diff
+		encoding_utf32.txt_diff
+		encoding_utf32be.txt_diff
+		encoding_utf8-bom-only.txt_diff
+		"
+	case "$CARCH" in
+		s390x) tests="$tests
+			encodingtest
+			messagetest
+			" ;;
+	esac
+	for test in $tests; do
+		skipped_tests="$skipped_tests|$test"
+	done
+	skipped_tests="$skipped_tests)"
+	wlheadless-run -- ctest --test-dir build -E "$skipped_tests"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	DESTDIR="$pkgdir" cmake --build build --target install_html_docs
+	DESTDIR="$pkgdir" cmake --build build --target install_qch_docs
+}
+
+sha512sums="
+852c4961ca3b4c938157f210de05098d6f419e50a2de8f16340ded2ed63154897084acc80381b1f33f409559ffd339c5ae088f7adb1de8f486f7d34ac488dab3  ktexteditor-6.32.0.tar.xz
+"

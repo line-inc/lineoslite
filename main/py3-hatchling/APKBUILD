@@ -1,0 +1,26 @@
+# Contributor: Duncan Bellamy <dunk@denkimushi.com>
+# Maintainer: Duncan Bellamy <dunk@denkimushi.com>
+pkgname=py3-hatchling
+pkgver=1.31.0
+pkgrel=0
+pkgdesc="Modern, extensible Python build backend"
+url="https://hatch.pypa.io/latest/"
+license="MIT"
+arch="noarch"
+depends="python3 py3-editables py3-packaging py3-pathspec py3-pluggy py3-trove-classifiers"
+makedepends="py3-installer"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/py3/h/hatchling/hatchling-$pkgver-py3-none-any.whl"
+options="!check"
+builddir="$srcdir"
+
+package() {
+	# this causes a lot of circular dependencies, namely this depends on
+	# poetry-core, which needs jsonschema, which needs this
+	python3 -m installer -d "$pkgdir" \
+		"$srcdir"/hatchling-$pkgver-py3-none-any.whl
+}
+
+sha512sums="
+39b3e7885853df4bbedc3d0a3ce9995f7db9a4e2b1dce81f1daecef4ca959b81fc373fd10ff7355e2fd01a223c2d4b570a8461c1a741df6f070d1c244ddaff30  hatchling-1.31.0-py3-none-any.whl
+"

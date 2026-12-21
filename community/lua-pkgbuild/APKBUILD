@@ -1,0 +1,38 @@
+# Contributor: Will Sinatra <wpsinatra@gmail.com>
+# Maintainer: Will Sinatra <wpsinatra@gmail.com>
+pkgname=lua-pkgbuild
+pkgver=2.0.1
+pkgrel=1
+pkgdesc="LPEG grammar for parsing Arch Linux PKGBUILD files"
+url="https://krei.lambdacreate.com/durrendal/lua-pkgbuild"
+arch="noarch"
+license="0BSD"
+depends="lua-lpeg"
+checkdepends="lua-busted"
+source="$pkgname-$pkgver.tar.gz::https://krei.lambdacreate.com/durrendal/lua-pkgbuild/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname"
+
+_luaversions="5.1 5.2 5.3 5.4 5.5"
+for _v in $_luaversions; do
+	provides="$provides lua$_v-${pkgname#lua-}=$pkgver-r$pkgrel"
+	checkdepends="$checkdepends lua$_v lua$_v-busted"
+done
+
+check() {
+	for _v in $_luaversions; do
+		version=$_v make test
+	done
+}
+
+package() {
+	local rockdir="$pkgdir/usr/lib/luarocks/rocks-common/$pkgname/$pkgver-1"
+
+	install -D -m 644 "$builddir"/src/pkgbuild.lua "$pkgdir"/usr/share/lua/common/pkgbuild.lua
+
+	mkdir -p "$rockdir"
+	echo 'rock_manifest = {}' > "$rockdir"/rock_manifest
+}
+
+sha512sums="
+022731e9615998b20c2e2cc04adac0272dc9707bbeb7de51fafea43d1eeabe723afddfd910db36bf46a28c0ac76bf939f992f853d7ad391cc60c2b7018f115d9  lua-pkgbuild-2.0.1.tar.gz
+"

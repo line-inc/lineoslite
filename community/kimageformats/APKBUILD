@@ -1,0 +1,44 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-frameworks
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kimageformats
+pkgver=6.32.0
+pkgrel=0
+pkgdesc="Image format plugins for Qt"
+arch="all"
+url="https://community.kde.org/Frameworks"
+license="LGPL-2.1-or-later"
+makedepends="
+	extra-cmake-modules
+	karchive-dev
+	libavif-dev
+	libjxl-dev
+	libraw-dev
+	openexr-dev
+	openjpeg-dev
+	qt6-qtbase-dev
+	samurai
+	"
+checkdepends="xwayland-run"
+_repo_url="https://invent.kde.org/frameworks/kimageformats.git"
+source="https://download.kde.org/stable/frameworks/${pkgver%.*}/kimageformats-$pkgver.tar.xz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	wlheadless-run -- ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+c126e94af3b624a9a48ed9726f55cda9e900366c5465983bd6b1cfca2fdc2d369aa2ac3a15a7c6f29d66913ac6cc5a2998c76f0b42b336228fb4fc1e0423ae6c  kimageformats-6.32.0.tar.xz
+"

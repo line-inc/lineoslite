@@ -1,0 +1,29 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=edward
+pkgver=1.2.0
+pkgrel=1
+pkgdesc="Implementation of the ed text editor in Scheme"
+url="https://github.com/nmeum/edward"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="chicken"
+checkdepends="ed"
+subpackages="$pkgname-doc"
+source="https://github.com/nmeum/edward/releases/download/$pkgver/edward-$pkgver.tar.gz"
+
+build() {
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make PREFIX=/usr DESTDIR=$pkgdir install
+}
+
+sha512sums="
+09de1c10c7d0c4e67813cb708608b65a108f177e3b34e2dc50a0074b30d6c76f629dfb156e8aeb6af46f3be6c071d183441fc012ad8e9ad3075f7f2789ae05d3  edward-1.2.0.tar.gz
+"

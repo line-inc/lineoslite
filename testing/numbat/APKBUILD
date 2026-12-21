@@ -1,0 +1,38 @@
+maintainer="Hoang Nguyen <folliekazetani@protonmail.com>"
+pkgname=numbat
+pkgver=1.24.0
+pkgrel=0
+pkgdesc="Statically typed programming language for scientific computations"
+url="https://numbat.dev/"
+arch="all !s390x" # nix crate fails to build
+license="Apache-2.0"
+makedepends="cargo cargo-auditable openssl-dev"
+checkdepends="tzdata"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/sharkdp/numbat/archive/refs/tags/v$pkgver.tar.gz"
+
+export OPENSSL_NO_VENDOR=1
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/numbat -t "$pkgdir"/usr/bin/
+	mkdir -p "$pkgdir"/usr/share/doc/$pkgname
+	cp -r examples "$pkgdir"/usr/share/doc/$pkgname/
+}
+
+sha512sums="
+62ca8e2f0d31ef960a7f1ca30cf591707b403a25975f5df9d026e511d2525bfdbdb810d2343fe1749a29ae1cbf297471749a9b5fedbee2d7209d0fcef865e3a6  numbat-1.24.0.tar.gz
+"

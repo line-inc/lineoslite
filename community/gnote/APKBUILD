@@ -1,0 +1,42 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=gnote
+pkgver=51.0
+pkgrel=0
+pkgdesc="Gnote is a port of Tomboy to C++"
+url="https://gitlab.gnome.org/GNOME/gnote"
+arch="all"
+license="GPL-3.0-or-later"
+depends="dbus:org.freedesktop.Secrets"
+makedepends="
+	appstream-glib
+	desktop-file-utils
+	glibmm-dev>2.68
+	gspell-dev
+	gtkmm4-dev
+	itstool
+	libadwaita-dev
+	libsecret-dev
+	libxslt-dev
+	meson
+	util-linux-dev
+	"
+subpackages="$pkgname-dbg $pkgname-lang $pkgname-doc"
+source="https://download.gnome.org/sources/gnote/${pkgver%.*}/gnote-$pkgver.tar.xz"
+
+build() {
+	abuild-meson -Db_lto=true . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+bcf5708485565a8d4e1c4eaf326e6062d806a044e7beadae94fc0c5d0b9788d141fdd9e64f0abd882a151b3c8631311a56cb8e314916f9734f91e59439d08ef4  gnote-51.0.tar.xz
+"

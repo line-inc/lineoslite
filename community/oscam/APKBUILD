@@ -1,0 +1,88 @@
+# Contributor: Carlo Landmeter <clandmeter@alpinelinux.org>
+# Maintainer: Carlo Landmeter <clandmeter@alpinelinux.org>
+pkgname=oscam
+pkgver=1.20_svn20201119
+pkgrel=6
+_rev=11678
+pkgdesc="Open Source Conditional Access Module software"
+url="http://www.streamboard.tv/oscam/"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="
+	subversion
+	linux-headers
+	openssl-dev>3
+	libusb-dev
+	pcsc-lite-dev
+	"
+install="$pkgname.pre-install"
+pkgusers="$pkgname"
+subpackages="$pkgname-dbg $pkgname-list-smargo:list_smargo $pkgname-doc
+	$pkgname-openrc
+"
+#source="oscam-$pkgver.zip::https://trac.streamboard.tv/oscam/browser/trunk?rev=${_rev}&format=zip
+source="https://dev.alpinelinux.org/archive/oscam/oscam-$pkgver.zip
+	$pkgname.initd
+	$pkgname.confd
+	$pkgname.conf
+	"
+
+#builddir="$srcdir"/oscam-$pkgver
+builddir="$srcdir"/trunk
+
+build() {
+	make allyesconfig
+	make OSCAM_BIN=oscam \
+		LIST_SMARGO_BIN=list_smargo \
+		CONF_DIR=/etc/oscam \
+		USE_LIBUSB=1 \
+		USE_PCSC=1 \
+		DEFAULT_PCSC_FLAGS="-I/usr/include/PCSC" \
+		STRIP=true
+}
+
+package() {
+	install -d "$pkgdir"/var/log/$pkgname/cw \
+		"$pkgdir"/run/$pkgname \
+		"$pkgdir"/usr/share/doc/oscam/example \
+		"$pkgdir"/usr/share/doc/oscam/monitor \
+		"$pkgdir"/usr/share/man/man1 \
+		"$pkgdir"/usr/share/man/man5
+	install -m644 "$builddir"/Distribution/doc/txt/* \
+		"$pkgdir"/usr/share/doc/oscam/
+	install -m644 "$builddir"/Distribution/doc/example/* \
+		"$pkgdir"/usr/share/doc/oscam/example/
+	install -m644 "$builddir"/Distribution/monitor/* \
+		"$pkgdir"/usr/share/doc/oscam/monitor/
+	install -m644 "$builddir"/Distribution/doc/man/*.1 \
+		"$pkgdir"/usr/share/man/man1/
+	install -m644 "$builddir"/Distribution/doc/man/*.5 \
+		"$pkgdir"/usr/share/man/man5/
+	install -D -m755 "$builddir/oscam" \
+		"$pkgdir/usr/bin/oscam"
+	install -D -m644 "$srcdir"/$pkgname.conf \
+		"$pkgdir"/etc/$pkgname/$pkgname.conf
+	chown -R $pkgname "$pkgdir"/var/*/$pkgname \
+		"$pkgdir"/etc/$pkgname
+	install -D -m755 "$srcdir"/$pkgname.initd \
+		"$pkgdir"/etc/init.d/$pkgname
+	install -D -m644 "$srcdir"/$pkgname.confd \
+		"$pkgdir"/etc/conf.d/$pkgname
+}
+
+list_smargo() {
+	pkgdesc="Tool to identify your smargo card reader"
+	install -m755 -D "$builddir"/list_smargo \
+		"$subpkgdir"/usr/bin/list_smargo
+}
+
+check() {
+	"$builddir"/oscam --build-info > /dev/null
+}
+
+sha512sums="
+af1d1238c05e28ac5873de2011438f67a1e4cb915fa1235cc0905dae1d67fe618362022dfed426bff82859fbad4860a8ee75f6e588ca2878c4cbec3d403cfe39  oscam-1.20_svn20201119.zip
+a9b824ae9b3deacc7f692a7d4f872b8a332cf52cc94df64112c8757a76350294722f28f3f0c0a480e571f3aacd3644dcba6f46aa7a917c33ab2ca41af01a9be8  oscam.initd
+9093644eb25921e303c1361d74803338cf5a982510d30623a0725ce38912395ca430e8f0a303b0159f9637bcc3fe387bc22369f158733d5f76f7cd523bf73403  oscam.confd
+0f3c4b9940bd27169dfe934599525558bc712d43f07959f19dce6ccfbf0e4d35d345272500fba2bff30e4ecf23f11f72b75321f8a45df908373620349d7f8808  oscam.conf
+"

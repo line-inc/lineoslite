@@ -1,0 +1,57 @@
+# Contributor: Will Sinatra <wpsinatra@gmail.com>
+# Maintainer: Will Sinatra <wpsinatra@gmail.com>
+pkgname=py3-internetarchive
+pkgver=5.13.0
+pkgrel=0
+pkgdesc="Python interface to archive.org"
+url="https://github.com/jjjake/internetarchive"
+arch="noarch"
+license="AGPL-3.0-only"
+depends="
+	py3-jsonpatch
+	py3-requests
+	py3-tqdm
+	py3-urllib3
+	"
+makedepends="
+	py3-gpep517
+	py3-hatchling
+	py3-hatch-vcs
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="
+	py3-pytest
+	py3-responses
+	"
+subpackages="$pkgname-pyc ia"
+_pyname=internetarchive
+source="$_pyname-$pkgver.tar.gz::https://github.com/jjjake/$_pyname/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pyname-$pkgver"
+
+build() {
+	export SETUPTOOLS_SCM_PRETEND_VERSION="$pkgver"
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m pytest -v \
+		--ignore=tests/cli/test_ia_download.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+ia() {
+	pkgdesc="Command-line tool for archive.org"
+	depends="$pkgname"
+	amove usr/bin/ia
+}
+
+sha512sums="
+6c0937294d598068c68135e3c2296875676b4baba68fe1207e0be6db406950d65feee8956ae638100edc13e4f14b3658bfe1d8f1878d2d7994e597f78fc48cf6  internetarchive-5.13.0.tar.gz
+"

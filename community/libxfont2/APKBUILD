@@ -1,0 +1,54 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=libxfont2
+pkgver=2.0.10
+pkgrel=0
+pkgdesc="X.Org X11 libXfont2 runtime library"
+url="https://www.x.org"
+arch="all"
+license="MIT"
+options="!check"  # No test suite.
+makedepends="
+	freetype-dev
+	libfontenc-dev
+	util-macros
+	xorgproto
+	xtrans
+	zlib-dev
+	"
+subpackages="$pkgname-dev"
+source="https://www.x.org/pub/individual/lib/libXfont2-$pkgver.tar.xz"
+builddir="$srcdir/libXfont2-$pkgver"
+
+# secfixes:
+#   2.0.10-r0:
+#     - CVE-2026-44950
+#     - CVE-2026-59679
+#     - CVE-2026-109909
+#     - CVE-2026-109920
+#   2.0.8-r0:
+#     - CVE-2026-56001
+#     - CVE-2026-56002
+#     - CVE-2026-56003
+#   2.0.3-r0:
+#     - CVE-2017-16611
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--disable-static \
+		--without-fop
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+46ee0d4859cafd691b69936ad416d83e3867ea93aee05419fec15cbdabab42f3c9eccef12eb150cfcd8ced78a65f3dcd81532fae755d16e8b43ea82266f8a058  libXfont2-2.0.10.tar.xz
+"

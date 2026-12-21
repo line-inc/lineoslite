@@ -1,0 +1,45 @@
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=granian
+pkgver=2.8.8
+pkgrel=0
+pkgdesc="Rust HTTP server for Python applications"
+url="https://github.com/emmett-framework/granian"
+arch="all"
+license="BSD-3-Clause"
+depends="py3-click python3"
+makedepends="
+	cargo
+	py3-gpep517
+	py3-maturin
+	"
+checkdepends="
+	py3-httpx
+	py3-pytest
+	py3-pytest-asyncio
+	py3-sniffio
+	py3-websockets
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/emmett-framework/granian/archive/refs/tags/v$pkgver.tar.gz"
+# net: dependencies via cargo
+# check: pytest hangs after all tests (which pass)
+options="net !check"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	rm -rf granian  # tests import this module instead of granian.so.
+	.testenv/bin/python3 -m pytest -v tests
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/granian*.whl
+}
+
+sha512sums="
+4ead83a69c5bc0b83185b2101c44d58d5ef1c04f2a5fe2104a646ca3e445202f5a47dd18e77b0f64352ee36c7ebcf416c27afce056c2a9d6a2e32e937f564c65  granian-2.8.8.tar.gz
+"

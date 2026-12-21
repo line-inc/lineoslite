@@ -1,0 +1,55 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-net-smtp
+_gemname=net-smtp
+# Keep version in sync with "Bundled gems" (https://stdgems.org) for the
+# packaged Ruby version.
+pkgver=0.5.2
+pkgrel=0
+pkgdesc="Simple Mail Transfer Protocol client library for Ruby"
+url="https://github.com/ruby/net-smtp"
+arch="noarch"
+license="BSD-2-Clause AND Ruby"
+depends="ruby"
+checkdepends="ruby-test-unit"
+makedepends="ruby-rdoc"
+subpackages="$pkgname-doc"
+source="https://github.com/ruby/net-smtp/archive/v$pkgver/$_gemname-$pkgver.tar.gz
+	gemspec.patch
+	"
+builddir="$srcdir/$_gemname-$pkgver"
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	ruby -I lib -e "Dir.glob('./test/**/test_*.rb', &method(:require))" -- --verbose
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--document ri \
+		--verbose \
+		$_gemname
+
+	# Remove unnessecary files
+	cd "$gemdir"
+	rm -r build_info cache extensions
+	rmdir plugins || true
+}
+
+doc() {
+	pkgdesc="$pkgdesc (ri docs)"
+
+	amove "$(ruby -e 'puts Gem.default_dir')"/doc
+}
+
+sha512sums="
+a017dc728040bda8dd5f71cbf16c96776ecf7fbaab1d858101f324ac820a46940a33f4b6cad02b171f7019a2d9037363eff37bb96689b8ba148da0b0feba9861  net-smtp-0.5.2.tar.gz
+bf8cf4fc2cc3c7b04174512263e636c92035b13426f62526b167465d692c4cc424b9004c305967d625716856eb31b72f6fa024108f699297a2a619262f1ef122  gemspec.patch
+"

@@ -1,0 +1,52 @@
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-bundler
+_gemname=bundler
+pkgver=4.0.24
+pkgrel=0
+pkgdesc="Manage an application's gem dependencies"
+url="https://bundler.io/"
+arch="noarch"
+license="MIT"
+depends="ruby"
+makedepends="
+	ruby-rake
+	ruby-rdoc
+	"
+subpackages="$pkgname-doc"
+source="https://github.com/ruby/rubygems/archive/v$pkgver/rubygems-$pkgver.tar.gz
+	manpages.patch
+	"
+builddir="$srcdir/rubygems-$pkgver/bundler"
+options="!check"  # tests require deps not available in main repo
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	local n; for n in 1 5; do
+		mkdir -p "$pkgdir"/usr/share/man/man$n
+		mv "$gemdir"/gems/$_gemname-$pkgver/lib/bundler/man/*.$n "$pkgdir"/usr/share/man/man$n/
+	done
+
+	rm -r "$gemdir"/cache \
+		"$gemdir"/build_info \
+		"$gemdir"/doc \
+		"$gemdir"/extensions \
+		"$gemdir"/gems/$_gemname-$pkgver/*.md
+	rmdir "$gemdir"/plugins || true
+}
+
+sha512sums="
+467961930feeba9a8bc848a2aa91fa4a1c39f6303584c06267c3b8cfda11347c8d47e8ec70784e7e2eafdadc783b10218732bd3a3b9b33510f3a93dec67ec648  rubygems-4.0.24.tar.gz
+670565152f5d41c8338430e3e49c67bb12709a29da695e6bf474c3f42b9b5794e4d0f2141b1296531eb74c589998733c1efb948b5d101c89a6edab29e88a80a3  manpages.patch
+"

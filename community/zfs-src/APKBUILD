@@ -1,0 +1,33 @@
+# Contributor: Umar Getagazov <umar@handlerug.me>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=zfs-src
+_modname=${pkgname%-src}
+pkgver=2.4.5
+pkgrel=0
+pkgdesc="ZFS for Linux (sources, AKMS)"
+url="https://zfsonlinux.org"
+arch="noarch"
+license="CDDL-1.0"
+depends="akms"
+options="!check"  # irrelevant for a -src package
+source="https://github.com/openzfs/zfs/releases/download/zfs-${pkgver/_/-}/zfs-${pkgver/_/-}.tar.gz
+	AKMBUILD.in
+	"
+builddir="$srcdir/$_modname-${pkgver/_/-}"
+
+prepare() {
+	default_prepare
+
+	sed "s/modver=/&$pkgver-r$pkgrel/" "$srcdir"/AKMBUILD.in > AKMBUILD
+}
+
+package() {
+	mkdir -p "$pkgdir"/usr/src
+	cp -r "$builddir" "$pkgdir"/usr/src/zfs
+	install -Dm644 AKMBUILD "$pkgdir"/usr/src/zfs/AKMBUILD
+}
+
+sha512sums="
+d21eb5e33d9cdba18a2d26d4e0ee885faa95ac2f55a6d550ee9ca9050a64ef841e1e6c2b0cdd42beccb629e4fb2dfbdfe4322261741c8837a2e77cde2569ad1b  zfs-2.4.5.tar.gz
+620753f1ffa20c5741576d51c8ec23dbc794bb44333cabf4087ea34c17893d30b383ba0abee19ec3de920138ad5460f0125acf2693f6f9fa36f9a5365dd3fc6b  AKMBUILD.in
+"

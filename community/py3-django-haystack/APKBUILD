@@ -1,0 +1,31 @@
+# Contributor: Kaarle Ritvanen <kunkku@alpinelinux.org>
+# Maintainer: Kaarle Ritvanen <kunkku@alpinelinux.org>
+pkgname=py3-django-haystack
+pkgver=3.4.0
+pkgrel=0
+pkgdesc="Modular search for Django"
+options="!check" # requires unpackaged pysolr and whoosh
+url="https://github.com/django-haystack/django-haystack"
+arch="noarch"
+license="BSD-3-Clause"
+depends="py3-django py3-setuptools"
+makedepends="py3-gpep517 py3-setuptools_scm py3-wheel"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/d/django_haystack/django_haystack-$pkgver.tar.gz"
+
+builddir="$srcdir/django_haystack-$pkgver"
+
+replaces="py-django-haystack" # Backwards compatibility
+provides="py-django-haystack=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 1
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+ed02d4f430e310d8027d3fc043f4550c5607b69206223274a44df1edfb391af55f2d68333c766f13d58f539df0e6c77b71d0013c6de38b51a184ee3dcba6b461  django_haystack-3.4.0.tar.gz
+"

@@ -1,0 +1,77 @@
+# Maintainer: DWwanghao <wanghao03@loongson.cn>
+maintainer="DWwanghao <wanghao03@loongson.cn>"
+pkgname=sq
+pkgver=0.55.0
+pkgrel=0
+pkgdesc="CLI tool that provides jq-style access to structured data sources"
+url="https://sq.io/"
+arch="x86_64 aarch64" # duckdb
+license="MIT"
+makedepends="go icu-dev duckdb-dev"
+checkdepends="tzdata"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/neilotoole/sq/archive/v$pkgver/sq-$pkgver.tar.gz
+	"
+options="net !check" # for downloading Go modules
+# tests are failing with the go 1.27.3 rebuild
+# TODO: enable in the next upgrade
+
+export GOFLAGS="$GOFLAGS -tags=sqlite_vtable,sqlite_stat4,sqlite_fts5,sqlite_icu,sqlite_introspect,sqlite_json,sqlite_math_functions,duckdb_use_lib"
+
+build() {
+	export CGO_CFLAGS="$CFLAGS"
+	export CGO_LDFLAGS="$LDFLAGS -L/usr/lib"
+	local _goldflags="
+		-X github.com/neilotoole/sq/cli/buildinfo.Version=v$pkgver
+		-X github.com/neilotoole/sq/cli/buildinfo.Commit=RELEASE
+		-X 'github.com/neilotoole/sq/cli/buildinfo.Timestamp=$(date -d @"$SOURCE_DATE_EPOCH" -u '+%Y-%m-%dT%H:%M:%SZ')'
+		"
+
+	go build -ldflags "$_goldflags"
+
+	local shell; for shell in bash fish zsh; do
+		./sq completion $shell > sq.$shell
+	done
+
+	./sq man > sq.1
+}
+
+check() {
+	# clean up leftover test files that may cause tests to fail
+	rm -rf /tmp/sq/test /tmp/sq_test*
+
+	# shellcheck disable=2046
+	case "$CARCH" in
+		# TestCompleteFilterActiveGroup: failed on the builder
+		# TestJSONData_Cities: test timed out after 2h0m0s
+		x86_64) go test -v -timeout 60m \
+			-skip 'Test(CompleteFilterActiveGroup|JSONData_Cities)' \
+			$(go list ./... | grep -v /libsq/driver) ;;
+		*) go test -v -timeout 60m $(go list ./... | grep -v /libsq/driver) ;;
+	esac
+}
+
+package() {
+	install -Dvm755 sq -t "$pkgdir"/usr/bin/
+
+	install -Dvm644 sq.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/sq
+	install -Dvm644 sq.fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/sq.fish
+	install -Dvm644 sq.zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_sq
+
+	install -Dvm644 sq.1 \
+		"$pkgdir"/usr/share/man/man1/sq.1
+	install -Dvm644 LICENSE \
+		"$pkgdir"/usr/share/licenses/sq/LICENSE
+}
+
+sha512sums="
+43eede004fe744fdd49333d3bfd4bda6a22db142e182d013aff15de76c2423ffeed9c3a839e398faa1d72277ae996564f77075c12b6056295ae02cab43dc175f  sq-0.55.0.tar.gz
+"

@@ -1,0 +1,42 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-cron-descriptor
+_pyname="cron-descriptor"
+pkgver=2.3.5
+# doesn't always tag releases
+_gittag=$pkgver
+pkgrel=0
+arch="noarch"
+pkgdesc="A Python library that converts cron expressions into human readable strings."
+url="https://pypi.python.org/project/cron-descriptor"
+license="MIT"
+depends="py3-babel"
+makedepends="
+	py3-setuptools
+	py3-gpep517
+	py3-wheel
+	"
+checkdepends="py3-pytest"
+source="$pkgname-$_gittag.tar.gz::https://github.com/Salamek/cron-descriptor/archive/$_gittag.tar.gz"
+builddir="$srcdir"/$_pyname-$_gittag
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .test-env
+	.test-env/bin/python3 -m installer .dist/*.whl
+	.test-env/bin/python3 -m pytest -v
+}
+
+package() {
+	python3 -m installer --destdir="$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+8b219c05d844b13de309f25626427d31ba7113354ca18f593a44ba3081fce2fd1e20980b3beefdecd8d70e9fbf39cb92e7d44b794dde4c4d186f629b47fac691  py3-cron-descriptor-2.3.5.tar.gz
+"

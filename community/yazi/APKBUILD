@@ -1,0 +1,62 @@
+# Contributor: Matthias Ahouansou <matthias@ahouansou.cz>
+# Maintainer: Hannes Braun <hannes@hannesbraun.net>
+pkgname=yazi
+pkgver=26.9.1
+pkgrel=1
+pkgdesc="Blazing fast terminal file manager written in Rust, based on async I/O"
+url="https://yazi-rs.github.io"
+arch="all"
+license="MIT"
+makedepends="
+	cargo
+	cargo-auditable
+	lua5.5-dev
+"
+subpackages="
+	$pkgname-doc
+	$pkgname-cli
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/sxyazi/yazi/archive/refs/tags/v$pkgver.tar.gz
+	system-lua.patch
+"
+options="net"
+
+prepare() {
+	default_prepare
+	# rustix < 1.1.5 fails with ambiguous STATX_* imports on the libc backend
+	cargo update -p rustix@1.1.4 --precise 1.1.6
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	export YAZI_NO_GITCL=true
+	YAZI_GEN_COMPLETIONS=true cargo auditable build --release --frozen --workspace --no-default-features
+}
+
+check() {
+	cargo test --frozen --workspace --no-default-features
+}
+
+package() {
+	install -Dm755 target/release/yazi "$pkgdir"/usr/bin/yazi
+	install -Dm644 yazi-boot/completions/yazi.bash "$pkgdir"/usr/share/bash-completion/completions/yazi
+	install -Dm644 yazi-boot/completions/yazi.fish "$pkgdir"/usr/share/fish/vendor_completions.d/yazi.fish
+	install -Dm644 yazi-boot/completions/_yazi "$pkgdir"/usr/share/zsh/site-functions/_yazi
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+cli() {
+	pkgdesc="$pkgdesc - CLI"
+	depends="yazi=$pkgver-r$pkgrel"
+
+	install -Dm755 "$builddir"/target/release/ya "$subpkgdir"/usr/bin/ya
+}
+
+sha512sums="
+4a1b4e11cc0f2e816db98e1b8dd11057565b7acc078f58f59a20736f1fd25c93bcca1a651eeeb94f3345bb23de8aebc6d8ae89201257041f112c16bf8aa37821  yazi-26.9.1.tar.gz
+dd48452ce3e1773c4c9fe70307363c7439a657ac3f6167180ef1adc5cb961c1081ed6c3eb2972b9d115c26d3adb0dc1d3527fbe97ac822134a33b08cc1b0fbc6  system-lua.patch
+"

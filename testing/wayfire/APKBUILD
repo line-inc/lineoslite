@@ -1,0 +1,45 @@
+# Contributor: Danct12 <danct12@disroot.org>
+# Maintainer: Maarten van Gompel <proycon@anaproy.nl>
+pkgname=wayfire
+pkgver=0.11.0
+pkgrel=0
+pkgdesc="Compiz-clone Wayland compositor"
+url="https://wayfire.org"
+arch="all"
+license="MIT"
+install="$pkgname.post-install"
+makedepends="
+	cairo-dev
+	glm-dev
+	libxml2-dev
+	meson
+	nlohmann-json
+	pango-dev
+	wayland-protocols
+	wf-config-dev
+	wlroots0.20-dev
+	yyjson-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/WayfireWM/wayfire/releases/download/v$pkgver/wayfire-$pkgver.tar.xz"
+options="!check" # no testsuite
+
+build() {
+	abuild-meson \
+		-Duse_system_wlroots=enabled \
+		-Duse_system_wfconfig=enabled \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	install -Dm644 wayfire.ini "$pkgdir"/usr/share/wayfire/wayfire.ini.default
+	install -Dm644 wayfire.desktop "$pkgdir"/usr/share/wayland-sessions/wayfire.desktop
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/"$pkgname"/LICENSE
+}
+
+sha512sums="
+192a4d6974fbee9e531ef349bd032233a162dfb5d2dbb302706b31f83d6eb5f57519e27e02fb3db4057c8b7d476fbaf0bc90a2cadd17628c5ef0133810dcb4e1  wayfire-0.11.0.tar.xz
+"

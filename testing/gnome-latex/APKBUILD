@@ -1,0 +1,49 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+# Maintainer: Saijin-Naib <Saijin-Naib_package-maintenance@outlook.com>
+pkgname=gnome-latex
+_pkgname=enter-tex
+pkgver=3.51.0
+pkgrel=0
+pkgdesc="LaTeX editor for the GNOME desktop"
+url="https://gitlab.gnome.org/swilmet/enter-tex"
+# s390x blocked by texlive
+arch="all !s390x"
+license="GPL-3.0-or-later"
+depends="
+	gsettings-desktop-schemas
+	"
+makedepends="
+	desktop-file-utils
+	dconf-dev
+	gobject-introspection-dev
+	gspell-dev
+	gtk-doc
+	gtk-update-icon-cache
+	itstool
+	libgedit-tepl-dev
+	libgee-dev
+	meson
+	texlive
+	vala
+	"
+subpackages="$pkgname-doc $pkgname-lang"
+source="https://gitlab.gnome.org/World/gedit/$_pkgname/-/archive/$pkgver/$_pkgname-$pkgver.tar.gz"
+builddir="$srcdir"/$_pkgname-$pkgver
+
+build() {
+	abuild-meson . output
+	ninja -C output src/gtex/Gtex-1.gir
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+58fe5456bd86a111542252428eceb23b7c9637a95037fc6e34bdff4619babe6068d4f7ffd2f37906927738c534949ea042eae0c0569e2209410a33da54c57134  enter-tex-3.51.0.tar.gz
+"

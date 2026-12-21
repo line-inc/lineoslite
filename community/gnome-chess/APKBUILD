@@ -1,0 +1,37 @@
+# Contributor: Bart Ribbers <bribbers@disroot.org>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=gnome-chess
+pkgver=50.1
+pkgrel=0
+arch="all"
+url="https://gitlab.gnome.org/GNOME/gnome-chess"
+pkgdesc="Play the classic two-player boardgame of chess"
+license="GPL-3.0-or-later"
+makedepends="
+	desktop-file-utils
+	gtk4.0-dev
+	itstool
+	libadwaita-dev
+	librsvg-dev
+	meson
+	vala
+	"
+source="https://download.gnome.org/sources/gnome-chess/${pkgver%.*}/gnome-chess-$pkgver.tar.xz"
+subpackages="$pkgname-doc $pkgname-lang"
+
+build() {
+	abuild-meson -Db_lto=true . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+84f9ee0bdc5f5f0e2641ee48a007a0703dd205297325a3ed77f1818cf724d827e8fdad6e10f3c643fa43d20eb87903b21f0ae073afe977e6b3c2506120a4e011  gnome-chess-50.1.tar.xz
+"

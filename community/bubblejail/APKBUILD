@@ -1,0 +1,55 @@
+# Maintainer: Donoban <donoban@riseup.net>
+pkgname=bubblejail
+pkgver=0.10.4
+pkgrel=0
+pkgdesc="Bubblewrap based sandboxing for desktop applications"
+url="https://github.com/igo95862/bubblejail"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="
+	bubblewrap
+	libseccomp
+	py3-cattrs
+	py3-lxns
+	py3-tomli-w
+	py3-xdg
+	xdg-dbus-proxy
+	"
+makedepends="
+	meson
+	scdoc
+	py3-jinja2
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-pyc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-config
+	"
+source="bubblejail-$pkgver.tar.gz::https://github.com/igo95862/bubblejail/archive/refs/tags/$pkgver.tar.gz"
+options="!check" # No tests
+
+build() {
+	local pyver="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+	abuild-meson \
+		-Dversion_display="Alpine $pkgver" \
+		-Dpython.purelibdir=lib/python$pyver/site-packages \
+		-Dpython.platlibdir=lib/python$pyver/site-packages \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+config() {
+	depends="$pkgname=$pkgver-r$pkgrel py3-qt6"
+	amove usr/bin/bubblejail-config
+	amove usr/lib/python3.*/site-packages/bubblejail/bubblejail_gui_qt.py
+}
+
+sha512sums="
+609598493f0edb342391e677409b53742586737056119a46396dcc4fe2c159275d75f0e0e7b48dba1381c229a20372d11182896ab59a28e12d9ab91d2b179565  bubblejail-0.10.4.tar.gz
+"

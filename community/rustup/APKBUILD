@@ -1,0 +1,80 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=rustup
+pkgver=1.29.3
+pkgrel=0
+pkgdesc="Rust toolchain installer"
+url="https://rustup.rs/"
+arch="all"
+license="Apache-2.0"
+makedepends="
+	cargo
+	cargo-auditable
+	curl-dev
+	openssl-dev>3
+	perl
+	zlib-dev
+	zstd-dev
+	"
+options="net !check" # FIXME tests fail on CI
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/rust-lang/rustup.rs/archive/$pkgver.tar.gz
+	dont-copy-rustup-bin.patch
+	system.patch
+	test-triple.patch
+	nix-upgrade.patch
+	"
+
+# It doesn't like our custom triplet
+case "$CHOST" in
+armv6-*) export RUSTUP_OVERRIDE_BUILD_TUPLE="${CHOST/v6-alpine-/-unknown-}" ;;
+riscv64-*) export RUSTUP_OVERRIDE_BUILD_TUPLE="${CHOST/-alpine-/gc-unknown-}" ;;
+*) export RUSTUP_OVERRIDE_BUILD_TUPLE="${CHOST/-alpine-/-unknown-}" ;;
+esac
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	# removes reqwest-rustls-tls feature and adds no-self-update
+	cargo auditable build --release --frozen \
+		--no-default-features \
+		--features no-self-update,curl-backend,reqwest-native-tls \
+		--bin rustup-init
+
+	ln -s target/release/rustup-init rustup
+	./rustup completions zsh > rustup.zsh
+	./rustup completions bash > rustup.bash
+	./rustup completions fish > rustup.fish
+}
+
+check() {
+	cargo test --frozen --features test
+}
+
+package() {
+	install -Dm755 target/release/rustup-init -t "$pkgdir"/usr/bin/
+
+	install -Dm644 rustup.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/$pkgname
+	install -Dm644 rustup.fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/$pkgname.fish
+	install -Dm644 rustup.zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_$pkgname
+}
+
+sha512sums="
+e7c31c3f4a63af556ff5b738d4f2c4cb0e3d1560544cb703ad8cc01c63409ee4406137b273142a065bbf6e8c9dc079c6aa445adce1e95bc0090dce8a9f2fb137  rustup-1.29.3.tar.gz
+54de2d59b36b919be1965d51e58f1703d92441ed98e5615fa2103fbd172430d503083f0d39bb60517090e8d9fd98816ea033b1e71773273ddb16bff9dd7a2a21  dont-copy-rustup-bin.patch
+2b35c370e1e9a7f558cbb9232499d6a782783983fe3631ed3df550192349bc5fccb695d57d802e1be03ee30793f397d98374554edd21130b5cfad68fadd6a6d9  system.patch
+d442a074e334032b7d1cd394335aa5ee7bdd805c2a87d76baf7d9c1639629c8f1c574ef25bed9b3fea60d1cc1032d39886f079d5c6a99f5b1258ff336e07509e  test-triple.patch
+6328cea48c137129fa76f0836f6c1ffdf0dd0039de0ff5b75e3ba8c4856c76e6e6df9ae74fff4c9597c5823c3604f3d1c09b723b67ed80b42cc00f5cda48a3b3  nix-upgrade.patch
+"

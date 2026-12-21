@@ -1,0 +1,28 @@
+# Contributor: Paul Bredbury <brebs@sent.com>
+# Maintainer: Jordan Christiansen <xordspar0@gmail.com>
+pkgname=quakespasm
+pkgver=0.97.0
+pkgrel=0
+pkgdesc="Quake 1 engine"
+url="https://quakespasm.sourceforge.net/"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="mesa-dev sdl2-dev libmad-dev libvorbis-dev"
+source="https://sourceforge.net/projects/quakespasm/files/Source/quakespasm-$pkgver.tar.gz"
+options="!check" # No test suite
+
+build() {
+	cd Quake
+	make DO_USERDIRS=1 USE_SDL2=1
+}
+
+package() {
+	install -Dm 755 "Quake/$pkgname" "$pkgdir/usr/bin/$pkgname"
+	install -Dm 644 "Quake/$pkgname.pak" "$pkgdir/usr/share/games/quake/$pkgname.pak"
+	install -Dm 644 "Linux/net.sourceforge.quakespasm.Quakespasm.desktop" "$pkgdir/usr/share/applications/net.sourceforge.quakespasm.Quakespasm.desktop"
+	install -Dm 644 "Misc/QuakeSpasm_512.png" "$pkgdir/usr/share/icons/hicolor/512x512/net.sourceforge.quakespasm.Quakespasm.png"
+}
+
+sha512sums="
+a219b573a26d5279e49f89d44dba182a04e3833d44b942a4900585574820d93fd20378d539da84071b0485031d4d825a6f6ab21699f02305fbce4bcf33cecbf7  quakespasm-0.97.0.tar.gz
+"

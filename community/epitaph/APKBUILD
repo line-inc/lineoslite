@@ -1,0 +1,40 @@
+# Maintainer: Ferass El Hafidi <funderscore@postmarketos.org>
+pkgname=epitaph
+pkgver=1.5.0
+pkgrel=0
+pkgdesc="Wayland Mobile panel (for Catacomb)"
+url="https://catacombing.org/"
+# riscv64: compiles too slowly
+# ppc64le s390x: blocked by aports#18444
+arch="all !ppc64le !riscv64 !s390x"
+license="GPL-3.0-only"
+options="net" # need to download some cargo deps
+makedepends="
+	cargo-auditable
+	fontconfig-dev
+	libpulse
+	libxkbcommon-dev
+	udev-dev
+"
+source="$pkgname-v$pkgver.tar.gz::https://git.sr.ht/~undeadleech/epitaph/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-v$pkgver"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+}
+
+check() {
+	cargo test --workspace --frozen
+}
+
+package() {
+	install -Dm755 target/release/epitaph -t "$pkgdir"/usr/bin/
+}
+sha512sums="
+a879cf56f78eca6cbbc942bc8273b5188e6583d8dddb027fb9c431684c603020104b15148f6deec13c30705673846987457a7ad1bfd8cd30d6c6558f0a54d08d  epitaph-v1.5.0.tar.gz
+"

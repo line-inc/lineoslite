@@ -1,0 +1,61 @@
+# Maintainer: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+pkgname=py3-svglib
+_pkgname=svglib
+pkgver=2.4.0
+pkgrel=0
+pkgdesc="pure python library for reading and converting SVG"
+url="https://github.com/deeplook/svglib"
+arch="noarch"
+license="MIT"
+depends="
+	py3-cssselect2
+	py3-lxml
+	py3-reportlab
+	py3-tinycss2
+	"
+makedepends="
+	py3-gpep517
+	py3-hatchling
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="
+	py3-flake8
+	py3-pytest
+	py3-pytest-timeout
+	"
+subpackages="
+	$pkgname-pyc
+	"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/deeplook/svglib/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir"/$_pkgname-$pkgver
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	# The `test_convert_pdf` tests in tests_samples.py may either take extremely
+	# long or never finish. In addition to skipping the two offenders, we add
+	# a very very conservative timeout to reduce the risk of blocking the CI.
+	.testenv/bin/python3 -m pytest \
+		--timeout=300 \
+		--deselect tests/test_samples.py::TestWikipediaSymbols::test_convert_pdf \
+		--deselect tests/test_samples.py::TestWikipediaFlags::test_convert_pdf \
+		#
+}
+
+package() {
+	python3 -m installer --destdir "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+12f08419dd261efb4476901354e32946e77ac971fd09d68f41fc195d6f53fb9934ac8c11833d1d7ccbd7249e8cf58f67829a7fa92152066db306d231ae9722dc  py3-svglib-2.4.0.tar.gz
+"

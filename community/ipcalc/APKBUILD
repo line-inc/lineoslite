@@ -1,0 +1,41 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=ipcalc
+pkgver=1.2.0
+pkgrel=0
+pkgdesc="A modern IPv4/IPv6 ipcalc tool, assisting in network calculations in command line and as a tool for scripts."
+url="https://gitlab.com/ipcalc/ipcalc"
+arch="all"
+license="GPL-2.0-or-later"
+depends="libmaxminddb"
+makedepends="meson ninja libmaxminddb-dev ronn"
+checkdepends="bash jq"
+subpackages="$pkgname-doc"
+source="https://gitlab.com/ipcalc/ipcalc/-/archive/$pkgver/ipcalc-$pkgver.tar.gz"
+
+build() {
+	# Note: Overwrite busybox's ipcalc symlink with bindir
+	abuild-meson \
+		--bindir=/bin \
+		-Duse_maxminddb=enabled \
+		-Duse_runtime_linking=enabled \
+	. output
+	meson compile -C output
+}
+
+check() {
+	# these depend on localhost <-> 127.0.0.1/::1 resolving both ways,
+	# which is not the case on all builders
+	local skip='HostnameIPv6Localhost|IPIPv6Localhost|IPIPv4Localhost|IPIPv4LocalhostJson'
+	skip="$skip|HostnameHostPrefix|FormatJsonHostname"
+	meson test --print-errorlogs -C output \
+		$(meson test -C output --list | grep -vxE "ipcalc:($skip)")
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+4a7a84bce48662203f5ba8127ad8587e5315c0cd0a6370bff679a6ed783b185667a684515322e586d63e20f349eedd56d713f0965ad2a183c742fefb67cf7cfe  ipcalc-1.2.0.tar.gz
+"

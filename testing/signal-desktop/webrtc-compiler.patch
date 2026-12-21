@@ -1,0 +1,37 @@
+--- a/webrtc/build/config/compiler/BUILD.gn.orig
++++ b/webrtc/build/config/compiler/BUILD.gn
+@@ -637,8 +637,8 @@
+     # other problems.
+     if (default_toolchain != "//build/toolchain/cros:target") {
+       cflags += [
+-        "-mllvm",
+-        "-split-threshold-for-reg-with-hint=0",
++        #"-mllvm",
++        #"-split-threshold-for-reg-with-hint=0",
+       ]
+       if (use_thin_lto && is_a_target_toolchain) {
+         if (is_win) {
+@@ -835,7 +835,7 @@
+         import_instr_limit = 5
+       }
+ 
+-      ldflags += [ "-Wl,-mllvm,-import-instr-limit=$import_instr_limit" ]
++      #ldflags += [ "-Wl,-mllvm,-import-instr-limit=$import_instr_limit" ]
+ 
+       if (is_apple) {
+         ldflags += [ "-Wcrl,object_path_lto" ]
+diff --git a/webrtc/ringrtc/rffi/BUILD.gn.orig b/webrtc/ringrtc/rffi/BUILD.gn
+index 0419237..95ce4e6 100644
+--- a/webrtc/ringrtc/rffi/BUILD.gn.orig
++++ b/webrtc/ringrtc/rffi/BUILD.gn
+@@ -26,9 +26,7 @@ config("ringrtc_rffi_config") {
+   include_dirs = [ ".." ]
+   defines = [ "ENABLE_RINGRTC" ]
+   cflags = [
+-    "-Wmissing-prototypes",
+-    "--warning-suppression-mappings=" +
+-      rebase_path("suppression_mappings.txt", root_build_dir)
++    "-Wmissing-prototypes"
+   ]
+ }
+ 

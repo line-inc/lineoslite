@@ -1,0 +1,36 @@
+# Contributor: Holger Jaekel <holger.jaekel@gmx.de>
+# Maintainer: Holger Jaekel <holger.jaekel@gmx.de>
+_pkgname=affine
+pkgname=py3-$_pkgname
+pkgver=3.0.1
+pkgrel=0
+pkgdesc="Affine transformation matrices"
+url="https://pypi.org/project/affine/"
+arch="noarch"
+license="BSD-3-Clause"
+depends="python3"
+makedepends="py3-flit-core py3-gpep517 py3-installer"
+checkdepends="py3-attrs py3-numpy py3-pytest"
+subpackages="$pkgname-pyc"
+source="py3-affine-$pkgver.tar.gz::https://github.com/sgillies/affine/archive/$pkgver.tar.gz"
+builddir="$srcdir/affine-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/affine*.whl
+	rm -rf "$pkgdir"/usr/lib/python3*/site-packages/*/tests
+}
+
+sha512sums="
+5cc8826e7ce7394a1666aa4e086900a7fdad4014c948c095e409c958c0784c0233f33ece4024492bfc630f0fc89905dd651f68553e876ed1544af915cd5a7f38  py3-affine-3.0.1.tar.gz
+"

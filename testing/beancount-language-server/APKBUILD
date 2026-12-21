@@ -1,0 +1,36 @@
+maintainer=""
+pkgname=beancount-language-server
+pkgver=1.9.2
+pkgrel=0
+pkgdesc="Language server for Beancount files"
+url="https://github.com/polarmutex/beancount-language-server"
+license="MIT"
+arch="all"
+makedepends="cargo cargo-auditable"
+source="https://github.com/polarmutex/beancount-language-server/archive/$pkgver/beancount-language-server-$pkgver.tar.gz
+	rustix.patch
+	"
+options="net" # fetch dependencies
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/$pkgname -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+29bf23c20d7b467fa0112309a76e39a5bc0e926922e643d17891f0570314397d3a66b1f9b5d1678f5d32e11545a88caa7b85e2f49f9b179f0de259fbc37bde67  beancount-language-server-1.9.2.tar.gz
+81981f89aefdf08dd8fb7e561099b6a3cf895e7d953183c989198d83008a1bb2c07d8a6347b7ba85f9c5dc06c116c0cc887483074ffafbfb301fefcf61b6e320  rustix.patch
+"

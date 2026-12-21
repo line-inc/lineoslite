@@ -1,0 +1,197 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: lauren n. liberda <lauren@selfisekai.rocks>
+pkgname=clang-rtlib
+pkgver=0.1.0
+pkgrel=4
+pkgdesc="compiler-rt for non-default Clang"
+url="https://compiler-rt.llvm.org/"
+arch="all"
+license="Apache-2.0"
+makedepends="
+	clang
+	cmake
+	linux-headers
+	python3
+	samurai
+	"
+_clang_vers="
+	16.0.6
+	18.1.8
+	20.1.8
+	21.1.8
+	22.1.8
+	"
+for _ver in $_clang_vers; do
+	subpackages="$subpackages clang${_ver%%.*}-rtlib"
+	source="$source
+		https://github.com/llvm/llvm-project/releases/download/llvmorg-$_ver/llvm-project-$_ver.src.tar.xz
+		"
+done
+source="$source
+	armv6-arch.patch.noauto
+	no-linux-scc.patch.noauto
+	1601-compiler-rt-lsan-dtp-offset.patch
+	1602-compiler-rt-ppc-fixes.patch
+	1603-fix-msan-with-musl.patch
+	1604-gcc15-cstdint.patch
+	1801-compiler-rt-lsan-dtp-offset.patch
+	1802-compiler-rt-ppc-fixes.patch
+	1803-fix-msan-with-musl.patch
+	2001-compiler-rt-lsan-dtp-offset.patch
+	2002-compiler-rt-ppc-fixes.patch
+	2003-fix-msan-with-musl.patch
+	2101-compiler-rt-lsan-dtp-offset.patch
+	2102-compiler-rt-ppc-fixes.patch
+	2103-compiler-rt-sanitizer-supported-arch.patch
+	2104-fix-msan-with-musl.patch
+	2201-compiler-rt-lsan-dtp-offset.patch
+	2202-compiler-rt-ppc-fixes.patch
+	2203-compiler-rt-sanitizer-supported-arch.patch
+	2204-fix-msan-with-musl.patch
+	"
+builddir="$srcdir"
+options="!archcheck !check" # first try enabling it for default Clang in main/llvm-runtimes
+
+prepare() {
+	default_prepare
+
+	case "$CARCH" in
+	armhf)
+		msg "armv6-arch.patch.noauto"
+		for _ver in $_clang_vers; do
+			patch -Np2 -i "$srcdir"/armv6-arch.patch.noauto \
+				-d "$builddir"/llvm-project-$_ver.src/compiler-rt
+		done
+		;;
+	esac
+
+	for _ver in $_clang_vers; do
+		if [ "${_ver%%.*}" = "22" ]; then break; fi
+		patch -Np1 -i "$srcdir"/no-linux-scc.patch.noauto \
+			-d "$builddir"/llvm-project-$_ver.src
+	done
+}
+
+build() {
+	export CFLAGS="$CFLAGS -DNDEBUG -DSANITIZER_CAN_USE_PREINIT_ARRAY=0"
+	export CXXFLAGS="$CXXFLAGS -DNDEBUG -DSANITIZER_CAN_USE_PREINIT_ARRAY=0"
+
+	local suffix
+	case "$CARCH" in
+	x86)		suffix="-i386"		;;
+	armv7)		suffix="-armhf"		;;
+	ppc64le)	suffix="-powerpc64le"	;;
+	*)		suffix="-$CARCH"	;;
+	esac
+
+	local builtins=ON sanitizers=ON optfp=ON
+	case "$CARCH" in
+	armhf)
+		# "error: invalid instruction, […] requires: armv6t2"
+		optfp=OFF
+		sanitizers=OFF
+		;;
+	arm*|x86)
+		sanitizers=OFF
+		;;
+	s390x)
+		builtins=OFF
+		sanitizers=OFF
+		;;
+	esac
+
+	for _ver in $_clang_vers; do
+		local llvmver=${_ver%%.*}
+		ln -Tsvf ../cmake cmake
+		ln -Tsvf ../llvm llvm
+
+		cmake -B builtins-$_ver -G Ninja -Wno-dev -S llvm-project-$_ver.src/compiler-rt \
+			-DCMAKE_BUILD_TYPE=Release \
+			-DCMAKE_ASM_COMPILER=clang \
+			-DCMAKE_C_COMPILER=clang \
+			-DCMAKE_C_COMPILER_TARGET="$CHOST" \
+			-DCMAKE_CXX_COMPILER=clang++ \
+			-DLIBCXX_HAS_MUSL_LIBC=ON \
+			\
+			-DCOMPILER_RT_ARM_OPTIMIZED_FP=$optfp \
+			-DCOMPILER_RT_BUILD_BUILTINS=ON \
+			-DCOMPILER_RT_BUILD_CRT=OFF \
+			-DCOMPILER_RT_BUILD_CTX_PROFILE=OFF \
+			-DCOMPILER_RT_BUILD_LIBFUZZER=OFF \
+			-DCOMPILER_RT_BUILD_MEMPROF=OFF \
+			-DCOMPILER_RT_BUILD_ORC=OFF \
+			-DCOMPILER_RT_BUILD_PROFILE=OFF \
+			-DCOMPILER_RT_BUILD_SANITIZERS=OFF \
+			-DCOMPILER_RT_BUILD_XRAY=OFF \
+			-DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON \
+			-DCOMPILER_RT_INCLUDE_TESTS=OFF
+		cmake --build builtins-$_ver
+
+		cmake -B build-$_ver -G Ninja -Wno-dev -S llvm-project-$_ver.src/compiler-rt \
+			-DCMAKE_BUILD_TYPE=Release \
+			-DCMAKE_ASM_COMPILER=clang \
+			-DCMAKE_C_COMPILER=clang \
+			-DCMAKE_C_COMPILER_TARGET="$CHOST" \
+			-DCMAKE_CXX_COMPILER=clang++ \
+			-DLIBCXX_HAS_MUSL_LIBC=ON \
+			\
+			-DCOMPILER_RT_ARM_OPTIMIZED_FP=$optfp \
+			-DCOMPILER_RT_BUILD_GWP_ASAN=OFF \
+			-DCOMPILER_RT_BUILD_CTX_PROFILE=$sanitizers \
+			-DCOMPILER_RT_BUILD_MEMPROF=$sanitizers \
+			-DCOMPILER_RT_BUILD_SANITIZERS=$sanitizers \
+			-DCOMPILER_RT_BUILD_XRAY=$sanitizers \
+			-DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON \
+			-DCOMPILER_RT_ENABLE_WERROR=OFF \
+			-DCOMPILER_RT_HAS_WTHREAD_SAFETY_FLAG=OFF \
+			-DCOMPILER_RT_INCLUDE_TESTS=OFF \
+			-DCOMPILER_RT_INSTALL_PATH=/usr/lib/llvm$llvmver/lib/clang/$llvmver \
+			-DCOMPILER_RT_LIBRARY_builtins_$CHOST="$builddir/builtins-$_ver/lib/linux/libclang_rt.builtins$suffix.a" \
+			-DCOMPILER_RT_USE_BUILTINS_LIBRARY=$builtins
+		cmake --build build-$_ver
+	done
+}
+
+package() {
+	depends="$subpackages"
+
+	local d; for d in build-*; do
+		DESTDIR="$pkgdir" cmake --install $d
+	done
+}
+
+rtlib() {
+	local llvmver=${subpkgname%-rtlib}
+	llvmver=${llvmver#clang}
+	pkgdesc="$pkgdesc $llvmver"
+
+	amove usr/lib/llvm$llvmver/lib/clang/$llvmver
+}
+
+sha512sums="
+89a67ebfbbc764cc456e8825ecfa90707741f8835b1b2adffae0b227ab1fe5ca9cce75b0efaffc9ca8431cae528dc54fd838867a56a2b645344d9e82d19ab1b7  llvm-project-16.0.6.src.tar.xz
+25eeee9984c8b4d0fbc240df90f33cbb000d3b0414baff5c8982beafcc5e59e7ef18f6f85d95b3a5f60cb3d4cd4f877c80487b5768bc21bc833f107698ad93db  llvm-project-18.1.8.src.tar.xz
+f330e72e6a1da468569049437cc0ba7a41abb816ccece7367189344f7ebfef730f4788ac7af2bef0aa8a49341c15ab1d31e941ffa782f264d11fe0dc05470773  llvm-project-20.1.8.src.tar.xz
+cae4c44e7bf678071723da63ad5839491d717a7233e7f4791aa408207f3ea42f52de939ad15189b112c02a0770f1bb8d59bae6ad31ef53417a6eea7770fe52ab  llvm-project-21.1.8.src.tar.xz
+2615b20ba08534f83ab8ecc7b5ba43b5f1dfcf9cdb2534a32fcdbf0ccdd9a008b46276e45ef26ed9377f65b5e4ae89ea798f3863fd034484b5715140f3a7b35c  llvm-project-22.1.8.src.tar.xz
+ed30960bc5dea6d611a691e12949ddff1346fb5ba0ff36741496bf36442468f3724bb98526d230a97e58848bef703d6b793db27e254d927004f1903e3f2816ed  armv6-arch.patch.noauto
+b9d1cd4caa3f3e038aeac1a4244edffe7ae372b90cd07458ee71807e1fe97027b85280c957bf4ce4f3be108cf9962b85a21b9d128bf8566f836d5fe70865710c  no-linux-scc.patch.noauto
+58811cb3923c5049732eb14817e3b3cf951493ebe1b32d84397ddec623cfcb54bce556c1e71510e580cbe95413f86547aaef5ace44ad9ba1da1e812e22a19dbe  1601-compiler-rt-lsan-dtp-offset.patch
+cf0c8b5d29f6de0ea62500ba242e92e8e379a167c2093fd438730f1a73ad2e2b1c5eed2543781e49e11e51ed6224d71ce8842b98870d5a9c9c39abb26cc647d8  1602-compiler-rt-ppc-fixes.patch
+5412ef15382cb37b456d12fee0bf02b69e985cb97af6ad8636eef54f43f4de0caab0b3c82dad9bd606e6f6f9c2aa77f62a688c532b4281fd151e26580e397920  1603-fix-msan-with-musl.patch
+7bdc0fafdc70c37225cd8de0862a6465d5e9f85ab46e49c0232070f4b05e6569b80b8b16b7246aa52c4d9d4a4c7964df54a3bb5cafcc488075d68a17a20b8f92  1604-gcc15-cstdint.patch
+9dbf5cefdb31e0a8e864f83b4b351944ed32b9694e3cd1332f81cdf24a38ea2f9a5fbb2ffe894c7e7ebf03346fae656f10d8bfa818c300d39bcb916f04a81e41  1801-compiler-rt-lsan-dtp-offset.patch
+e96118dc8ada4466a462224b58852cdf2841b4b26974f0c0e4451d9c1110699402ee1d0c2f9c705fb28ab4ad11adc4a170a384cbf17db0a82d57ffbef7b48db3  1802-compiler-rt-ppc-fixes.patch
+41ee76346620b16161f951e27af23d5132aa7bb66984d206b63d835c22d7371d6ae0ba2c06141a79d41eed1095f4d2c31ce269c80ce3b2825e6f2c832f09f86a  1803-fix-msan-with-musl.patch
+cfda6c36dabc15a85e45cd258c0ce78c5b63a90afcf30c60861b5f22caaeaaee129bf1e84fc2c831325e7017fd5044207e8a7bc42012fff0f25cb4ecbf8bb897  2001-compiler-rt-lsan-dtp-offset.patch
+f56b0b91fe59b15e27cf760bdca23a9588b6451bf2b978de63772ac58433ecd19f0d3b5b32b78715f2dbfd0f0d732f06fc442b0ce19beafb60dcc5df222467bf  2002-compiler-rt-ppc-fixes.patch
+dc98072c8a5a3e95200a9a56ccb337eb3bed7c08ebb81684d7b67f1187da660b8aa5f0bfad3cf982a99306fbb0aedab3e3d2f5cba1875c5687bcf31fc8281ff7  2003-fix-msan-with-musl.patch
+c0b1971f1dd5923bceb62239eb289997186d52b1b48a95762ec3f21c55000e3ea6e451f1bddc47a8920771893c39e40a15a0d6a197bf0c44b9bf5af0075f7ce7  2101-compiler-rt-lsan-dtp-offset.patch
+cdb3c1f5805ca48ae05fee7e7379c282de6a4e3b14e1e8c5dc1cb70701cbf3f1408022fcef0311ceea15dd083c2c7b0d000ed550f4a63c50a085dc454760e275  2102-compiler-rt-ppc-fixes.patch
+74c970286247b91a01e45fe2863a5c249a7a924419532668d4158ff4de1cdf6f1c89b8aa369019bfc845ee998fe20e82477d6307e9c415b9aaa93494b9c9532d  2103-compiler-rt-sanitizer-supported-arch.patch
+f6630314b32bbc7cc4173a6790e45fb1f6b22d7f2b2df3d8c20fdfd86d328f0257658f43a82eb1698507afb7b0ac28508a4b3f3f2c3db5cac1b00fd3be9db08d  2104-fix-msan-with-musl.patch
+f4a7ebb8688adf2b39aa8a2bfd1183fce0bd43bd2ebbcb69ba67093593cb76825260c27605696cab50629cb66521e23f21d0a685498411c8187544598a7d7ea6  2201-compiler-rt-lsan-dtp-offset.patch
+3b0c102c1b2e2d563c875f10720fac983b23942a4ab4c5f7cf3e775dd5753034ee3fb0f4ab5a9a4dfc44fb0104ba794b238418ab46cdf081cdb0250de10ea433  2202-compiler-rt-ppc-fixes.patch
+9e9849d1017488957456ccd4b8b5975d6a1042e91773d09dfc84c62988b6157f0bf4de3188ae2e4dc1e83a373f37275fce051624e84a567950137b7e92490807  2203-compiler-rt-sanitizer-supported-arch.patch
+e83307c3e79581cc5a98582cc7d61fe65486745e59c124e482f789d366b0f972e27d05edf6725045d016af1f3c917b9198eb1b11173e153024e5fe15914004cb  2204-fix-msan-with-musl.patch
+"

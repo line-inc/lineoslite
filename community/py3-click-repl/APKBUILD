@@ -1,0 +1,35 @@
+# Contributor: psykose <alice@ayaya.dev>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-click-repl
+pkgver=0.4.1
+pkgrel=0
+pkgdesc="Subcommand REPL for click apps"
+url="https://github.com/click-contrib/click-repl"
+arch="noarch"
+license="MIT"
+depends="python3 py3-click py3-prompt_toolkit py3-typing-extensions"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest py3-pytest-cov"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/click-contrib/click-repl/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/click-repl-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	PYTHONPATH=. \
+	pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+d273a108c8d3725bd53deec904a2badfc23f1d59c8690c9a06b37592f9fca1390b3060cbf777add6ac453e848add615054e17e15cdcb04f4e5b3ed04543c7009  py3-click-repl-0.4.1.tar.gz
+"

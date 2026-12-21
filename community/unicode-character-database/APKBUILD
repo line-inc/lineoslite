@@ -1,0 +1,40 @@
+# Contributor: Bart Ribbers <bribbers@disroot.org>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Runxi Yu <me@runxiyu.org>
+maintainer="Runxi Yu <me@runxiyu.org>"
+pkgname=unicode-character-database
+pkgver=18.0.0
+pkgrel=0
+pkgdesc="Unicode Character Database"
+url="https://www.unicode.org/"
+arch="noarch"
+license="Unicode-DFS-2015"
+makedepends="libarchive-tools"
+source="UCD-$pkgver.zip::https://www.unicode.org/Public/$pkgver/ucd/UCD.zip
+	Unihan-$pkgver.zip::https://www.unicode.org/Public/$pkgver/ucd/Unihan.zip
+	emoji-sequences-$pkgver.txt::https://www.unicode.org/Public/$pkgver/emoji/emoji-sequences.txt
+	emoji-zwj-sequences-$pkgver.txt::https://www.unicode.org/Public/$pkgver/emoji/emoji-zwj-sequences.txt
+	emoji-test-$pkgver.txt::https://www.unicode.org/Public/$pkgver/emoji/emoji-test.txt
+	"
+options="!check" # no tests to speak off
+replaces="unicode-emoji"
+builddir="$srcdir"
+
+package() {
+	for _f in UCD Unihan; do
+		install -Dm644 $_f-$pkgver.zip "$pkgdir/usr/share/unicode/$_f.zip"
+		bsdtar -C "$pkgdir/usr/share/unicode" -x --no-same-owner --no-same-permissions -f $_f-$pkgver.zip
+	done
+
+	for _f in sequences test zwj-sequences; do
+		install -Dm644 emoji-$_f-$pkgver.txt "$pkgdir"/usr/share/unicode/emoji/emoji-$_f.txt
+	done
+}
+
+sha512sums="
+f1bf22ea9dda762e5b8effdc9d98aaf0b651e6038d0f76d6d37313e7f92092dc06bc36213592ee0ac2f4b06d3550d4918684050a2d8b8480e6964b6cc3f30198  UCD-18.0.0.zip
+9d35179d4906a119928bab9c8a28ae487cb3c90f19b3e8c7d704d24c081a3f67697c400e3e48989dd66184542e5a2334ff5c8a9ea72455360935dfd1965c0b53  Unihan-18.0.0.zip
+d9a37198a58093dac60a7de7329706faa49f063349e9849b2d86d3902beee4ae7c8d65f7fcb66f6fd2a265a79e63b5a6953a53387285bf019bbff853955020f2  emoji-sequences-18.0.0.txt
+31981420a37d05c859310b2e0666fc60e50fee2161f434d32dfaad0b91ca05b4a607a2a0ef567eed82afa43d2ecd055d287c09a21f05fa5a1ceb31ca56e2b423  emoji-zwj-sequences-18.0.0.txt
+c4d1a38ddcfe9ed6036865a0494ca9a49fa06ffdf66029b8af6300862137c47c0d96ab8dcfe73b55c670af5de55726a9269682b529ca9b9804b3bb1ed8e30b40  emoji-test-18.0.0.txt
+"

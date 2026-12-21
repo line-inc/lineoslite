@@ -1,0 +1,52 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=dash
+pkgver=0.5.13.5
+pkgrel=0
+pkgdesc="Small and fast POSIX-compliant shell"
+url="http://gondor.apana.org.au/~herbert/dash/"
+arch="all"
+license="BSD-3-Clause AND GPL-2.0-or-later"
+# Ensure add-shell is available in post-install on rootfs creation
+depends="busybox"
+# needs 'nl' utility from coreutils
+makedepends="coreutils"
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
+subpackages="$pkgname-dbg $pkgname-doc $pkgname-binsh::noarch"
+source="http://gondor.apana.org.au/~herbert/dash/files/dash-$pkgver.tar.gz
+	shell-Fix-unsigned-char-promotion-and-truncation.patch
+	"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	./src/dash -c 'echo ok'
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+binsh() {
+	pkgdesc="dash as /bin/sh"
+	provides="/bin/sh"
+	provider_priority=60  # lower (other provider is busybox-binsh, yash-binsh, bash-binsh)
+	# Scripts assume busybox tools are available when depending on /bin/sh
+	depends="busybox"
+
+	mkdir -p "$subpkgdir"/bin
+	ln -s /usr/bin/dash "$subpkgdir"/bin/sh
+}
+
+sha512sums="
+ae326c110713a9da6b7afb977ca6fd931793b03011f0a7aa2c42e873f116ed09448deea9ef5ca4515fe3afe24e210e0aaa580f7de89934edda9cf31ee44c94dd  dash-0.5.13.5.tar.gz
+2e1ad1c9e58fd92144821bb86cfbe1fdf2ca3506d2d7da8bfa9b9223637c50bba50eb79d90080c053928e72563cfcf129c7132d994886a5065b385702ab21a00  shell-Fix-unsigned-char-promotion-and-truncation.patch
+"

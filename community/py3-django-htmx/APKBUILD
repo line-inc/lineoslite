@@ -1,0 +1,43 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Wen Heping <wenhepingalpine@sohu.com>
+pkgname=py3-django-htmx
+pkgver=1.29.0
+pkgrel=0
+pkgdesc="Extensions for using Django with htmx"
+url="https://django-htmx.readthedocs.io/"
+arch="noarch"
+license="MIT"
+depends="
+	py3-asgiref
+	py3-django
+	"
+makedepends="
+	py3-gpep517
+	py3-uv-build
+	py3-wheel
+	"
+checkdepends="py3-pytest-django"
+subpackages="$pkgname-pyc"
+source="https://github.com/adamchainz/django-htmx/archive/$pkgver/py3-django-htmx-$pkgver.tar.gz"
+builddir="$srcdir/django-htmx-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+ba2b4f78f814a716740c7689351a322a70bca5b93058fff9357796ca4e400fe54c3644be3bf2ff1b143d5e27dee2e2087a91529d335148d978ed2b9970213436  py3-django-htmx-1.29.0.tar.gz
+"

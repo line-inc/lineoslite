@@ -1,0 +1,52 @@
+# Contributor: Philipp Arras <c@philipp-arras.de>
+# Maintainer: Philipp Arras <c@philipp-arras.de>
+maintainer="Philipp Arras <c@philipp-arras.de>"
+pkgname=py3-ducc0
+_pyname=ducc0
+pkgver=0.42.0
+_tagname="${pkgver//./_}"
+pkgrel=0
+pkgdesc="Efficient algorithms for Fast Fourier transforms and more"
+url="https://gitlab.mpcdf.mpg.de/mtr/ducc"
+arch="all"
+license="GPL-2.0-or-later"
+depends="python3"
+makedepends="
+	py3-gpep517
+	py3-pybind11-dev
+	py3-scikit-build-core
+	py3-setuptools
+	py3-wheel
+	python3-dev
+	"
+checkdepends="py3-pytest-xdist py3-numpy"
+
+_pynametag="$_pyname"_"$_tagname"
+source="$pkgname-$pkgver.tar.gz::https://github.com/mreineck/ducc/archive/refs/tags/$_pynametag.tar.gz
+	no-asm-hwcap.patch
+	"
+builddir="$srcdir/ducc-$_pynametag"
+
+build() {
+	DUCC0_OPTIMIZATION=portable \
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -n auto python/test
+}
+
+package() {
+	DUCC0_OPTIMIZATION=portable \
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+da7a6757c9d68b94606f0e0d508c1cd63cb109da3a063496bb64a8411e632e5079edef52b4b643dcc35097a4990c578ffccb773862f92b8163a9a66642188446  py3-ducc0-0.42.0.tar.gz
+8ee6251b0190c54e4260c7692b31c027217a6506e985622135984a48c4b484ccecd3f1d98c5b7b8f6fec9f5ef0078373e70ff41f9dab582b4db7eece14ddb9ee  no-asm-hwcap.patch
+"

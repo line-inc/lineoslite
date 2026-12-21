@@ -1,0 +1,84 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+_luaversions="5.1 5.2 5.3 5.4 5.5"
+pkgname=lua-lgi
+_rockname="${pkgname#lua-*}"
+pkgver=0.9.2_git20260728
+_gitcommit=7a2276f9657a50ee548a636f2e646f96ec748bbd
+pkgrel=0
+pkgdesc="Dynamic Lua binding to GObject libraries using GObject-Introspection"
+url="https://github.com/lgi-devs/lgi"
+arch="all"
+license="MIT"
+makedepends="glib-dev gobject-introspection-dev libffi-dev"
+checkdepends="dbus gtk+3.0 xvfb-run"
+subpackages="$pkgname-doc"
+for _i in $_luaversions; do
+	makedepends="$makedepends lua$_i-dev"
+	subpackages="$subpackages lua$_i-$_rockname:_split"
+done
+source="$pkgname-$pkgver.tar.gz::https://github.com/lgi-devs/lgi/archive/$_gitcommit.tar.gz
+	tests.patch
+	disable_gireg_test_patch
+	"
+builddir="$srcdir/lgi-$_gitcommit"
+
+prepare() {
+	default_prepare
+
+	case "$CARCH" in
+	# integer overflow
+	arm*|x86) patch tests/test.lua "$srcdir"/disable_gireg_test_patch ;;
+	esac
+
+	for _i in $_luaversions; do
+		cp -r . "$srcdir"/build-$_i
+	done
+}
+
+build() {
+	for _i in $_luaversions; do
+		msg "build for $_i"
+		make -C "$srcdir"/build-$_i PREFIX=/usr LUA_VERSION=$_i \
+			LUA_CFLAGS="$(pkg-config --cflags lua$_i)"
+	done
+}
+
+check() {
+	for _i in $_luaversions; do
+		msg "check for $_i"
+		xvfb-run -a make -C "$srcdir"/build-$_i LUA=lua$_i \
+			LDFLAGS="$LDFLAGS $(pkg-config --libs lua$_i)" \
+			LUA_CFLAGS="$(pkg-config --cflags lua$_i)" check
+	done
+}
+
+package() {
+	for _i in $_luaversions; do
+		cd "$srcdir"/build-$_i
+		make install PREFIX=/usr DESTDIR="$pkgdir" LUA_VERSION=$_i
+		local rockdir="$pkgdir"/usr/lib/luarocks/rocks-$_i/lua-lgi/$pkgver-1/
+		mkdir -p "$rockdir"
+		echo 'rock_manifest = {}' > "$rockdir"/rock_manifest
+	done
+	cd "$builddir"
+	mkdir -p "$pkgdir"/usr/share/doc/lua-lgi
+	cp -r docs/* samples "$pkgdir"/usr/share/doc/lua-lgi/
+}
+
+_split() {
+	_luaversion="${subpkgname%-"$_rockname"}"
+	_luaversion="${_luaversion#lua*}"
+	pkgdesc="Lua $_luaversion binding to GObject libraries using introspection"
+	install_if="lua$_luaversion $pkgname=$pkgver-r$pkgrel"
+	depends="$depends lua$_luaversion"
+
+	amove usr/lib/lua/$_luaversion
+	amove usr/lib/luarocks/rocks-$_luaversion
+	amove usr/share/lua/$_luaversion
+}
+
+sha512sums="
+89d845d79e253cf55dc3655993b2af08c17a748568ae873f306eed530468fa97245f1de2f9e610200cf035e5a7aed2d11cf691f2778745fc8c7bce5eb522a92d  lua-lgi-0.9.2_git20260728.tar.gz
+b2a6d6c168bcbf91d88829b1c8bde5f14c03a0f81ee14fdd7caaebcb0622b680425eac73134722ac3c4a59b733365f549bf68b0084df697a0b63ac68b5085ba9  tests.patch
+7aef95cfb364bb4d57a1f234b7a5348018e04872947ab0fb0ab7d7c7f36f69fd86f16e1f13e2c2c0cb82c470105412c0d96bedf7535b99fb418c4a4128da88fe  disable_gireg_test_patch
+"

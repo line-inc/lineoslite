@@ -1,0 +1,46 @@
+# Maintainer: Willow Barraco <contact@willowbarraco.fr>
+pkgname=xdg-dgx
+pkgver=0.7.0
+pkgrel=0
+pkgdesc="XDG utils implementations, and Hare external libraries"
+url="https://git.sr.ht/~stacyharper/xdg-dgx"
+arch="x86_64 aarch64 riscv64" # hare
+license="AGPL-3.0-or-later"
+depends="curl"
+makedepends="hare haredo scdoc"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~stacyharper/xdg-dgx/archive/$pkgver.tar.gz"
+
+_cmds="
+	xdg-open
+	xdg-desktop-list
+	xdg-terminal-exec
+	"
+for cmd in $_cmds; do
+	subpackages="$subpackages $pkgname-$cmd:xdg"
+done
+
+build() {
+	haredo -j1
+}
+
+check() {
+	haredo -j1 check
+}
+
+package() {
+	DESTDIR="$pkgdir" PREFIX="/usr" haredo install
+}
+
+xdg() {
+	_xdg="${subpkgname#$pkgname-}"
+	_dgx="dgx-${_xdg#xdg-}"
+	pkgdesc="Symlink to provide $_dgx as $_xdg"
+	depends="xdg-dgx"
+	mkdir -p "$subpkgdir/usr/bin"
+	ln -s "$_dgx" "$subpkgdir/usr/bin/$_xdg"
+}
+
+sha512sums="
+cc9ed851e64a50847b27959c6e096333479bd0a7173828a2b4578f0438bc38c5f7e20459d127d8d1b99057810632b4acc7496dd3350eab8a4fd503c9d668f75c  xdg-dgx-0.7.0.tar.gz
+"

@@ -1,0 +1,35 @@
+# Maintainer: Cowington Post <cowingtonpost@gmail.com>
+pkgname=dbmate
+pkgver=2.38.2
+pkgrel=0
+pkgdesc="Lightweight, framework-agnostic database migration tool"
+url="https://github.com/amacneil/dbmate"
+arch="all"
+license="MIT"
+makedepends="go"
+subpackages="$pkgname-doc"
+source="https://github.com/amacneil/dbmate/archive/v$pkgver/dbmate-$pkgver.tar.gz"
+options="net"
+
+prepare() {
+	default_prepare
+	go mod download
+}
+
+build() {
+	go build -v
+}
+
+check() {
+	go test -v
+}
+
+package() {
+	install -Dm755 dbmate -t "$pkgdir"/usr/bin/
+
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/dbmate/
+}
+
+sha512sums="
+a560bf6507a5a1a34d7c2194b3a5e1e773a80f896aa6d9619d9f0ba4dec1cfa7697f945d49d186cbfc3458589f39a86c70cbd2fd4c05a61e2dba18181bf980b1  dbmate-2.38.2.tar.gz
+"

@@ -1,0 +1,7 @@
+--- python-unidiff-1.0.0.orig/run_tests.sh
++++ python-unidiff-1.0.0/run_tests.sh
+@@ -1,2 +1,2 @@
+-#! /bin/bash
+-python -m unittest discover -s tests/
++#!/bin/sh
++python3 -m unittest discover -s tests/

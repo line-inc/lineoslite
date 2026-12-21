@@ -1,0 +1,38 @@
+# Contributor: Noel Kuntze <noel.kuntze@thermi.consulting>
+# Maintainer: Miguel da Silva <midas@contauro.com>
+pkgname=tnef
+pkgver=1.5.0
+pkgrel=0
+pkgdesc="Program for unpacking ms-tnef MIME attachment"
+arch="all"
+url="https://github.com/verdammelt/tnef"
+license="GPL-2.0-or-later"
+makedepends="autoconf automake"
+source="$pkgname-$pkgver.tar.gz::https://github.com/verdammelt/tnef/archive/$pkgver.tar.gz"
+options="!check" # no test suite
+subpackages="$pkgname-doc"
+
+# secfixes:
+#   1.5.0-r0:
+#     - CVE-2026-137726
+#     - CVE-2026-137727
+#     - CVE-2026-137728
+
+prepare() {
+	default_prepare
+	autoreconf -fi
+}
+
+build() {
+	CFLAGS="$CFLAGS -std=gnu17"
+	./configure --prefix=/usr
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+347580e5fb04eb86f5a7ede76abb29b1fc38bc492680c4d6228b569938aacb59f66865597a65e41797d3421b069a038f0ef8362150635ae9c1c8fb55f3b3f7d6  tnef-1.5.0.tar.gz
+"

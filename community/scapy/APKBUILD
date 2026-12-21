@@ -1,0 +1,30 @@
+# Contributor: Paul Kilar <pkilar@gmail.com>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=scapy
+pkgver=2.8.0
+pkgrel=0
+pkgdesc="Powerful interactive packet manipulation"
+url="https://scapy.net/"
+arch="noarch"
+license="GPL-2.0-only"
+depends="python3"
+makedepends="python3-dev py3-setuptools"
+install="$pkgname.post-install"
+subpackages="$pkgname-pyc $pkgname-doc"
+source="$pkgname-$pkgver-3.tar.gz::https://github.com/secdev/scapy/archive/v$pkgver.tar.gz"
+
+build() {
+	python3 setup.py build
+}
+
+check() {
+	python3 setup.py check
+}
+
+package() {
+	python3 setup.py install --skip-build --root="$pkgdir"
+}
+
+sha512sums="
+c64101f3329c1f7f24c4f7e4714a75c25c039c3df109d1471e258b5070c3824ed3d8fc9e70de0e9a3a2e21ef3219f9489612e86143149212ba079bcfa02f8f63  scapy-2.8.0-3.tar.gz
+"

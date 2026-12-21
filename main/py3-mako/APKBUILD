@@ -1,0 +1,43 @@
+# Contributor: Fabian Affolter <fabian@affolter-engineering.ch>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=py3-mako
+_pkgname=Mako
+pkgver=1.4.3
+pkgrel=0
+pkgdesc="Python3 fast templating language"
+url="https://www.makotemplates.org/"
+arch="noarch"
+license="MIT"
+depends="python3 py3-markupsafe"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-babel py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/M/Mako/mako-$pkgver.tar.gz
+	"
+builddir="$srcdir"/mako-$pkgver
+
+replaces="py-mako" # Backwards compatibility
+provides="py-mako=$pkgver-r$pkgrel" # Backwards compatibility
+
+# secfixes:
+#   1.2.2-r0:
+#     - CVE-2022-40023
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	# unpackaged py3-lingua
+	.testenv/bin/python3 -m pytest --ignore test/ext/test_linguaplugin.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+}
+
+sha512sums="
+2b35c28c64c57dc55d9ecf792b497c7834e3871b63f72daba37d730aeaaa070fe4d37b6a0ef2ab590eb978340d17b3fb9a6f02e093a600eb9cd2d9d5b9dff258  mako-1.4.3.tar.gz
+"

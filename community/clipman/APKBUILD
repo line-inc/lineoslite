@@ -1,0 +1,31 @@
+# Contributor: Galen Abell <galen@galenabell.com>
+# Maintainer: Galen Abell <galen@galenabell.com>
+pkgname=clipman
+pkgver=1.7.0
+pkgrel=1
+pkgdesc="A simple clipboard manager for Wayland"
+url="https://github.com/chmouel/clipman"
+arch="all"
+license="GPL-3.0-only"
+depends="wl-clipboard"
+makedepends="go"
+options="net"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/chmouel/clipman/archive/v$pkgver.tar.gz"
+
+build() {
+	go build -o $pkgname
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 $pkgname "$pkgdir"/usr/bin/$pkgname
+	install -Dm644 docs/clipman.1 -t "$pkgdir"/usr/share/man/man1
+}
+
+sha512sums="
+45ba29365c92691bb33cda9f6d9cf71249a149067fbf543a52dafc2b67bf104dadf38b13dc1c7c31c85a7d21fcc57a4bb0d1c411ff0204d73e46586aa4c207e5  clipman-1.7.0.tar.gz
+"

@@ -1,0 +1,116 @@
+# Contributor: Fabian Affolter <fabian@affolter-engineering.ch>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+#
+# TODO: Unbundle gombo-parser.
+pkgname=ruby-nokogiri
+_gemname=${pkgname#ruby-}
+pkgver=1.19.7
+pkgrel=0
+pkgdesc="An HTML, XML, SAX, and Reader parser"
+url="https://nokogiri.org/"
+arch="all"
+license="MIT"
+depends="
+	ruby
+	ruby-racc"
+makedepends="
+	libxml2-dev
+	libxslt-dev
+	ruby-dev
+	ruby-mini_portile2
+	"
+checkdepends="
+	ruby-minitest
+	ruby-minitest-mock
+	ruby-test-unit
+	"
+source="https://github.com/sparklemotion/$_gemname/archive/v$pkgver/$_gemname-$pkgver.tar.gz
+	gemspec-fix-deps.patch
+	shutdown-libxml2-warning.patch
+	test-skip-zip.patch
+	"
+builddir="$srcdir/$_gemname-$pkgver"
+
+# secfixes:
+#   1.19.7-r0:
+#     - CVE-2026-126063
+#     - CVE-2026-126064
+#   1.19.4-r0:
+#     - CVE-2026-57234
+#     - CVE-2026-57235
+#     - CVE-2026-57236
+#     - CVE-2026-57434
+#     - CVE-2026-57435
+#     - CVE-2026-57436
+#     - CVE-2026-57437
+#     - CVE-2026-57438
+#   1.13.10-r0:
+#     - CVE-2022-23476
+#   1.13.6-r0:
+#     - CVE-2022-29181
+#   1.13.4-r0:
+#     - CVE-2022-24836
+#   1.11.6-r0:
+#     - CVE-2020-26247
+#   1.10.4-r0:
+#     - CVE-2019-5477
+
+prepare() {
+	default_prepare
+
+	case "$CARCH" in
+		# NotImplementedError: Compaction isn't available on this platform.
+		ppc64le) rm test/test_compaction.rb ;;
+	esac
+}
+
+build() {
+	local gemdir="dist$(ruby -e 'puts Gem.default_dir')"
+
+	gem build $_gemname.gemspec
+	gem install \
+		--local \
+		--build-root dist \
+		--no-document \
+		--verbose \
+		$_gemname-$pkgver.gem -- \
+			--use-system-libraries
+
+	# Remove unnecessary files and rubbish...
+	cd "$gemdir"
+
+	rm -r build_info cache doc
+	rmdir plugins || true
+	find extensions/ -name mkmf.log -delete
+
+	cd gems/$_gemname-$pkgver/
+	rm -r ext/ gumbo-parser/
+	rm ./*.md ./*.yml
+	rm -r lib/nokogiri/jruby/  # TODO: move into subpackage?
+	rm lib/nokogiri/*.so
+	rm lib/nokogiri/css/*.rex lib/nokogiri/css/*.y
+}
+
+check() {
+	case "$CARCH" in
+		# Fix NotImplementedError: Compaction isn't available on this platform.
+		ppc64le) export NOKOGIRI_TEST_GC_LEVEL=major;;
+	esac
+
+	LANG="C.UTF-8" \
+	GEM_PATH="dist$(ruby -e 'puts Gem.default_dir')" \
+	ruby -I lib -I test -r helper \
+		-e "Dir.glob('./test/**/test_*.rb', &method(:require))" -- --verbose
+}
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -r dist/* "$pkgdir"/
+}
+
+sha512sums="
+8e5d7a81e6695161f9805059d1e10797022d77777064965e661a20ab99e9714e2c22b1ba45fe27f77fe3d4aee2b9a908966ee6c2be381a7dbc6e48360482374c  nokogiri-1.19.7.tar.gz
+d64cf39e75cc7ac83dbdb5f123214c7cb9826019882ebe6a6ac30c7bf48af0726e0abed4d9d26a0766919bd8fa7459aadc96c1b2d8400871fb2dde7017e7b576  gemspec-fix-deps.patch
+3718229e45d0f6a1e4b2578a5b25a4d4d6f1eb0becf8be0bf9d06a4fe8c894b6030deb88ecf5169f35ef6926952f217ca0d82c334b30c70957766450497bddc1  shutdown-libxml2-warning.patch
+0d9ed7bdcf1cd6212fee1f27da82a1ebf55fa5420e2436be4e0cc984868ca9441154917c93777c2d7d1fff8851fa7ba0c32f6a01517879e0da157b8960941bc3  test-skip-zip.patch
+"

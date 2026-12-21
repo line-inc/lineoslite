@@ -1,0 +1,30 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=gojq
+pkgver=0.12.20
+pkgrel=0
+pkgdesc="Pure Go implementation of jq"
+url="https://github.com/itchyny/gojq"
+license="MIT"
+arch="all"
+makedepends="go"
+subpackages="$pkgname-zsh-completion"
+source="https://github.com/itchyny/gojq/archive/v$pkgver/gojq-$pkgver.tar.gz"
+options="net"
+
+build() {
+	go build ./cmd/gojq
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 gojq -t "$pkgdir"/usr/bin/
+
+	install -Dm644 _gojq -t "$pkgdir"/usr/share/zsh/site-functions/
+}
+
+sha512sums="
+bde5b9955f40958c516c505ee8ccc5253b3ea28fb1012373b83ce1f23349be5d40d22ccf6b2cc954cf917a704898fff7ff00c06d1e609b06623d4a847dc3d48f  gojq-0.12.20.tar.gz
+"

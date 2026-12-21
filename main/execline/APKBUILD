@@ -1,0 +1,37 @@
+# Maintainer: Laurent Bercot <ska-devel@skarnet.org>
+pkgname=execline
+pkgver=2.10.0.0
+pkgrel=0
+pkgdesc="A small scripting language, to be used in place of a shell in non-interactive scripts."
+url="https://skarnet.org/software/execline/"
+arch="all"
+license="ISC"
+options="!check"  # No test suite.
+makedepends="skalibs-dev"
+subpackages="$pkgname-static $pkgname-libs $pkgname-dev $pkgname-doc"
+source="https://skarnet.org/software/execline/execline-$pkgver.tar.gz"
+install="execline.post-install execline.post-upgrade execline.pre-deinstall"
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--libexecdir="/usr/libexec/$pkgname" \
+		--enable-shared \
+		--disable-allstatic \
+		--enable-pkgconfig \
+		--with-pkgconfig \
+		--enable-multicall
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -D -m 0644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+	mkdir -p "$pkgdir/usr/share/doc"
+	cp -a doc "$pkgdir/usr/share/doc/$pkgname"
+}
+
+sha512sums="
+b4cd69547089d128bcaf276b76ea19004a2f14f611d1c7c01a99f1b86bad5ff6328eab1d124fa574c375411f254863e9f43a5f5536010428d62d3696c0b750a6  execline-2.10.0.0.tar.gz
+"

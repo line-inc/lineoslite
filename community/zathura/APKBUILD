@@ -1,0 +1,78 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Contributor: Andrew Hills <ahills@ednos.net>
+# Contributor: Jean-Louis Fuchs <safe.pen2857@rhizoome.ch>
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=zathura
+pkgver=2026.10.23
+pkgrel=1
+pkgdesc="Highly customizable and functional document viewer"
+url="https://pwmt.org/projects/zathura/"
+arch="all"
+license="Zlib"
+makedepends="
+	appstream
+	check-dev
+	desktop-file-utils
+	file-dev
+	girara-dev
+	gtk4.0-dev
+	json-glib-dev
+	libseccomp-dev
+	muon
+	ncurses
+	py3-docutils
+	py3-sphinx
+	sqlite-dev
+	xxhash-dev
+	"
+checkdepends="
+	dbus
+	mesa-dri-gallium
+	weston
+	xvfb-run
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-dev
+	$pkgname-lang
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-fish-completion
+	"
+source="https://pwmt.org/projects/zathura/download/zathura-$pkgver.tar.xz"
+
+case "$CARCH" in
+s390x)
+	_synctex=disabled
+	;;
+*)
+	makedepends="$makedepends texlive-dev"
+	_synctex=enabled
+	;;
+esac
+
+build() {
+	abuild-muon \
+		-Dsynctex=$_synctex \
+		-Dseccomp=enabled \
+		-Dlandlock=enabled \
+		-Dmanpages=enabled \
+		-Dconvert-icon=disabled \
+		-Dshell-completions=enabled \
+		build .
+	ninja -C build
+}
+
+check() {
+	xvfb-run -a muon -C build test -j "${JOBS:-0}" -R -d dots
+}
+
+package() {
+	DESTDIR="$pkgdir" muon -C build install
+}
+
+sha512sums="
+e55d7141152210ec3eb8f5b34cfd775c66b2768323de50422e9e45265981689f978a465712f53cf887f851e73e50ff7ac97a85013762169d2daa0278ba0d3bd8  zathura-2026.10.23.tar.xz
+"

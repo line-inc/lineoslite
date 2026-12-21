@@ -1,0 +1,51 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=otpclient
+pkgver=5.2.2
+pkgrel=0
+pkgdesc="Simple GTK+ client for managing TOTP and HOTP"
+url="https://github.com/paolostivanin/OTPClient"
+license="GPL-3.0-or-later"
+arch="all"
+options="!check" # no test suite
+makedepends="
+	cmake
+	gtk4.0-dev
+	jansson-dev
+	libadwaita-dev
+	libcotp-dev
+	libgcrypt-dev
+	libpng-dev
+	libqrencode-dev
+	libsecret-dev
+	libzip-dev
+	protobuf-c-dev
+	protobuf-dev
+	samurai
+	zbar-dev
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/paolostivanin/OTPClient/archive/v$pkgver/OTPClient-$pkgver.tar.gz"
+builddir="$srcdir/OTPClient-$pkgver"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	rm "$pkgdir"/usr/share/glib-2.0/schemas/gschemas.compiled \
+		"$pkgdir"/usr/share/icons/hicolor/icon-theme.cache
+}
+
+sha512sums="
+6dada1dadbbf747ca6ed8e51a8e3a4a5199a7b2127d40ffdb0d15b0b8bff92722be860d2dc6bec13e1e079efd408c95ac789332553144b8f33dc4869ed09c349  OTPClient-5.2.2.tar.gz
+"

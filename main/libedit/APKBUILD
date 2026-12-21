@@ -1,0 +1,49 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=libedit
+pkgver=20260512.3.1
+_ver=${pkgver/./-}
+pkgrel=0
+pkgdesc="BSD line editing library"
+url="https://www.thrysoee.dk/editline"
+arch="all"
+license="BSD-3-Clause"
+depends_dev="bsd-compat-headers ncurses-dev"
+makedepends_host="$depends_dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+source="https://www.thrysoee.dk/editline/libedit-$_ver.tar.gz"
+builddir="$srcdir"/libedit-$_ver
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--infodir=/usr/share/info \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	# Prevent conflict with editline-doc and readline-doc
+	mv "$pkgdir"/usr/share/man/man3/editline.3 \
+		"$pkgdir"/usr/share/man/man3/libedit.3
+
+	# update symlinks
+	find "$pkgdir"/usr/share/man/man3/ -type l | while IFS= read -r path; do
+		[ "$(readlink "$path")" != 'editline.3' ] && continue
+		ln -v -s -f -T -- 'libedit.3' "$path"
+	done
+}
+
+sha512sums="
+8d6d04f4d50e7f30bf426b009454400d3ad9a840ddf075cc5eabd9a551f325f923c02d56d7b4535820a613ff01c5f77074b6df9e8e83a1f6bb4124dd87133623  libedit-20260512-3.1.tar.gz
+"

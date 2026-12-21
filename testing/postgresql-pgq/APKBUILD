@@ -1,0 +1,41 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=postgresql-pgq
+pkgver=3.5.2
+pkgrel=0
+pkgdesc="Generic Queue for PostgreSQL"
+url="https://github.com/pgq/pgq"
+arch="all"
+license="ISC"
+makedepends="
+	postgresql-dev
+	python3
+	"
+subpackages="$pkgname-bitcode"
+source="https://github.com/pgq/pgq/archive/v$pkgver/pgq-$pkgver.tar.gz"
+builddir="$srcdir/pgq-$pkgver"
+options="!check"  # tests require running PostgreSQL
+
+build() {
+	make USE_PGXS=1
+}
+
+package() {
+	_pgver=$(pg_config --major-version)
+	depends="postgresql$_pgver"
+
+	make USE_PGXS=1 DESTDIR="$pkgdir" install
+}
+
+bitcode() {
+	_pgver=$(pg_config --major-version)
+	pkgdesc="$pkgdesc (bitcode for JIT)"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	install_if="postgresql$_pgver-jit $pkgname=$pkgver-r$pkgrel"
+
+	amove usr/lib/postgresql*/bitcode
+}
+
+sha512sums="
+4e15cbf4b4ccc381d082e9acd92721bdf6bad97f406b64464b4a6b4b300a225bcbd03879734804087548b5b1c4dc0248001ebec42536b9bf2941ece2e6f344e5  pgq-3.5.2.tar.gz
+"

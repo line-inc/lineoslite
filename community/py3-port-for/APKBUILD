@@ -1,0 +1,39 @@
+# Contributor: prspkt <prspkt@protonmail.com>
+# Maintainer: prspkt <prspkt@protonmail.com>
+pkgname=py3-port-for
+_pkgname=port-for
+pkgver=1.0.0
+pkgrel=0
+pkgdesc="Utility and library that helps with local TCP ports management"
+url="https://github.com/fizyk/port-for"
+arch="noarch"
+license="MIT"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/fizyk/port-for/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+
+	# Low ports are available on the CI
+	.testenv/bin/python3 -m pytest \
+		-k 'test_binding_high or not test_binding'
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/port_for*.whl
+}
+
+sha512sums="
+e002203e868d8833999f75eb62ed0aafa98c9b12c6c16c205bf12fde7c4652c11a10d9046c630ba96776603b044c0fac7a5a7e151a99a68040ef298d1f055503  py3-port-for-1.0.0.tar.gz
+"

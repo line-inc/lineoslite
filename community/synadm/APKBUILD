@@ -1,0 +1,30 @@
+# Contributor: Guy Godfroy <guy.godfroy@gugod.fr>
+# Maintainer: Guy Godfroy <guy.godfroy@gugod.fr>
+pkgname=synadm
+pkgver=0.49.2
+pkgrel=1
+pkgdesc="Command line admin tool for Synapse"
+url="https://synadm.readthedocs.io/"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="py3-tabulate py3-click py3-requests py3-yaml py3-click-option-group py3-dnspython"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+source="$pkgname-$pkgver-1.tar.gz::https://codeberg.org/synadm/synadm/archive/v$pkgver.tar.gz"
+options="!check" #no check provided
+subpackages="$pkgname-pyc"
+builddir="$srcdir"/"$pkgname"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+ac4a8085c761815f6908e3426eea1f443f00ac05cf6ad9af5aedf8866fd21ac738aba8dbb3d09c8d9cb8a4eddb954a7c46363451b4c2f842b1a6ef521b65e04b  synadm-0.49.2-1.tar.gz
+"

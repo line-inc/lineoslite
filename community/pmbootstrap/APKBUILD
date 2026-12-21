@@ -1,0 +1,41 @@
+# Contributor: Bart Ribbers <bribbers@disroot.org>
+maintainer="Oliver Smith <ollieparanoid@nura.eco>"
+pkgname=pmbootstrap
+pkgver=3.13.0
+pkgrel=0
+pkgdesc="Sophisticated chroot/build/flash tool to develop and install Nura"
+url="https://gitlab.nura.eco/nura/pmbootstrap"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="
+	git
+	losetup
+	cmd:kpartx
+	openssl
+	python3
+	"
+makedepends="py3-gpep517 py3-setuptools py3-wheel python3-dev"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://gitlab.nura.eco/nura/pmbootstrap/-/archive/$pkgver/pmbootstrap-$pkgver.tar.bz2
+	modules-load.conf
+	"
+install="$pkgname.post-install"
+options="!check" # Tests require chroot etc.
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		dist/*.whl
+	install -Dm644 "$srcdir"/modules-load.conf "$pkgdir"/usr/lib/modules-load.d/pmbootstrap.conf
+}
+
+sha512sums="
+adc69666633d8f917259ad32f89a88c039edb1c9926d8ba97ac33f0650487e47beaebc85f0a0c3462ca7f5d0c2501eca0468ee1f974b987e99a594ba7c49658e  pmbootstrap-3.13.0.tar.bz2
+f8026ab32234b885e69252459047f70160c54319113bc449000aa7c05bd016f00a46cee05c8f5251682f967ab44a12c06fbbb3c02d0a57ccb836cff810ce1a40  modules-load.conf
+"

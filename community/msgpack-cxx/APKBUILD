@@ -1,0 +1,38 @@
+# Contributor: Daniel Sabogal <dsabogalcc@gmail.com>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=msgpack-cxx
+# When bumping, rebuild all aports with msgpack-cxx-dev in makedepends.
+pkgver=9.0.0
+pkgrel=0
+pkgdesc="An efficient object serialization library for C++"
+url="https://msgpack.org"
+arch="all"
+license="BSL-1.0"
+depends_dev="boost-dev"
+makedepends="$depends_dev cmake samurai"
+checkdepends="gtest-dev zlib-dev"
+subpackages="$pkgname-dev"
+source="https://github.com/msgpack/msgpack-c/releases/download/cpp-$pkgver/msgpack-cxx-$pkgver.tar.gz"
+
+build() {
+	cmake -G Ninja -B build \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_VERBOSE_MAKEFILE=ON \
+		-DMSGPACK_BUILD_EXAMPLES=OFF \
+		-DMSGPACK_BUILD_TESTS=ON \
+		-DMSGPACK_CXX17=ON
+	cmake --build build
+}
+
+check() {
+	cmake --build build --target test
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+5e230b60d0d62486b51dedb9d6ff81a2f2fcea6345fc803cb19540df665c6889776b1059945a391395e2a7068b25104a7af472347bd5acfbf48b93c7393c2cd0  msgpack-cxx-9.0.0.tar.gz
+"

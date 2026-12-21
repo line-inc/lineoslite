@@ -1,0 +1,61 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=sysklogd
+pkgver=2.7.2
+pkgrel=0
+pkgdesc="BSD syslog daemon with RFC3164 and RFC5424 support"
+url="https://github.com/troglobit/sysklogd"
+arch="all"
+license="BSD-3-Clause"
+checkdepends="iproute2"
+subpackages="$pkgname-doc $pkgname-dev $pkgname-libs $pkgname-logger
+	$pkgname-openrc"
+source="https://github.com/troglobit/sysklogd/releases/download/v$pkgver/sysklogd-$pkgver.tar.gz
+	sysklogd.initd
+	sysklogd.confd
+	syslog.conf
+	"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sbindir=/usr/sbin \
+		--sysconfdir=/etc \
+		--runstatedir=/run \
+		--with-systemd=no
+	make
+}
+
+check() {
+	# the other tests require user and network namespaces
+	make -j1 check TESTS_ENVIRONMENT= TESTS="opts.sh"
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -D -m755 "$srcdir"/sysklogd.initd \
+		"$pkgdir"/etc/init.d/sysklogd
+	install -D -m644 "$srcdir"/sysklogd.confd \
+		"$pkgdir"/etc/conf.d/sysklogd
+	install -D -m644 "$srcdir"/syslog.conf \
+		"$pkgdir"/etc/syslog.conf
+}
+
+libs() {
+	pkgdesc="Extended syslog API library"
+	amove usr/lib/libsyslog.so.*
+}
+
+logger() {
+	pkgdesc="BSD-style logger utility with RFC5424 support"
+	amove usr/bin/logger
+}
+
+sha512sums="
+894858d6fc7d6296649934a6fe6a25570857f2153ce94e4bb6c6a2cfc3d31701f516d842f85d6ef4deab2934cf58d7326cccea6f3934524fad882d118c25eadc  sysklogd-2.7.2.tar.gz
+2afee4c374d7c01c99ca185420490c30d1ec3f68428413fb4a70fc05bdc74a7b3225d9a40d6397695c5c0af49f7e54f0455a5d42a4df1cb14db837eb12265bcb  sysklogd.initd
+a0f878ce22ef17fdb0bf7b9af1439673e78acf099f375805d9f5d696dad8f2fb5023e7499ea0227c060514f4ad4a76d734a3f1b5b9969da67273e08fe8d8fb58  sysklogd.confd
+20c03f64d7ba853edf436cbdcf0f41a6a67bf981076b5e01007ac6ad7d4c8cda4875059e83fad4d042f777930466759fa37c3bd43d5cf1161a4d8ad349b7ba35  syslog.conf
+"

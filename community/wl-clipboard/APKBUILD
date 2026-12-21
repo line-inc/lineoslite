@@ -1,0 +1,36 @@
+# Contributor: Robert Sacks <robert@sacks.email>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=wl-clipboard
+pkgver=2.3.0
+pkgrel=0
+pkgdesc="Command-line copy/paste utilities for Wayland"
+url="https://github.com/bugaevc/wl-clipboard"
+arch="all"
+license="GPL-3.0-or-later"
+options="!check" # No test suite
+makedepends="
+	meson
+	ninja
+	wayland-dev
+	wayland-protocols
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-fish-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/bugaevc/wl-clipboard/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	abuild-meson -Db_lto=true . build
+	meson compile -C build
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C build
+}
+
+sha512sums="
+101dd7a18fbaee0754318cf9ec8403068df4091ccc5d3dd0bd1e46627d56a183c718c206816c08e5dbadf6fd5c747fa0c95eca1925fa27c7eeda133909696f9b  wl-clipboard-2.3.0.tar.gz
+"

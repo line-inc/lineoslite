@@ -1,0 +1,29 @@
+# Contributor: Robin Candau <robincandau@mailbox.org>
+# Maintainer: Robin Candau <robincandau@mailbox.org>
+pkgname=diffoci
+pkgver=0.2.0
+pkgrel=0
+pkgdesc="diff for Docker and OCI container images"
+url="https://github.com/reproducible-containers/diffoci"
+arch="all"
+license="Apache-2.0"
+makedepends="go"
+source="https://github.com/reproducible-containers/diffoci/archive/v$pkgver/diffoci-$pkgver.tar.gz"
+options="net !check"
+
+prepare() {
+	default_prepare
+	mkdir -p build/
+}
+
+build() {
+	go build -o "build" ./cmd/...
+}
+
+package() {
+	install -Dm 755 "build/$pkgname" "$pkgdir/usr/bin/$pkgname"
+}
+
+sha512sums="
+ac15fb595d32d500b584111f70bb6e38b9941e351b90290f1a72e1d6be8daef071c50d5ee8028c0ef762e04186ec3bf38eb4de9d33640e9bd4fcf6dbbe0fcce4  diffoci-0.2.0.tar.gz
+"

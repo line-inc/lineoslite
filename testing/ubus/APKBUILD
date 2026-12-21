@@ -1,0 +1,86 @@
+# Maintainer: yurenchen <yurenchen@yeah.net>
+pkgname=ubus
+pkgver=2026.05.23
+pkgrel=0
+_owrtgit=795b32bb
+pkgdesc="OpenWrt RPC daemon and utils"
+url="https://git.openwrt.org/project/ubus.git"
+arch="all"
+license="LGPL-2.1-only"
+
+depends_dev="libubox-dev"
+makedepends="cmake samurai zstd json-c-dev libblobmsg $depends_dev"
+subpackages="$pkgname-dev "
+
+source="https://sources.openwrt.org/ubus-$pkgver~$_owrtgit.tar.zst"
+builddir="$srcdir/ubus-$pkgver~$_owrtgit"
+
+options="!check" ## need '-lasan -lubsan'
+
+_luaversions="5.1 5.2"
+for _v in $_luaversions; do
+	makedepends="$makedepends lua$_v-dev"
+	subpackages="$subpackages lua$_v-${pkgname#lua-}:_subpackage"
+done
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	## c lib & bin
+	CFLAGS="$CFLAGS -fPIC -DPIC" cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DBUILD_STATIC=OFF \
+		-DCMAKE_BUILD_TYPE=None \
+		-DBUILD_LUA=OFF \
+		-DBUILD_EXAMPLES=OFF \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+		$CMAKE_CROSSOPTS .
+	cmake --build build
+
+	## lua-ubus
+	local lver; for lver in $_luaversions; do
+		msg "==Building for Lua $lver... @ $PWD"
+		CFLAGS="$CFLAGS -fPIC -DPIC" cmake -B "build-$lver" -G Ninja \
+			-DCMAKE_INSTALL_PREFIX=/usr \
+			-DCMAKE_INSTALL_LIBDIR=lib \
+			-DBUILD_SHARED_LIBS=True \
+			-DBUILD_STATIC=OFF \
+			-DCMAKE_BUILD_TYPE=None \
+			-DBUILD_LUA=ON \
+			-DLUAPATH="$(pkg-config --variable=INSTALL_CMOD  "lua$lver")" \
+			-DBUILD_EXAMPLES=OFF \
+			-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+			$CMAKE_CROSSOPTS .
+		cmake --build "build-$lver" --target ubus_lua
+	done
+}
+
+
+_subpackage() {
+	## lua-ubus
+	local lver="${subpkgname:3:3}"
+	pkgdesc="OpenWrt RPC lib for Lua $lver"
+	depends="lua$lver"
+	install_if="$pkgname=$pkgver-r$pkgrel lua$lver"
+	local rockdir="$subpkgdir/usr/lib/luarocks/rocks-$lver/$pkgname/$pkgver-1"
+
+	msg "==Installing for Lua $lver... // $subpkgname @ $PWD"
+	mkdir -p "$rockdir"
+	echo 'rock_manifest = {}' > "$rockdir"/rock_manifest
+
+	cd "$builddir"
+	DESTDIR=$subpkgdir cmake --install build-$lver/lua -v
+}
+
+package() {
+	## c lib & bin
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+
+sha512sums="
+e6f9b9de8f62207a4fb8af3e49f65f841296970916e063f81fe5ef98ba998c2d035fe1965f3b67140ef0e3ae3ef12d7c65a478ba4540723489c0f35003530bda  ubus-2026.05.23~795b32bb.tar.zst
+"

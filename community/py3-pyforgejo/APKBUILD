@@ -1,0 +1,34 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=py3-pyforgejo
+pkgver=2.0.7
+pkgrel=1
+pkgdesc="A client library for accessing the Forgejo API"
+url="https://codeberg.org/harabat/pyforgejo"
+arch="noarch"
+license="MIT"
+depends="
+	py3-httpx
+	py3-attrs
+	py3-dateutil
+	"
+makedepends="py3-gpep517 py3-poetry-core"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver-2.tar.gz::https://codeberg.org/harabat/pyforgejo/archive/$pkgver.tar.gz"
+builddir="$srcdir/pyforgejo"
+options="!check" # no tests
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+b11e64d855d907cc4c87df7fcce4ea5d877295e98cf3e2f0a52f02a1d320eefbbdd0ce607d7a6f4f094c4899e53e09ea55a859120798e2a6fdfdac4b63c7f204  py3-pyforgejo-2.0.7-2.tar.gz
+"

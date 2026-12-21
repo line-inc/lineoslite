@@ -1,0 +1,89 @@
+# Contributor: Jake Buchholz Göktürk <tomalok@gmail.com>
+# Maintainer: Jake Buchholz Göktürk <tomalok@gmail.com>
+pkgname=libpathrs
+pkgver=0.2.6
+pkgrel=0
+pkgdesc="C-friendly API for safe path resolution on Linux"
+url="https://github.com/cyphar/libpathrs"
+arch="all"
+license="MPL-2.0 OR LGPL-3.0-or-later"
+makedepends="bash cargo cargo-auditable clang lld pkgconf zstd"
+subpackages="$pkgname-dev"
+source="
+	libpathrs-$pkgver.tar.xz::https://github.com/cyphar/libpathrs/releases/download/v$pkgver/libpathrs-$pkgver.tar.xz
+	libpathrs-$pkgver.vendor.tar.zst::https://github.com/cyphar/libpathrs/releases/download/v$pkgver/libpathrs.vendor.tar.zst
+	s390x-statfs.patch
+	rustix-statx-imports.patch
+"
+
+prepare() {
+	# The separate, signed upstream release archive contains Cargo.lock's
+	# complete vendor tree. unpack() extracts it into $srcdir.
+	# Move it before default_prepare so rustix-statx-imports.patch can apply.
+	# When dropping that patch, restore default_prepare before this move.
+	mv "$srcdir/vendor" .
+	default_prepare
+
+	# rustix-statx-imports.patch changes a Cargo-verified vendor file.
+	# Remove this checksum update block when dropping that patch.
+	local _rustix="vendor/rustix-1.1.4"
+	local _hash=$(sha256sum "$_rustix/src/backend/libc/c.rs")
+	_hash=${_hash%% *}
+	sed -i "s|\"src/backend/libc/c.rs\":\"[a-f0-9]*\"|\"src/backend/libc/c.rs\":\"$_hash\"|" \
+		"$_rustix/.cargo-checksum.json"
+
+	# Alpine's BusyBox install(1) supports -D but not GNU install's -T. The
+	# destination is a file path, so -T is not needed.
+	sed -i 's/install -DT -m 0755/install -Dm 0755/' install.sh
+
+	mkdir -p .cargo
+	printf '%s\n' \
+		'[source.crates-io]' \
+		'replace-with = "vendored-sources"' \
+		'' \
+		'[source.vendored-sources]' \
+		'directory = "vendor"' > .cargo/config.toml
+}
+
+build() {
+	# Cargo has supported --crate-type since Rust 1.64. This avoids the
+	# upstream Makefile's Cargo.toml-rewriting compatibility workaround, which
+	# can reuse an rlib build instead of producing the requested cdylib.
+	for _crate_type in cdylib staticlib; do
+		LIBPATHRS_CAPI_BUILDMODE="$_crate_type" \
+		RUSTFLAGS="$RUSTFLAGS -C panic=abort -C linker=clang -C link-arg=-fuse-ld=lld" \
+			cargo auditable rustc \
+				--features=capi \
+				--locked \
+				--offline \
+				--release \
+				--crate-type="$_crate_type"
+	done
+}
+
+check() {
+	# The runtime linker must use the stable ABI name, not libpathrs.so.
+	scanelf -S target/release/libpathrs.so |
+		grep -q 'libpathrs.so.0'
+
+	# Exercise the installed C ABI with upstream's lightweight smoke test.
+	local _checkroot="$srcdir/check"
+	DESTDIR="$_checkroot" ./install.sh --prefix=/usr --libdir=/usr/lib
+	PKG_CONFIG_PATH="$_checkroot/usr/lib/pkgconfig" \
+	PKG_CONFIG_SYSROOT_DIR="$_checkroot" \
+	LD_LIBRARY_PATH="$_checkroot/usr/lib" \
+		make -C examples/c smoke-test
+}
+
+package() {
+	DESTDIR="$pkgdir" ./install.sh \
+		--prefix=/usr \
+		--libdir=/usr/lib
+}
+
+sha512sums="
+e48a3e2ed8c8403c95621f1f98ae7e95cd86f733894c73478742772852eca2aa52ff99af27e43c2997f3c658cf4f5cb4f86c46c6ec7dcb3b3ddfc3a60797dd17  libpathrs-0.2.6.tar.xz
+eaf241540f7578582120af14c78967863348af9ed02e0fe4dae0219fc4243983e6299598034ab2c09c01ce76b1dbf73f0b05731fd1c2ff8a75c22a28b04ee7a3  libpathrs-0.2.6.vendor.tar.zst
+205c87357e15d1e5a154bf445187c18255a321b75b537a1d46c601cbba66cedc0bd93c9f621f4693dd3cfcf83b785849e2f5f3ec975d0860bee0563cd2ee4ae5  s390x-statfs.patch
+f46be9a1d73f7f8034e565c56fa32507d3db0aaad7294ed60288bb59fe10da6eec47ff42ea14ddacb482b87e01957abb001628df90c2931596d0a9e415419fda  rustix-statx-imports.patch
+"

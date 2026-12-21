@@ -1,0 +1,29 @@
+# Contributor: Patrycja Rosa <alpine@ptrcnull.me>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=exoscale
+pkgver=1.97.0
+pkgrel=1
+pkgdesc="Command-line tool for everything at Exoscale"
+url="https://github.com/exoscale/cli"
+arch="all"
+license="Apache-2.0"
+makedepends="go"
+source="https://github.com/exoscale/cli/archive/refs/tags/v$pkgver/exoscale-$pkgver.tar.gz"
+builddir="$srcdir/cli-$pkgver"
+options="net" # go deps
+
+build() {
+	go build -o exo -ldflags "-X main.version=$pkgver"
+}
+
+check() {
+	go test github.com/exoscale/cli/cmd
+}
+
+package() {
+	install -Dm755 exo -t "$pkgdir"/usr/bin
+}
+
+sha512sums="
+da2e087cb22e243c702cd37804aabe387689d51f6ca5bc5cb025a61db11d1deaae8e20db4449989205ac5fc7663af6eda73ec4b6fc1f6e2ace3184c37fe93384  exoscale-1.97.0.tar.gz
+"

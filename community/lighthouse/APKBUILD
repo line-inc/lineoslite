@@ -1,0 +1,70 @@
+# Contributor: Oleg Titov <oleg.titov@gmail.com>
+# Maintainer: Oleg Titov <oleg.titov@gmail.com>
+pkgname=lighthouse
+pkgver=8.2.3
+pkgrel=1
+pkgdesc="Ethereum 2.0 Client"
+url="https://lighthouse.sigmaprime.io/"
+arch="x86_64 aarch64"  # limited by upstream
+license="Apache-2.0"
+makedepends="
+	cargo
+	cargo-auditable
+	clang21-dev
+	cmake
+	openssl-dev
+	protobuf-dev
+	samurai
+	zlib-dev
+	"
+options="net !check" # disable check as it takes too long
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/sigp/lighthouse/archive/v$pkgver/lighthouse-$pkgver.tar.gz
+	emudhra.patch
+	"
+
+# secfixes:
+#   8.1.2-r0:
+#     - GHSA-vxx9-2994-q338
+#     - GHSA-gc42-3jg7-rxr2
+#     - GHSA-6xvm-j4wr-6v98
+#   8.1.1-r0:
+#     - GHSA-4w32-2493-32g7
+#   2.2.0-r0:
+#     - CVE-2022-0778
+
+export OPENSSL_NO_VENDOR=true
+export RUSTFLAGS="$RUSTFLAGS -L /usr/lib/"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build \
+		--release --frozen \
+		--package lighthouse \
+		--features "portable"
+}
+
+check() {
+	cargo test \
+		--release --frozen \
+		--workspace \
+			--exclude ef_tests \
+			--exclude eth1 \
+			--exclude genesis
+}
+
+package() {
+	install -D -m755 "target/release/lighthouse" "$pkgdir/usr/bin/lighthouse"
+
+	install -Dm 644 -t "$pkgdir/usr/share/doc/lighthouse" README.md
+}
+
+sha512sums="
+960d45af04a7434c2583c4b0661ed4b90780aa9fcf9daa6f93fc134272e464e4eecf2d64fd2d7f24153fd5c24cd0570e9959e7a513e579f1a3368b66afd5ff5c  lighthouse-8.2.3.tar.gz
+a07e97e2c720cb05bb78e1986d0a8290f2fd9b26c3c9c27286cb287d9eeead9b7478b49ac303e76eaa001bed452952990989ae853b4bba0c491c0e6842cdf00e  emudhra.patch
+"

@@ -1,0 +1,49 @@
+# Contributor: Leonardo Arena <rnalrd@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=gtkmm3
+pkgver=3.24.11
+pkgrel=0
+# NOTE: Upgrade only to even-numbered versions (e.g. 1.18.x, 1.20.x)!
+pkgdesc="C++ wrappers for GTK+"
+url="https://www.gtkmm.org/"
+arch="all"
+license="LGPL-2.1-or-later"
+makedepends="
+	meson
+	gtk+3.0-dev
+	cairomm1.14-dev
+	pangomm2.46-dev
+	gdk-pixbuf-dev
+	atkmm2.28-dev
+	glibmm-dev
+	"
+checkdepends="xvfb-run"
+subpackages="$pkgname-dev"
+source="https://download.gnome.org/sources/gtkmm/${pkgver%.*}/gtkmm-$pkgver.tar.xz"
+builddir="$srcdir/gtkmm-$pkgver"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dbuild-demos=false \
+		-Dbuild-tests=true \
+		. output
+	meson compile -C output
+}
+
+check() {
+	xvfb-run -a meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+dev() {
+	default_dev
+	amove usr/lib/*/proc/m4/
+}
+
+sha512sums="
+018d4c9b598956c71da030a00ba8097fe0215667ddcad6f76b7f0049ef0f7dd6239bb863058f2b138de79a3e7bc6e700f5c34cc9dea230af3e60148614928abc  gtkmm-3.24.11.tar.xz
+"

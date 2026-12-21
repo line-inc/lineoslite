@@ -1,0 +1,57 @@
+# Contributor: Holger Jaekel <holger.jaekel@gmx.de>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=aws-c-mqtt
+pkgver=1.1.2
+pkgrel=1
+pkgdesc="AWS C99 implementation of the MQTT 3.1.1 specification"
+url="https://github.com/awslabs/aws-c-mqtt"
+arch="all"
+license="Apache-2.0"
+makedepends="
+	aws-c-cal-dev
+	aws-c-common-dev
+	aws-c-compression-dev
+	aws-c-http-dev
+	aws-c-io-dev
+	cmake
+	openssl-dev
+	s2n-tls-dev
+	samurai
+	"
+subpackages="$pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/awslabs/aws-c-mqtt/archive/refs/tags/v$pkgver.tar.gz
+	be.patch
+	"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		local crossopts="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	CFLAGS="$CFLAGS -flto=auto" \
+	CXXFLAGS="$CXXFLAGS -flto=auto" \
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_PREFIX_PATH=/usr \
+		-DCMAKE_INSTALL_LIBDIR=/usr/lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=None \
+		-DBUILD_TESTING="$(want_check && echo ON || echo OFF)" \
+		$crossopts
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	# just test binaries
+	# shellcheck disable=2115
+	rm -rf "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+9ebde586573d6ed87230579859c4c07f6fc62f4a708e6dd0c80d55f7cdc83a1845167778b3b55e48d42008cdc2ed06644498d52fe3d5e7365f8fd0ceb58466b9  aws-c-mqtt-1.1.2.tar.gz
+e0762c4203b3ec56f126e3afeebdb94e88dd4ab1792dc5f7a10c474e9e6d8f14215edf6fb477161304ba51ea68422b5856e0b965f814d544a14bc71586febb06  be.patch
+"

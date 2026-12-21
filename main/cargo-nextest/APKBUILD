@@ -1,0 +1,65 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer:
+pkgname=cargo-nextest
+pkgver=0.9.110
+pkgrel=2
+pkgdesc="A next-generation test runner for Rust"
+url="https://nexte.st/"
+arch="all"
+license="Apache-2.0 OR MIT"
+depends="cargo"
+makedepends="
+	cargo
+	cargo-auditable
+	zstd-dev
+	"
+source="https://github.com/nextest-rs/nextest/archive/cargo-nextest-$pkgver.tar.gz
+	bump-rustix-crate.patch
+	"
+builddir="$srcdir/nextest-$pkgname-$pkgver"
+options="net"  # integration tests need net
+
+case "$CARCH" in
+# Tests hang on CI.
+riscv64) options="$options !check" ;;
+esac
+
+_cargo_opts="--frozen --no-default-features --features default-no-update"
+
+prepare() {
+	default_prepare
+
+	# Rust target triple.
+	local target=$(rustc -vV | sed -n 's/host: //p')
+
+	# Build against system-provided libzstd.
+	cat >> .cargo/config.toml <<-EOF
+		[target.$target]
+		zstd = { rustc-link-lib = ["zstd"] }
+	EOF
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build -p cargo-nextest $_cargo_opts --release
+}
+
+check() {
+	cargo auditable build -p nextest-runner --bin passthrough --frozen
+
+	# filter out tests that depend on running from a git checkout
+	filterset='not (package(integration-tests) & (test(/^test_run_from_archive/) | test(=test_version_info)))'
+
+	PATH="$PWD/target/release:$PWD/target/debug:$PATH" \
+		cargo nextest run --profile ci -E "$filterset" $_cargo_opts
+}
+
+package() {
+	install -D -m755 target/release/cargo-nextest -t "$pkgdir"/usr/bin/
+}
+
+sha512sums="
+d1200b4576574fce901637c4bbe93ecb814d0c427b18d2b6eecb7b3f12eda7f509ad1064a1850cc3412e2e44204a86d1593b309bf26fcd691a306c705fd5dcb7  cargo-nextest-0.9.110.tar.gz
+d2cfbeed7861ddd6165c300855d2da323f624e9d9d2cf7d421547abc958d67a58084a562367eb2a8d558f58b7b2db9316505f7d9f37a3a7b0b17c97cf9a0ef10  bump-rustix-crate.patch
+"

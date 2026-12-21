@@ -1,0 +1,57 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=sofia-sip
+pkgver=1.13.19
+pkgrel=0
+pkgdesc="RFC3261 compliant SIP User-Agent library"
+url="https://github.com/freeswitch/sofia-sip"
+arch="all"
+license="LGPL-2.1-only"
+options="!check" #tests are broken
+makedepends="automake autoconf libtool m4
+glib-dev openssl-dev>3 lksctp-tools-dev"
+checkdepends="check-dev"
+subpackages="$pkgname-dev $pkgname-dbg"
+source="$pkgname-$pkgver.tar.gz::https://github.com/freeswitch/sofia-sip/archive/v$pkgver.tar.gz
+	Support-forking-SIP-calls.patch
+	"
+
+# secfixes:
+#   1.13.11-r0:
+#     - CVE-2023-22741
+#   1.13.8-r0:
+#     - CVE-2022-31001
+#     - CVE-2022-31002
+#     - CVE-2022-31003
+
+prepare() {
+	default_prepare
+	sh autogen.sh
+}
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--with-openssl \
+		--enable-sctp \
+		--enable-static=no \
+		--disable-rpath
+	make
+}
+
+check() {
+	TPORT_DEBUG=9 TPORT_TEST_HOST=0.0.0.0 make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+doc() {
+	default_doc
+	make doxygen
+}
+sha512sums="
+ec9135aaa133009d1dc0db9780ce3202124e2f9cbcb1e5e1b440c81907556e0512623bdc61e851c9c01d007901ae4fd5cba9405529cce3011de309daa1f82ca5  sofia-sip-1.13.19.tar.gz
+2134fa566b9e8b6d37be3f8d4713ad4e62432cfede36de8a9a492d27e17f90c6d91a585a1f43cf6d111c695c400ee720a82f0a7daf251213a2599f3b360d6ed2  Support-forking-SIP-calls.patch
+"

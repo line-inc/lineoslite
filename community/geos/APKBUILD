@@ -1,0 +1,33 @@
+# Contributor: Eric Kidd <git@randomhacks.net>
+# Maintainer: Holger Jaekel <holger.jaekel@gmx.de>
+pkgname=geos
+pkgver=3.15.0
+pkgrel=0
+pkgdesc="GEOS is a library providing OpenGIS and JTS spatial operations in C++."
+url="https://libgeos.org/"
+arch="all"
+license="LGPL-2.1-or-later"
+makedepends="cmake samurai"
+subpackages="$pkgname-dev"
+source="https://download.osgeo.org/geos/geos-$pkgver.tar.bz2"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DBUILD_SHARED_LIBS=ON
+	cmake --build build
+}
+
+check() {
+	# skip slow GridIntersection tests that exceed the 30s timeout
+	CI=1 ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+ac5890dfc92fdebc667cc96a89cf7886873c5867dde79fb45966e6ed294d40e4dbd11c9b6a147d47441dcb50404da496df477ff7b757ef13de79f843ba1e400e  geos-3.15.0.tar.bz2
+"

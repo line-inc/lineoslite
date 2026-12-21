@@ -1,0 +1,177 @@
+Patch-Source: https://src.fedoraproject.org/rpms/valkey/blob/rawhide/f/valkey-loadmod.patch
+Upstream-Issue: https://github.com/valkey-io/valkey/issues/2678
+
+Don't write "loadmodule" lines for modules loaded from included config files
+(/etc/valkey/modules/*.conf) when CONFIG REWRITE rewrites valkey.conf.
+
+diff -up ./src/config.c.loadmod ./src/config.c
+--- ./src/config.c.loadmod	2026-11-04 22:06:46.000000000 +0100
++++ ./src/config.c	2026-11-05 07:05:29.258809356 +0100
+@@ -491,6 +491,8 @@ static int updateClientOutputBufferLimit
+  * within conf file parsing. This is only needed to support the deprecated
+  * abnormal aggregate `save T C` functionality. Remove in the future. */
+ static int reading_config_file;
++/* support detecting include vs main config file */
++static int reading_include_file = 0;
+ 
+ void loadServerConfigFromString(sds config) {
+     deprecatedConfig deprecated_configs[] = {
+@@ -584,7 +586,9 @@ void loadServerConfigFromString(sds conf
+ 
+         /* Execute config directives */
+         if (!strcasecmp(argv[0], "include") && argc == 2) {
++            reading_include_file = 1;
+             loadServerConfig(argv[1], 0, NULL);
++            reading_include_file = 0;
+         } else if (!strcasecmp(argv[0], "rename-command") && argc == 3) {
+             struct serverCommand *cmd = lookupCommandBySds(argv[1]);
+ 
+@@ -625,7 +629,7 @@ void loadServerConfigFromString(sds conf
+                 goto loaderr;
+             }
+         } else if (!strcasecmp(argv[0], "loadmodule") && argc >= 2) {
+-            moduleEnqueueLoadModule(argv[1], &argv[2], argc - 2);
++            moduleEnqueueLoadModule(argv[1], &argv[2], argc - 2, reading_include_file);
+         } else if (strchr(argv[0], '.')) {
+             if (argc < 2) {
+                 err = "Module config specified without value";
+@@ -1715,7 +1719,7 @@ void rewriteConfigLoadmoduleOption(struc
+         struct ValkeyModule *module = listNodeValue(ln);
+         if (module->is_static_module) continue;
+         line = moduleLoadQueueEntryToLoadmoduleOptionStr(module, "loadmodule");
+-        rewriteConfigRewriteLine(state, "loadmodule", line, 1);
++        if (line) rewriteConfigRewriteLine(state, "loadmodule", line, 1);
+     }
+     /* Mark "loadmodule" as processed in case no modules are loaded. */
+     rewriteConfigMarkAsProcessed(state, "loadmodule");
+diff -up ./src/module.c.loadmod ./src/module.c
+--- ./src/module.c.loadmod	2026-11-05 07:07:41.730923306 +0100
++++ ./src/module.c	2026-11-05 07:07:50.440257347 +0100
+@@ -87,6 +87,7 @@
+ 
+ struct moduleLoadQueueEntry {
+     sds path;
++    int from_include;
+     int argc;
+     robj **argv;
+ };
+@@ -721,7 +722,7 @@ void freeClientModuleData(client *c) {
+     c->module_data = NULL;
+ }
+ 
+-void moduleEnqueueLoadModule(sds path, sds *argv, int argc) {
++void moduleEnqueueLoadModule(sds path, sds *argv, int argc, int from_include) {
+     int i;
+     struct moduleLoadQueueEntry *loadmod;
+ 
+@@ -729,6 +730,7 @@ void moduleEnqueueLoadModule(sds path, s
+     loadmod->argv = argc ? zmalloc(sizeof(robj *) * argc) : NULL;
+     loadmod->path = sdsnew(path);
+     loadmod->argc = argc;
++    loadmod->from_include = from_include;
+     for (i = 0; i < argc; i++) {
+         loadmod->argv[i] = createRawStringObject(argv[i], sdslen(argv[i]));
+     }
+@@ -739,6 +741,10 @@ sds moduleLoadQueueEntryToLoadmoduleOpti
+                                               const char *config_option_str) {
+     sds line;
+ 
++    if (module->loadmod->from_include) {
++        /* no need to add as already from config */
++        return NULL;
++    }
+     line = sdsnew(config_option_str);
+     line = sdscatlen(line, " ", 1);
+     line = sdscatsds(line, module->loadmod->path);
+@@ -13651,7 +13657,7 @@ void moduleLoadFromQueue(void) {
+     while ((ln = listNext(&li))) {
+         struct moduleLoadQueueEntry *loadmod = ln->value;
+         const char *errmsg = NULL;
+-        if (moduleLoad(loadmod->path, (void **)loadmod->argv, loadmod->argc, 0, &errmsg) == C_ERR) {
++        if (moduleLoad(loadmod->path, (void **)loadmod->argv, loadmod->argc, 0, &errmsg, loadmod->from_include) == C_ERR) {
+             serverLog(LL_WARNING, "Can't load module from %s: %s. Server aborting.", loadmod->path,
+                       errmsg ? errmsg : "unknown error");
+             exit(1);
+@@ -13876,7 +13882,7 @@ static int moduleInitPostOnLoadResolved(
+                                         int module_argc,
+                                         int is_loadex,
+                                         int is_static,
+-                                        const char **errmsg) {
++                                        const char **errmsg, int from_include) {
+     ValkeyModuleCtx ctx;
+     moduleCreateContext(&ctx, NULL, VALKEYMODULE_CTX_TEMP_CLIENT); /* We pass NULL since we don't have a module yet. */
+     if (onload((void *)&ctx, module_argv, module_argc) == VALKEYMODULE_ERR) {
+@@ -13923,6 +13929,7 @@ static int moduleInitPostOnLoadResolved(
+     ctx.module->loadmod->path = sdsnew(display_name);
+     ctx.module->loadmod->argv = module_argc ? zmalloc(sizeof(robj *) * module_argc) : NULL;
+     ctx.module->loadmod->argc = module_argc;
++    ctx.module->loadmod->from_include = from_include;
+     for (int i = 0; i < module_argc; i++) {
+         ctx.module->loadmod->argv[i] = module_argv[i];
+         incrRefCount(ctx.module->loadmod->argv[i]);
+@@ -13969,7 +13976,7 @@ static int moduleInitPostOnLoadResolved(
+ 
+ /* Load a module and initialize it. On success C_OK is returned; otherwise,
+  * C_ERR is returned and errmsg is set with an appropriate message. */
+-int moduleLoad(const char *path, void **module_argv, int module_argc, int is_loadex, const char **errmsg) {
++int moduleLoad(const char *path, void **module_argv, int module_argc, int is_loadex, const char **errmsg, int from_include) {
+     ModuleLoadFunc onload;
+     void *handle;
+ 
+@@ -14039,7 +14046,7 @@ int moduleLoad(const char *path, void **
+         if (errmsg) *errmsg = "module does not export the OnLoad symbol";
+         return C_ERR;
+     }
+-    return moduleInitPostOnLoadResolved(onload, handle, path, module_argv, module_argc, is_loadex, 0, errmsg);
++    return moduleInitPostOnLoadResolved(onload, handle, path, module_argv, module_argc, is_loadex, 0, errmsg, from_include);
+ }
+ 
+ /* Resolve a symbol from a statically linked module. The symbol is looked up
+@@ -14105,7 +14112,7 @@ int moduleLoadStatic(const char *module_
+         return C_ERR;
+     }
+     return moduleInitPostOnLoadResolved(onload, handle, module_name, module_argv, module_argc,
+-                                        is_loadex, 1, NULL);
++                                        is_loadex, 1, NULL, 1);
+ }
+ 
+ static int moduleUnloadInternal(struct ValkeyModule *module, const char **errmsg) {
+@@ -15158,7 +15165,7 @@ void moduleCommand(client *c) {
+         }
+ 
+         const char *errmsg = NULL;
+-        if (moduleLoad(objectGetVal(c->argv[2]), (void **)argv, argc, 0, &errmsg) == C_OK)
++        if (moduleLoad(objectGetVal(c->argv[2]), (void **)argv, argc, 0, &errmsg, 0) == C_OK)
+             addReply(c, shared.ok);
+         else {
+             if (errmsg == NULL) errmsg = "operation not possible";
+@@ -15178,7 +15185,7 @@ void moduleCommand(client *c) {
+         if (parseLoadexArguments((ValkeyModuleString ***)&argv, &argc) != VALKEYMODULE_OK) {
+             dictEmpty(server.module_configs_queue, NULL);
+             addReplyError(c, "Error loading module: invalid LOADEX arguments");
+-        } else if (moduleLoad(objectGetVal(c->argv[2]), (void **)argv, argc, 1, &errmsg) == C_OK) {
++        } else if (moduleLoad(objectGetVal(c->argv[2]), (void **)argv, argc, 1, &errmsg, 0) == C_OK) {
+             addReply(c, shared.ok);
+         } else {
+             dictEmpty(server.module_configs_queue, NULL);
+diff -up ./src/module.h.loadmod ./src/module.h
+--- ./src/module.h.loadmod	2026-11-04 22:06:46.000000000 +0100
++++ ./src/module.h	2026-11-05 07:05:29.261992925 +0100
+@@ -174,7 +174,7 @@ static inline void moduleInitDigestConte
+     memset(mdvar->x, 0, sizeof(mdvar->x));
+ }
+ 
+-void moduleEnqueueLoadModule(sds path, sds *argv, int argc);
++void moduleEnqueueLoadModule(sds path, sds *argv, int argc, int from_include);
+ sds moduleLoadQueueEntryToLoadmoduleOptionStr(ValkeyModule *module,
+                                               const char *config_option_str);
+ ValkeyModuleCtx *moduleAllocateContext(void);
+@@ -186,7 +186,7 @@ void moduleFreeContext(ValkeyModuleCtx *
+ void moduleInitModulesSystem(void);
+ void moduleInitModulesSystemLast(void);
+ void modulesCron(void);
+-int moduleLoad(const char *path, void **argv, int argc, int is_loadex, const char **errmsg);
++int moduleLoad(const char *path, void **argv, int argc, int is_loadex, const char **errmsg, int from_include);
+ int moduleLoadStatic(const char *path, void **argv, int argc, int is_loadex);
+ int moduleUnload(sds name, const char **errmsg);
+ void moduleUnloadAllModules(void);

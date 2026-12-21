@@ -1,0 +1,3 @@
+#!/bin/sh
+[ -e /etc/lineos-edu/enabled ] && /usr/sbin/lineos-edu-apply --quiet
+exit 0

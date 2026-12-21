@@ -1,0 +1,55 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-treetop
+_gemname=treetop
+pkgver=1.6.18
+pkgrel=0
+# Upstream does not tag releases after 1.6.14.
+_commit=367d37e0d0b4b7a9a6ad14c54758745ced1b28ad
+pkgdesc="A Parsing Expression Grammar (PEG) Parser generator DSL for Ruby"
+url="https://github.com/cjheath/treetop"
+arch="noarch"
+license="MIT"
+depends="
+	ruby
+	ruby-polyglot
+	"
+checkdepends="
+	ruby-benchmark
+	ruby-logger
+	ruby-rr
+	ruby-rspec
+	"
+source="https://github.com/cjheath/treetop/archive/$_commit/ruby-treetop-$_commit.tar.gz
+	gemspec.patch
+	"
+builddir="$srcdir/$_gemname-$_commit"
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	rspec .
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--no-document \
+		--verbose \
+		$_gemname
+
+	# Remove unnecessary files and rubbish...
+	cd "$gemdir"
+	rm -r cache build_info doc extensions
+	rmdir plugins || true
+}
+
+sha512sums="
+aa78f2c3299473a24a63cd4722ce0349908d036bd3f6e5b731fb429ebc10e426ca81adce5949da3eb3418fe274862ce3d0a32009a05d7f64dc4d39c2bb3282c1  ruby-treetop-367d37e0d0b4b7a9a6ad14c54758745ced1b28ad.tar.gz
+f87415e1558ece64a92822ac65a710a610ed2250d0cb84db50372762af83c190c06d10599b5a5138104749c830478e405a919691be4afd4f3239f709a8ece346  gemspec.patch
+"

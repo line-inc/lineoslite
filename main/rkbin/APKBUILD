@@ -1,0 +1,24 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=rkbin
+pkgver=0_git20260626
+pkgrel=0
+pkgdesc="Rockchip binary firmware files"
+url="https://github.com/rockchip-linux/rkbin"
+arch="noarch"
+license="custom"
+options="!check !strip !spdx !archcheck"
+_commit=3e288fe814e059dd06833495f845cab04ac20a5c
+source="$pkgname-$_commit.tar.gz::https://github.com/rockchip-linux/rkbin/archive/$_commit.tar.gz"
+builddir="$srcdir/$pkgname-$_commit"
+
+package() {
+	mkdir -p "$pkgdir"/usr/share/rkbin
+	cp -a bin "$pkgdir"/usr/share/rkbin/
+	find "$pkgdir"/usr/share/rkbin/bin -type f -exec chmod 644 {} +
+
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+a589b66a79ef287143fde1199f2229572507c1a76e7e139153273ab04f0d5c32d0d99d9736c4bf129050ccbcda05fb7afce21915ebbe5ff0c710d915f92b4467  rkbin-3e288fe814e059dd06833495f845cab04ac20a5c.tar.gz
+"

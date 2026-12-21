@@ -1,0 +1,83 @@
+# Contributor: wener <wenermail@gmail.com>
+# Maintainer: wener <wenermail@gmail.com>
+pkgname=seaweedfs
+pkgver=4.55
+pkgrel=0
+pkgdesc="SeaweedFS is a simple and highly scalable distributed file system to store and serve billions of files fast"
+url="https://github.com/seaweedfs/seaweedfs"
+license="Apache-2.0"
+# loongarch64 & riscv64: blocked by bbolt
+# ppc64le: FAIL: TestEcConsistency_ExactLargeRowEncoding
+# s390x: https://github.com/golang/go/issues/76744
+# armhf & armv7 & x86:
+#   FAIL	github.com/seaweedfs/seaweedfs/weed/server/nfs [build failed]
+#   panic: unaligned 64-bit atomic operation
+arch="x86_64 aarch64"
+makedepends="go"
+subpackages="$pkgname-doc $pkgname-openrc"
+source="seaweedfs-$pkgver.tar.gz::https://github.com/seaweedfs/seaweedfs/archive/$pkgver.tar.gz
+	seaweedfs.initd
+	seaweedfs.confd
+	"
+options="net"
+
+export CGO_ENABLED=1
+
+build() {
+	local go_ldflags="
+		-extldflags \"$LDFLAGS\"
+		-X github.com/chrislusf/seaweedfs/weed/util.COMMIT=AlpineLinux
+	"
+	# build for large disk support
+	go build -tags 5BytesOffset -ldflags "$go_ldflags" -o weed/weed ./weed
+	# generate master conf
+	./weed/weed scaffold -config master -output ./
+}
+
+check() {
+	local testdir="$srcdir"/seaweedfs-test
+	local weed_pid
+
+	rm -rf "$testdir"
+	mkdir -p "$testdir"
+
+	./weed/weed mini -dir="$testdir" >/dev/null 2>&1 &
+	weed_pid=$!
+	trap 'kill "$weed_pid" 2>/dev/null || true' EXIT
+
+	sleep 3
+
+	cd weed
+	case "$CARCH" in
+	x86_64)
+		# these keeps failing on build-edge-x86_64
+		go test -timeout 30m -short -v \
+			-skip 'TestRetriedFetchChunkDataRetriesFreshUrlsImmediately|TestFailedRefreshIsRetried' \
+			./...
+		;;
+	*)
+		go test -timeout 30m -short -v ./...
+		;;
+	esac
+
+	kill "$weed_pid" 2>/dev/null || true
+	trap - EXIT
+}
+
+package() {
+	install -m755 -D weed/weed "$pkgdir"/usr/bin/weed
+	install -m644 -D master.toml "$pkgdir"/etc/$pkgname/master.toml
+
+	install -m644 -D -t "$pkgdir"/usr/share/doc/$pkgname README.md
+
+	install -m755 -D "$srcdir"/$pkgname.initd \
+		"$pkgdir"/etc/init.d/$pkgname
+	install -m644 -D "$srcdir"/$pkgname.confd \
+		"$pkgdir"/etc/conf.d/$pkgname
+}
+
+sha512sums="
+e83a26f4f5d460778e54938a1c199e92d014f0c27ce4306cad47d93172166298f402f3621203d62ca1da5295578661cfe5e0ef105a644c181811ddbab51cd6d1  seaweedfs-4.55.tar.gz
+54a1bb3d77e20e54dc38b08124665fc0f0bc510e9ca044a0d77d43ca45500572b9eae591ac1e55f7d54f95bb16055909534f9a8111ee33662d6a3f2789244adc  seaweedfs.initd
+31c4f65425836fc53e6b2e3f93333afb2804d4655aa2903eee10b12a5f337518dae5b3e26510bc76f61e8c917a3e130decdac7ec1faeb9dab143a8aefb3951df  seaweedfs.confd
+"

@@ -1,0 +1,38 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Wen Heping <wenhepingalpine@sohu.com>
+pkgname=py3-pyld
+pkgver=3.3.0
+pkgrel=0
+pkgdesc="JSON-LD processor written in Python"
+url="https://pypi.org/project/PyLD/"
+arch="noarch"
+license="BSD-3-Clause"
+depends="
+	py3-cachetools
+	py3-frozendict
+	py3-lxml
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+subpackages="$pkgname-pyc"
+source="https://github.com/digitalbazaar/pyld/archive/refs/tags/v$pkgver/py3-pyld-$pkgver.tar.gz"
+builddir="$srcdir/pyld-$pkgver"
+options="!check" # need extra clones and networking
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+edc2eaa08478e47c3a0bfa85e52e7f31f93b9b07a2d419730de1927e4b1ffb7a79618ee75ba974d93e1c7e12b01a8f5ade34953a9e13406a6f9ef0fa59b339c3  py3-pyld-3.3.0.tar.gz
+"

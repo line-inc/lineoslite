@@ -1,0 +1,7 @@
+# Config file for /etc/init.d/bluealsa
+
+# bluealsa does not assume any default profile
+# At least one profile has to be set
+# Use default upstream base options
+# https://github.com/arkq/bluez-alsa/wiki/Systemd-integration#installation
+BLUEALSA_CONF="-S -p a2dp-source -p a2dp-sink --all-codecs"

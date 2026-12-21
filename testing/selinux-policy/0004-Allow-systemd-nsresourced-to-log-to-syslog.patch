@@ -1,0 +1,25 @@
+From ff5f5a12a7c5755145488d9983289c86b14ed987 Mon Sep 17 00:00:00 2001
+From: Aelin <aelin@postmarketos.org>
+Date: Tue, 14 Apr 2026 10:41:12 +0200
+Subject: [PATCH 04/10] Allow systemd-nsresourced to log to syslog
+
+---
+ policy/modules/system/systemd.te | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/policy/modules/system/systemd.te b/policy/modules/system/systemd.te
+index 73738e785..cfa72f425 100644
+--- a/policy/modules/system/systemd.te
++++ b/policy/modules/system/systemd.te
+@@ -2109,6 +2109,8 @@ manage_dirs_pattern(systemd_nsresourced_t, systemd_nsresourced_runtime_t, system
+ kernel_dgram_send(systemd_nsresourced_t)
+ kernel_read_psi(systemd_nsresourced_t)
+ 
++logging_send_syslog_msg(systemd_nsresourced_t)
++
+ dev_read_sysfs(systemd_nsresourced_t)
+ 
+ fs_cgroup_write_memory_pressure(systemd_nsresourced_t)
+-- 
+2.55.0
+

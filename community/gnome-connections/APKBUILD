@@ -1,0 +1,46 @@
+# Contributor: Artur Weber <alpine@uart.sh>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=gnome-connections
+pkgver=51.0
+pkgrel=0
+pkgdesc="Remote desktop client for the GNOME desktop environment"
+url="https://apps.gnome.org/Connections"
+arch="all"
+license="GPL-3.0-or-later"
+depends_doc="yelp"
+makedepends="
+	desktop-file-utils
+	glib-dev
+	gtk+3.0-dev
+	gtk-frdp-dev
+	gtk-update-icon-cache
+	gtk-vnc-dev
+	itstool
+	libhandy1-dev
+	libsecret-dev
+	libxml2-dev
+	meson
+	vala
+	"
+checkdepends="appstream-glib"
+subpackages="$pkgname-doc $pkgname-lang"
+source="https://download.gnome.org/sources/gnome-connections/${pkgver%.*}/gnome-connections-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+9c997acd5c9cef03a47f4a0b463bac0862ff13d1c266bc812f50286e6a510dc27f8c7e6f3023e0dd39769b7c65feef54c75a7ed60177cda5ba465592ec86a7f0  gnome-connections-51.0.tar.xz
+"

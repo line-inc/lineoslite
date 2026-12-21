@@ -1,0 +1,50 @@
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=nvtop
+pkgver=3.4.0
+pkgrel=0
+pkgdesc="GPUs process monitoring for AMD, Intel and NVIDIA"
+url="https://github.com/Syllo/nvtop"
+# no gpus that are usable on s390x, armhf blocked by libqcnpuperf-dev
+arch="all !s390x !armhf"
+license="GPL-3.0-or-later"
+makedepends="
+	cmake
+	eudev-dev
+	libdrm-dev
+	libqcnpuperf-dev
+	ncurses-dev
+	samurai
+	"
+subpackages="$pkgname-doc"
+source="https://github.com/Syllo/nvtop/archive/$pkgver/nvtop-$pkgver.tar.gz"
+options="!check" # no tests provided by upstream
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		local crossopts="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+
+	case "$CARCH" in
+	arm*|aarch64) local msm=ON ;;
+	*) local msm=OFF ;;
+	esac
+
+	CFLAGS="$CFLAGS -flto=auto -DNDEBUG" \
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_BUILD_TYPE=None \
+		-DAMDGPU_SUPPORT=ON \
+		-DINTEL_SUPPORT=ON \
+		-DMSM_SUPPORT=$msm \
+		-DNVIDIA_SUPPORT=ON \
+		$crossopts
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+170da46785c7a9b93e067a39f21298617b4be6a367baa2162e114d027cdbed58e2da8a8adcfe432b0115771bd6314a5fbe409fe8dd1ec1cde5d22e5b57687ac2  nvtop-3.4.0.tar.gz
+"

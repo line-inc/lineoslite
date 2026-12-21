@@ -1,0 +1,30 @@
+# Contributor: Jean-Louis Fuchs <safe.pen2857@rhizoome.ch>
+# Maintainer: Jean-Louis Fuchs <safe.pen2857@rhizoome.ch>
+pkgname=keyfinder-cli
+pkgver=1.2.0
+pkgrel=1
+pkgdesc="Musical key detection for digital audio (command line)"
+url="https://github.com/EvanPurkhiser/keyfinder-cli"
+arch="all"
+license="GPL-3.0-only"
+makedepends="libkeyfinder-dev ffmpeg-dev cmake samurai"
+subpackages="$pkgname-doc"
+source="keyfinder-cli-$pkgver.tar.gz::https://github.com/EvanPurkhiser/keyfinder-cli/archive/v$pkgver.tar.gz"
+options="!check"
+
+build() {
+	cmake -B build \
+		-GNinja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_BUILD_TYPE=MinSizeRel
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+de6fbd80db996e4efadd65779e4b259f987c0fb39111edc4fef7a86b4ac9cf89d9d0994ab03bd854f703ddf2da8f88fff3162f0d53971b8398c44864b810195a  keyfinder-cli-1.2.0.tar.gz
+"

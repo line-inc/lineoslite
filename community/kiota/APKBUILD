@@ -1,0 +1,43 @@
+maintainer=""
+pkgname=kiota
+pkgver=1.38.0
+pkgrel=0
+pkgdesc="OpenAPI based HTTP client code generator"
+url="https://github.com/microsoft/kiota"
+arch="aarch64 armv7 x86_64"  # others are blocked by dotnet10-runtime
+license="MIT"
+depends="dotnet10-runtime"
+makedepends="dotnet10-sdk"
+source="$pkgname-$pkgver.tar.gz::https://github.com/microsoft/kiota/archive/refs/tags/v$pkgver.tar.gz"
+options="net"
+
+export DOTNET_CLI_HOME="$srcdir"
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+export DOTNET_NOLOGO=1
+
+build() {
+	dotnet publish src/kiota/kiota.csproj \
+		--framework "net10.0" \
+		--no-self-contained \
+		--use-current-runtime \
+		--configuration Release \
+		-p:DebugSymbols=false \
+		-p:DebugType=None \
+		--output publish
+}
+
+check() {
+	./publish/kiota --version
+}
+
+package() {
+	mkdir -p "$pkgdir"/usr/lib
+	cp -af publish "$pkgdir"/usr/lib/$pkgname
+
+	mkdir -p "$pkgdir"/usr/bin
+	ln -s ../lib/$pkgname/kiota "$pkgdir"/usr/bin/$pkgname
+}
+
+sha512sums="
+f1a596c71444bd872bd5a83a0719c19c6028f87c5833fdb1afde04f91d35179106163fa696f0c66ba69f0f728cee77b1af09a8587cc6e4e30770a382903cc904  kiota-1.38.0.tar.gz
+"

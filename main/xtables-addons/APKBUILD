@@ -1,0 +1,30 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=xtables-addons
+pkgver=3.31
+pkgrel=0
+pkgdesc="Netfilter userspace extensions for iptables"
+url="https://inai.de/projects/xtables-addons/"
+arch="all"
+license="GPL-2.0-only"
+makedepends="iptables-dev bash coreutils zstd"
+subpackages="$pkgname-doc"
+source="https://inai.de/files/xtables-addons/xtables-addons-$pkgver.tar.zst"
+options="!check" # Package has no test suite
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--mandir=/usr/share/man \
+		--without-kbuild
+	make CC="${CC-gcc}" kbuilddir=
+}
+
+package() {
+	make builddir= DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+99db16f2f7069060725b52f9dc779287444f4ef64407afaf63f966382f8e0cdff8f6fba5b89080065454d08c51b19ea72d266327acd446be1872a21112ca5407  xtables-addons-3.31.tar.zst
+"

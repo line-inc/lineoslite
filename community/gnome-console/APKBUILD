@@ -1,0 +1,55 @@
+# Contributor: David Heidelberg <david@ixit.cz>
+maintainer="team/gnome <david@ixit.cz>"
+pkgname=gnome-console
+pkgver=51.0
+pkgrel=0
+pkgdesc="User-friendly terminal for GNOME"
+url="https://gitlab.gnome.org/GNOME/console"
+arch="all"
+license="GPL-3.0-only"
+depends="
+	dbus
+	gsettings-desktop-schemas
+	"
+makedepends="
+	desktop-file-utils
+	glib-dev
+	gsettings-desktop-schemas-dev
+	gtk4.0-dev
+	libadwaita-dev
+	libgtop-dev
+	meson
+	pcre2-dev
+	sassc
+	vte3-dev
+	"
+checkdepends="xwayland-run"
+subpackages="$pkgname-lang"
+source="https://download.gnome.org/sources/gnome-console/${pkgver%%.*}/gnome-console-$pkgver.tar.xz
+	bin-test.patch
+	"
+replaces="kgx"
+provides="kgx=$pkgver-r$pkgrel"
+options="!check" # locale stuff
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dtests="$(want_check && echo true || echo false)" \
+		. output
+	meson compile -C output
+}
+
+check() {
+	wlheadless-run -- \
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+41c62c1c94f35749df22fe2127fcfec246203172fa413d8a83872b465d1fd64148407985176593aa63196baecdfbffb139888156d317be422e4e00936015a0ea  gnome-console-51.0.tar.xz
+59081e2167a4909bce45629a1c95d3e0a5fcf6f7bb149580b5e09d8ffb0ea8ca7294edb99131c0ec7486a4335685a238cdc4cbc10768e8f1c3a108b94c61cdb7  bin-test.patch
+"

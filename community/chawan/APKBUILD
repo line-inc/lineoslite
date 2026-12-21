@@ -1,0 +1,30 @@
+# Maintainer: mio <miyopan@e.email>
+maintainer="mio <miyopan@e.email>"
+pkgname=chawan
+pkgver=0.5.4
+pkgrel=0
+pkgdesc="TUI web browser"
+url="https://git.sr.ht/~bptato/chawan"
+license="Unlicense"
+arch="all !s390x" # limited by nim
+makedepends="brotli-dev libssh2-dev nim openssl-dev"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~bptato/chawan/archive/v$pkgver.tar.gz"
+builddir="$srcdir"/$pkgname-v$pkgver
+
+build() {
+	make
+}
+
+check() {
+	make test
+}
+
+package() {
+	DESTDIR="$pkgdir" PREFIX=/usr make install
+	install -Dm644 UNLICENSE -t "$pkgdir"/usr/share/licenses/$pkgname
+}
+
+sha512sums="
+7d85c0dd753c809e59a269e5ff166b8e1bc1edb1f273d78aae605e30877113cb125b57b0460b728bc0e8854afba0a50099a11da39f2e8e19c142148cd13049e6  chawan-0.5.4.tar.gz
+"

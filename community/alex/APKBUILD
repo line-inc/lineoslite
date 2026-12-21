@@ -1,0 +1,41 @@
+# Contributor: River Dillon <oss@outerpassage.net>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=alex
+pkgver=3.5.4.2
+pkgrel=0
+pkgdesc="Lexical analyser generator for Haskell"
+url="https://www.haskell.org/alex/"
+arch="x86_64 aarch64 loongarch64" # limited by ghc
+license="BSD-3-Clause"
+case "$CARCH" in
+loongarch64)
+	makedepends="ghc-loongarch-cmds"
+	options="!check"
+	;;
+*)	makedepends="ghc" ;;
+esac
+makedepends="$makedepends libffi-dev"
+subpackages="$pkgname-doc"
+source="https://hackage.haskell.org/package/alex-$pkgver/alex-$pkgver.tar.gz"
+
+build() {
+	runhaskell Setup.hs configure \
+		"--prefix=/usr" \
+		"--datasubdir=$pkgname" \
+		"--docdir=\$datadir/doc/$pkgname" \
+		"--enable-tests"
+	runhaskell Setup.hs build -j "--ghc-options=-j -O1"
+}
+
+check() {
+	runhaskell Setup.hs test
+}
+
+package() {
+	runhaskell Setup.hs copy "--destdir=$pkgdir"
+}
+
+sha512sums="
+a70c2781b5635f32563b3fb0cdbcf18af82ee9cb091c1e2c4d931bf99285f85b0f28a16371b813bc37e566001e536ff83b90394e659bc5d67e924972d6cacf52  alex-3.5.4.2.tar.gz
+"

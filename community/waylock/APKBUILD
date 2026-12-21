@@ -1,0 +1,44 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=waylock
+pkgver=1.7.0
+pkgrel=0
+pkgdesc="A small screenlocker for Wayland compositors"
+url="https://codeberg.org/ifreund/waylock"
+arch="aarch64 x86_64"  # blocked by zig
+license="ISC"
+makedepends="
+	libxkbcommon-dev
+	linux-pam-dev
+	scdoc
+	wayland-dev
+	wayland-protocols
+	zig
+	"
+# net: downloads dependencies defined in build.zig.zon
+# !check: no tests
+options="net !check"
+subpackages="$pkgname-doc"
+source="https://codeberg.org/ifreund/waylock/releases/download/v$pkgver/waylock-$pkgver.tar.gz
+	pam-base-auth.patch
+	"
+
+build() {
+	DESTDIR='.dest' zig build \
+		--prefix /usr \
+		-Doptimize=ReleaseSafe \
+		-Dcpu=baseline \
+		-Dpie=true \
+		-Dman-pages=true \
+		--prefix /usr install
+}
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -r .dest/* "$pkgdir"/
+}
+
+sha512sums="
+66f0f33ab107b1eca29cff61547177a26d13267c0b0b747b561ed7ed4016a57f3ef2a8a358261d7ff0ae3845bcdc23cf18fbe3e702af3483220512fe64e12e8c  waylock-1.7.0.tar.gz
+e3f5aa479908babbeea2febecdf7c57a5cf6b9153c4cd63731721cdf6d50bd0417077b37effec1520064918a422c4313d24ee9c2b2a77c328be931ffbeb03161  pam-base-auth.patch
+"

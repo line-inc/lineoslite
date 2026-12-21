@@ -1,0 +1,37 @@
+# Contributor: Patrycja Rosa <alpine@ptrcnull.me>
+# Maintainer: Romain Isnel <ri@frmg.eu>
+pkgname=alps
+pkgver=1.2.1
+pkgrel=0
+pkgdesc="Simple and extensible webmail"
+url="https://github.com/migadu/alps"
+arch="all"
+license="MIT"
+makedepends="go"
+install="$pkgname.pre-install"
+subpackages="$pkgname-openrc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/migadu/alps/archive/refs/tags/v$pkgver.tar.gz
+	alps.confd
+	alps.initd
+	"
+options="!check net" # no tests in upstream
+
+build() {
+	make build
+}
+
+package() {
+	install -Dm755 build/alps "$pkgdir"/usr/bin/alps
+	install -Dm755 config.example.toml "$pkgdir"/etc/alps/config.toml
+
+	install -dm755 "$pkgdir"/usr/lib/alps
+
+	install -Dm755 "$srcdir"/alps.initd "$pkgdir"/etc/init.d/alps
+	install -Dm644 "$srcdir"/alps.confd "$pkgdir"/etc/conf.d/alps
+}
+
+sha512sums="
+fc89b5818afb935d59be5f3ceddf721b384688a477698303f3a983a3d72e47cdcf671df9bf14aaa3d666d9c5b089beb217e8bc7ac91f26b22e767a3b49c88d7b  alps-1.2.1.tar.gz
+94b219854d8cc895ec063189d358e2854eaa94ad86c12b0a9e1e1b77b508437ee63e4054516cc656e079bdd3791f93ad9f54956257a4c0acee4eb378acdf1a5d  alps.confd
+9402e1edc5cc11710189d3cf06ca1692a97e99cf19552c8faf7bc39f87e0bdf4fc786ec8cf9a0c0b1084181c0b0c2885d5f8b5b2f24eba3bc4af89d667b9c175  alps.initd
+"

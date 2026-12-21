@@ -1,0 +1,30 @@
+# Contributor: Clayton Craft <clayton@craftyguy.net>
+# Maintainer: team/cosmic <clayton@craftyguy.net>
+pkgname=cosmic-sound-theme
+pkgver=1.12.0
+_upstreamver="${pkgver/_beta/-beta.}"
+_upstreamver="${_upstreamver/_p/.}"
+pkgrel=0
+pkgdesc="sound theme for the COSMIC desktop environment"
+url="https://github.com/pop-os/cosmic-sound-theme"
+arch="noarch"
+license="CC-BY-SA-4.0"
+makedepends="meson"
+source="$pkgname-$pkgver.tar.gz::https://github.com/pop-os/cosmic-screenshot/archive/refs/tags/epoch-$_upstreamver.tar.gz"
+source="$pkgname-$pkgver.tar.gz::https://github.com/pop-os/cosmic-sound-theme/archive/refs/tags/epoch-$_upstreamver.tar.gz"
+options="!check"  # no tests
+builddir="$srcdir/$pkgname-epoch-$_upstreamver"
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+1d6305f88ddf298e1f3fa22b4305097484246d92b648cd1ee9ad15e320217c86bf3dc8eaaef81fdfa347a152edf8f256f1c1f2599630b2a11f8e2b179efd05a2  cosmic-sound-theme-1.12.0.tar.gz
+"

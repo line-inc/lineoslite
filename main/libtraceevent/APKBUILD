@@ -1,0 +1,47 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=libtraceevent
+pkgver=1.9.1
+pkgrel=0
+pkgdesc="Linux kernel trace event library"
+url="https://git.kernel.org/pub/scm/libs/libtrace/libtraceevent.git"
+arch="all"
+license="LGPL-2.1-or-later AND GPL-2.0-or-later"
+depends_dev="linux-headers"
+makedepends="
+	$depends_dev
+	asciidoc
+	meson
+	xmlto
+	"
+checkdepends="cunit-dev"
+subpackages="$pkgname-plugins $pkgname-dev"
+source="https://git.kernel.org/pub/scm/libs/libtrace/libtraceevent.git/snapshot/libtraceevent-$pkgver.tar.gz"
+options="!check" # depends on running kernel config
+
+build() {
+	abuild-meson \
+		--default-library=shared \
+		-Db_lto=true \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+plugins() {
+	pkgdesc="$pkgdesc (plugins)"
+	# it had the same plugin files
+	replaces="perf<6.2"
+
+	amove usr/lib/traceevent/plugins
+}
+
+sha512sums="
+188afb541ef4d049fce7cf052a42f60ad631c1b9b85fcad7776a9a2a321f7f804590709bc118e2870d495b2b7d3e441e933d355cba36e6293689f01ac857eac2  libtraceevent-1.9.1.tar.gz
+"

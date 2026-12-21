@@ -1,0 +1,71 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=akonadi-calendar
+pkgver=26.08.3
+pkgrel=0
+pkgdesc="Akonadi calendar integration"
+# armhf, x86, armv7, s390x and riscv64 blocked by kmailtransport -> qt6-qtwebengine
+arch="all !armhf !x86 !armv7 !s390x !riscv64"
+url="https://community.kde.org/KDE_PIM"
+license="LGPL-2.0-or-later"
+depends_dev="
+	akonadi-contacts-dev
+	akonadi-dev
+	kcalendarcore-dev
+	kcalutils-dev
+	kcodecs-dev
+	kdbusaddons-dev
+	ki18n-dev
+	kiconthemes-dev
+	kidentitymanagement-dev
+	kio-dev
+	kmailtransport-dev
+	kmime-dev
+	kwidgetsaddons-dev
+	kxmlgui-dev
+	messagelib-dev
+	"
+makedepends="$depends_dev
+	extra-cmake-modules
+	py3-akonadi
+	samurai
+	"
+checkdepends="xwayland-run"
+subpackages="
+	$pkgname-dev
+	$pkgname-lang
+	py3-$pkgname:_py3
+	"
+_repo_url="https://invent.kde.org/pim/akonadi-calendar.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/akonadi-calendar-$pkgver.tar.xz"
+options="!check" # no tests
+
+replaces="kalendar>1.0.0"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	wlheadless-run -- ctest --test-dir build -E "kcalcoreserializertest"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+_py3() {
+	depends="py3-akonadi"
+
+	amove usr/lib/python*
+	amove usr/share/PySide6
+}
+
+sha512sums="
+983698471d2c3a4560ad1cec527ce2a88551e7d00b94d077627bab72d4d369d6c3487538934f847b8c2e89ad76f4c2bd956a80e3b68c76c39f0642a2626e671b  akonadi-calendar-26.08.3.tar.xz
+"

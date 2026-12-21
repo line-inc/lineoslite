@@ -1,0 +1,54 @@
+# Contributor: Holger Jaekel <holger.jaekel@gmx.de>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=aws-c-auth
+pkgver=1.0.4
+pkgrel=0
+pkgdesc="C99 library implementation of AWS client-side authentication: standard credentials providers and signing"
+url="https://github.com/awslabs/aws-c-auth"
+arch="all"
+license="Apache-2.0"
+makedepends="
+	aws-c-cal-dev
+	aws-c-common-dev
+	aws-c-compression-dev
+	aws-c-http-dev
+	aws-c-io-dev
+	aws-c-sdkutils-dev
+	cmake
+	openssl-dev
+	s2n-tls-dev
+	samurai
+	"
+subpackages="$pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/awslabs/aws-c-auth/archive/refs/tags/v$pkgver.tar.gz"
+options="net" # tests
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		local crossopts="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	CFLAGS="$CFLAGS -flto=auto" \
+	CXXFLAGS="$CXXFLAGS -flto=auto" \
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_PREFIX_PATH=/usr \
+		-DCMAKE_INSTALL_LIBDIR=/usr/lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=None \
+		-DBUILD_TESTING="$(want_check && echo ON || echo OFF)" \
+		$crossopts
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build \
+		-E '(credentials_provider_sso_failure_token_empty|credentials_provider_sso_retryable_error)'
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+77f3024451811581a71af8c78915f8f3af4427ee521d4ef1335c75981b09ec25322f8c25d41fd5bc46523153c964d6c74258b92db22f2ae17ca4f9baf964a110  aws-c-auth-1.0.4.tar.gz
+"

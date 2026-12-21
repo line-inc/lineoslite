@@ -1,0 +1,54 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=git-warp-time
+pkgver=1.0.0
+pkgrel=0
+pkgdesc="Reset timestamps of Git repository files to the time of the last modifying commit"
+url="https://github.com/alerque/git-warp-time"
+license="GPL-3.0-only"
+arch="all"
+makedepends="cargo cargo-auditable libgit2-dev"
+subpackages="$pkgname-bash-completion $pkgname-fish-completion $pkgname-zsh-completion"
+source="https://github.com/alerque/git-warp-time/archive/v$pkgver/git-warp-time-$pkgver.tar.gz
+	rustix-1.1.5.patch
+	"
+options="net" # cargo fetch
+
+export LIBGIT2_NO_VENDOR=1  # use system libgit2
+
+prepare() {
+	default_prepare
+
+	# Doc-tests from README.md expect to be ran in a Git repository
+	git init -q .
+	git config --local user.name "example"
+	git config --local user.email "example@example.com"
+	git add .
+	git commit -q -m "init"
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/$pkgname -t "$pkgdir"/usr/bin/
+
+	# shell completions
+	find target/release -name $pkgname.bash \
+		-exec install -Dm644 {} "$pkgdir"/usr/share/bash-completion/completions/$pkgname \;
+	find target/release -name $pkgname.fish \
+		-exec install -Dm644 {} "$pkgdir"/usr/share/fish/vendor_completions.d/$pkgname.fish \;
+	find target/release -name _$pkgname \
+		-exec install -Dm644 {} "$pkgdir"/usr/share/zsh/site-functions/_$pkgname \;
+}
+
+sha512sums="
+04d6033c11530db400796a209f0b2c2ca034a94bc5aeb6ecbe4b40d21fb6237dd269d6af898ba8ef437f6cba004a3d6ca5e334919a45953c44fcae950882e3f1  git-warp-time-1.0.0.tar.gz
+5b770ad7fccb38fd0cd217797bc386451d8605fb5d94f6cdf8b5d52076ed190a38671ee3d8b56937ceed6939e57d37f43c1def8173f424a3302e83bfdbc5fb91  rustix-1.1.5.patch
+"

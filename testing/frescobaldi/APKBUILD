@@ -1,0 +1,32 @@
+# Maintainer: Krystian Chachuła <krystian@krystianch.com>
+pkgname=frescobaldi
+pkgver=4.0.7
+pkgrel=0
+pkgdesc="LilyPond sheet music text editor"
+url="https://www.frescobaldi.org/"
+# blocked by py3-pyqt6-webengine
+arch="noarch !riscv64 !s390x !armhf !x86 !armv7"
+license="GPL-2.0-or-later"
+depends="py3-qt6 py3-pyqt6-webengine py3-qpageview py3-ly"
+makedepends="py3-gpep517 py3-hatchling py3-wheel gettext"
+subpackages="$pkgname-pyc $pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/frescobaldi/frescobaldi/archive/refs/tags/v$pkgver.tar.gz"
+options="!check" # no tests
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		dist/*.whl
+
+	install -Dm 644 frescobaldi.1 \
+		-t "$pkgdir"/usr/share/man/man1/
+}
+
+sha512sums="
+50db3ae20e833deab4c1939ef33cad3de8b3c197a86a51900520186ffe30af68c9e01f9e5166381d660dc32d225654f126cb0a1ac101644517e342620f0f7a68  frescobaldi-4.0.7.tar.gz
+"

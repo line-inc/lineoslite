@@ -1,0 +1,112 @@
+# Contributor: Chris Kruger <alpine@krugerheavyindustries.com>
+# Contributor: Fabricio Silva <hi@fabricio.dev>
+# Maintainer: Fabricio Silva <hi@fabricio.dev>
+pkgname=vaultwarden
+pkgver=1.37.5
+pkgrel=0
+pkgdesc="Bitwarden alternative backend"
+_bw_web_ver=2026.10.1
+provides="bitwarden_rs=$pkgver-r$pkgrel"
+replaces="bitwarden_rs"
+url="https://github.com/dani-garcia/vaultwarden"
+arch="all"
+license="AGPL-3.0-only"
+makedepends="
+	cargo
+	cargo-auditable
+	libpq-dev
+	mariadb-dev
+	mimalloc2-dev
+	openssl-dev
+	sqlite-dev
+	"
+subpackages="$pkgname-web-vault::noarch $pkgname-openrc"
+install="$pkgname.pre-install $pkgname.post-upgrade"
+pkgusers="vaultwarden"
+pkggroups="vaultwarden"
+source="$pkgname-$pkgver.tar.gz::https://github.com/dani-garcia/vaultwarden/archive/$pkgver.tar.gz
+	$pkgname-webvault-$_bw_web_ver.tar.gz::https://github.com/dani-garcia/bw_web_builds/releases/download/v$_bw_web_ver/bw_web_v$_bw_web_ver.tar.gz
+	$pkgname.initd
+	$pkgname.confd
+	quanta-fix-32bit-timespec.diff"
+options="net" # cargo fetch
+
+# secfixes:
+#   1.37.5-r0:
+#     - GHSA-x9cq-f669-vrr4
+#     - GHSA-9pjj-f9g5-3x4c
+#   1.37.4-r0:
+#     - GHSA-69q9-v8p6-xvx3
+#     - GHSA-7jg8-8m5x-6j9r
+#     - GHSA-v576-3wvq-xh3c
+#     - GHSA-q5x6-grh5-fqgc
+#     - GHSA-64mc-4p6f-r7x9
+#     - GHSA-7ccc-c43j-4p36
+#     - GHSA-qwx4-wcv4-mpcv
+#   1.33.0-r0:
+#     - GHSA-f7r5-w49x-gxm3
+#     - GHSA-h6cc-rc6q-23j4
+#     - GHSA-j4h8-vch3-f797
+#   1.32.0-r0:
+#     - CVE-2024-39924
+#     - CVE-2024-39925
+#     - CVE-2024-39926
+
+prepare() {
+	default_prepare
+
+	mkdir -p .cargo
+
+	local target="$(rustc -vV | sed -n 's/host: //p')"
+
+	# Build against system-provided mimalloc.
+	cat >> .cargo/config.toml <<-EOF
+		[target.$target]
+		mimalloc = { rustc-link-lib = ["mimalloc"] }
+	EOF
+
+	cargo fetch --target="$CHOST" --locked
+
+	local cargo_registry="${CARGO_HOME:-$HOME/.cargo}/registry/src"
+	patch -p1 -d "$cargo_registry"/*/quanta-0.12.6 < "$srcdir"/quanta-fix-32bit-timespec.diff
+}
+
+build() {
+	export VW_VERSION=$pkgver-r$pkgrel
+	cargo auditable build --release --features sqlite,postgresql,mysql,enable_mimalloc --frozen
+}
+
+check() {
+	cargo test --release --features sqlite,postgresql,mysql,enable_mimalloc --frozen
+}
+
+package() {
+	install -Dm755 target/release/vaultwarden -t "$pkgdir"/usr/bin/
+	install -Dm640 .env.template -o vaultwarden -g vaultwarden -t "$pkgdir"/var/lib/vaultwarden
+
+	(cd "$srcdir"/web-vault; find . -type f -exec \
+		install -Dm644 {} "$pkgdir"/usr/share/webapps/vaultwarden-web/{} \;)
+	(cd "$builddir"/src/static; find . -type f -exec \
+		install -Dm644 {} "$pkgdir"/usr/share/webapps/vaultwarden-web/{} \;)
+
+	install -Dm755 "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+	install -Dm655 "$srcdir"/$pkgname.confd "$pkgdir"/etc/conf.d/$pkgname
+}
+
+vault() {
+	pkgdesc="$pkgdesc (web ui)"
+
+	amove usr/share/webapps
+
+	# move templates back
+	mkdir -p "$pkgdir"/usr/share/webapps/vaultwarden-web
+	mv "$subpkgdir"/usr/share/webapps/vaultwarden-web/templates "$pkgdir"/usr/share/webapps/vaultwarden-web/
+}
+
+sha512sums="
+2f55868fb878026c9b8b4fef224800ff5cb9f09246dbba9a304375427500f3c0a66becbe522f1eca3e39bfc831e938922b5ddbdc9a9915691fe5ff92664d186b  vaultwarden-1.37.5.tar.gz
+581f3174671a93bba0c569e4ce512569cdc768d9d68c3278a0993dc52921bda0cc32f367bdf5dcd0a3a520a063c6eceea2ef9390165052e0441ab42a282a9cdb  vaultwarden-webvault-2026.10.1.tar.gz
+2b11e83be40665877f201979fa850546dceb69beb07f41a5ef44639bc1b191a0735e6ad865bc6e5e77481ea2e2426f4533cc863cb536fb9e2d422ad8761d293a  vaultwarden.initd
+ad35ad5314600abb184cf28c78e0937efac4426f43d5bf60f72a1c41256ce31ae07e26c2fb5bf0108c49bd9d16596618cb0f5337c7dad33972310bd84bf68957  vaultwarden.confd
+33c8951fc4022061375afb3cba586ea778471b02ec25dcb6405119d8d56423164a299628c844b8b2db31e278d74f4831d0cad83fdd84c096fccb30edd78cb670  quanta-fix-32bit-timespec.diff
+"

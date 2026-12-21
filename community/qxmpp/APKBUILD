@@ -1,0 +1,51 @@
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=qxmpp
+pkgver=1.17.1
+pkgrel=1
+pkgdesc="Cross-platform C++ XMPP client and server library"
+# armhf blocked by failing generation of documentation
+arch="all !armhf"
+url="https://invent.kde.org/libraries/qxmpp"
+license="LGPL-2.1-or-later"
+makedepends="
+	extra-cmake-modules
+	doxygen
+	graphviz
+	gstreamer-dev
+	libomemo-c-dev
+	qca-qt6-dev
+	qt6-qt5compat-dev
+	qt6-qtbase-dev
+	qt6-qttools-dev
+	samurai
+	"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	"
+source="https://download.kde.org/unstable/qxmpp/qxmpp-$pkgver.tar.xz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_EXAMPLES=OFF \
+		-DBUILD_DOCUMENTATION=ON \
+		-DBUILD_OMEMO=ON \
+		-DWITH_GSTREAMER=ON
+	cmake --build build
+}
+
+check() {
+	# tst_qxmppiceconnection and tst_qxmpptransfermanager require a network connection
+	ctest --test-dir build -E "tst_qxmpp(iceconnection|transfermanager|callmanager|jinglemessageinitiationmanager)"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+d46fde729c2091cefd4f6579b480f0f4b8046a086aa69e6bba1507efb59740cd31cb30b5de303c5efd6ab62dcd2ad679729e0eedc2894741da066bc756c3f8d1  qxmpp-1.17.1.tar.xz
+"

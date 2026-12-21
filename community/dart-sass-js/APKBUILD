@@ -1,0 +1,36 @@
+maintainer="Artur Weber <alpine@uart.sh>"
+pkgname=dart-sass-js
+pkgver=1.102.0
+pkgrel=1
+pkgdesc="The reference implementation of Sass, written in Dart (JS/Node version)"
+url="https://sass-lang.com/dart-sass/"
+arch="noarch"
+license="MIT"
+depends="nodejs"
+makedepends="npm"
+source="https://registry.npmjs.org/sass/-/sass-$pkgver.tgz"
+options="!check"
+builddir="$srcdir"
+
+unpack() {
+	# skipping unpacking, installing archive directly
+	verify
+}
+
+package() {
+	# Need to omit optional since it contains @parcel/watcher which has a C++ binary
+	npm install \
+		--global \
+		--prefix "$pkgdir/usr" \
+		--omit=optional \
+		"$srcdir/sass-$pkgver.tgz"
+	# TODO: --omit=optional does not seem to work with the --global flag
+	# (https://github.com/npm/cli/issues/8284), so we have to remove
+	# @parcel/watcher manually
+	rm -r "$pkgdir"/usr/lib/node_modules/sass/node_modules/@parcel
+	chown -R root: "$pkgdir" # npm installs as build user
+}
+
+sha512sums="
+3523b24e769017bad30043ad2367f06f7f3abcbf9a9328902c166ef0d6bb85709bfae989cb4180aa570c21aa80099e99d55813052e0af4f1ba07721d8c7189b3  sass-1.102.0.tgz
+"

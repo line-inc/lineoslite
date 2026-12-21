@@ -1,0 +1,40 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Contributor: Kevin Daudt <kdaudt@alpinelinux.org>
+# Maintainer: Kevin Daudt <kdaudt@alpinelinux.org>
+pkgname=direnv
+pkgver=2.38.2
+pkgrel=0
+pkgdesc="Environment variable switcher for the shell"
+url="https://direnv.net"
+license="MIT"
+arch="all"
+depends="bash"
+makedepends="go"
+subpackages="$pkgname-doc $pkgname-fish::noarch"
+options="net" # go modules
+source="$pkgname-$pkgver.tar.gz::https://github.com/direnv/direnv/archive/v$pkgver.tar.gz"
+
+build() {
+	make
+}
+
+check() {
+	# Also has tests for tcsh and elvish, this manual call is done instead of
+	# tests to avoid unwanted tests like 'shellcheck' and 'go-fmt'
+	make test-go test-bash
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr install
+}
+
+fish() {
+	pkgdesc="configuration hooks for fish"
+	install_if="$pkgname=$pkgver-r$pkgrel fish"
+
+	amove usr/share/fish/vendor_conf.d
+}
+
+sha512sums="
+9c66be859f0177805e06399eeb45e8a0d6a6e851f19c03839d608357ca2a1247e6fd55d42098291425382f4809f01f770b3f2dea796cd842f94e43357a30f3b8  direnv-2.38.2.tar.gz
+"

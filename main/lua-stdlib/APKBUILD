@@ -1,0 +1,63 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+_luaversions="5.1 5.2 5.3 5.4 5.5"
+pkgname=lua-stdlib
+pkgver=41.2.4
+pkgrel=0
+pkgdesc="Lua library of modules for common programming tasks"
+url="https://github.com/lua-stdlib/lua-stdlib"
+arch="noarch"
+license="MIT"
+makedepends="autoconf automake"
+subpackages="$pkgname-doc"
+for _v in $_luaversions; do
+	makedepends="$makedepends lua$_v lua$_v-dev"
+	subpackages="$subpackages lua$_v-stdlib:_split"
+done
+source="$pkgname-$pkgver.tar.gz::https://github.com/lua-stdlib/lua-stdlib/archive/release-v$pkgver.tar.gz"
+builddir="$srcdir"/lua-stdlib-release-v$pkgver
+options="!check"
+
+prepare() {
+	default_prepare
+	aclocal && autoconf && automake --add-missing
+	for _i in $_luaversions; do
+		cp -r "$builddir" "$srcdir"/build-$_i
+	done
+}
+
+build() {
+	for _i in $_luaversions; do
+		msg "build for Lua $_i"
+		cd "$srcdir"/build-$_i
+		LUA=lua$_i LUA_INCLUDE=$(pkg-config lua$_i --cflags) \
+			./configure --prefix=/usr \
+			--libdir=/usr/lib/lua/$_i \
+			--datadir=/usr/share/lua/$_i
+		make
+	done
+}
+
+package() {
+	for _i in $_luaversions; do
+		cd "$srcdir"/build-$_i
+		make DESTDIR="$pkgdir" luadir="/usr/share/lua/$_i" install
+	done
+}
+
+_split() {
+	local d= _ver=${subpkgname%%-*}
+	_ver=${_ver#lua}
+	pkgdesc="$pkgdesc for Lua $_ver"
+	install_if="lua$_ver $pkgname=$pkgver-r$pkgrel"
+	depends=
+	for d in usr/lib/lua usr/share/lua; do
+		if [ -d "$pkgdir"/$d/$_ver ]; then
+			mkdir -p "$subpkgdir"/$d
+			mv "$pkgdir"/$d/$_ver "$subpkgdir"/$d/
+		fi
+	done
+}
+
+sha512sums="
+cb90958337dc29941cda03f5fc06075fe645d0f4357f9c664c8315aaad5699d9144786e34300eae2b1e9d5faab2bf020b600832a3b75247792139d6b0130c0e3  lua-stdlib-41.2.4.tar.gz
+"

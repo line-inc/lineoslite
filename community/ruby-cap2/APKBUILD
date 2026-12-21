@@ -1,0 +1,50 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-cap2
+_gemname=cap2
+pkgver=0.2.2
+pkgrel=6
+pkgdesc="Ruby library for managing Linux process and file capabilities"
+url="https://github.com/lmars/cap2"
+arch="all"
+license="MIT"
+makedepends="libcap-dev ruby-dev"
+checkdepends="ruby-rspec"
+source="https://github.com/lmars/cap2/archive/v$pkgver/$pkgname-$pkgver.tar.gz"
+builddir="$srcdir/$_gemname-$pkgver"
+options="!check"  # FIXME: some tests are broken
+
+build() {
+	gem build $_gemname.gemspec
+	gem install \
+		--local \
+		--build-root dist \
+		--no-document \
+		--verbose \
+		$_gemname
+}
+
+check() {
+	GEM_PATH="dist$(ruby -e 'puts Gem.default_dir')" \
+	rspec spec
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	mkdir -p "$pkgdir"
+	cp -r dist/* "$pkgdir"/
+
+	# Remove unnecessary files and rubbish...
+	cd "$gemdir"
+	rm -r build_info cache doc
+	rmdir plugins || true
+	find extensions/ -name mkmf.log -delete
+
+	cd gems/$_gemname-$pkgver
+	rm -r LICENSE Rakefile README.md ext/ lib/*.so spec/
+}
+
+sha512sums="
+d144b8b51f3568c1307265d06bb0f08a41b96e0f600ccf7dd6f67b6aca880bdb1ebc8338aefc1fd3e8bc218d3a407936efb671c9949d8c77f4429f8cd641a8b1  ruby-cap2-0.2.2.tar.gz
+"

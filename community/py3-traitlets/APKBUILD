@@ -1,0 +1,41 @@
+# Contributor: Kevin Daudt <kdaudt@alpinelinux.org>
+# Maintainer: Kevin Daudt <kdaudt@alpinelinux.org>
+pkgname=py3-traitlets
+pkgver=5.16.1
+pkgrel=0
+pkgdesc="lightweight Traits like module"
+url="https://traitlets.readthedocs.io/"
+arch="noarch"
+license="BSD-3-Clause"
+depends="python3"
+makedepends="py3-gpep517 py3-hatchling"
+checkdepends="bash py3-argcomplete py3-mypy py3-pytest py3-pytest-mock"
+subpackages="$pkgname-pyc"
+source="traitlets-$pkgver.tar.gz::https://github.com/ipython/traitlets/archive/v$pkgver.tar.gz"
+builddir="$srcdir/${pkgname#py3-}-$pkgver"
+
+replaces="py-traitlets" # Backwards compatibility
+provides="py-traitlets=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	# test_typing.py: requires mypy >=1.20
+	# https://github.com/ipython/traitlets/pull/949
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest --ignore tests/test_typing.py
+}
+
+package() {
+	local whl=.dist/traitlets-$pkgver-py3-none-any.whl
+	python3 -m installer --dest="$pkgdir" "$whl"
+}
+
+sha512sums="
+8ce79096a4574f87c73b3cbe41d5c8728f61ccef9401a7ac7b12b850a7e0d3861993c8efce3d9fa614dd3bc12ba72eb7f39b685ed887cab920a6a092ab538764  traitlets-5.16.1.tar.gz
+"

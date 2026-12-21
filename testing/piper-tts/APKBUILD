@@ -1,0 +1,94 @@
+# Maintainer: leso-kn <info@lesosoftware.com>
+pkgname=piper-tts
+pkgver=1.8.0
+pkgrel=0
+pkgdesc="Fast, local neural text to speech system"
+url="https://github.com/OHF-Voice/piper1-gpl"
+provides="larynx2=$pkgver-r$pkgrel"
+replaces=larynx2
+# s390x, x86: onnxruntime-dev
+arch="all !s390x !x86"
+license="MIT"
+_pydepends="
+	py3-onnxruntime
+	py3-pathvalidate
+	"
+makedepends="
+	cmake
+	espeak-ng-dev
+	onnxruntime-dev
+	pcaudiolib-dev
+	py3-gpep517
+	py3-installer
+	py3-numpy
+	py3-scikit-build
+	py3-scikit-build-core
+	py3-wheel
+	python3-dev
+	samurai
+	$_pydepends
+	"
+checkdepends="py3-pytest"
+
+subpackages="
+	libpiper::all
+	libpiper-dev
+	py3-$pkgname-pyc
+	py3-$pkgname:py3:all
+"
+source="$pkgname-$pkgver.tar.gz::https://github.com/OHF-Voice/piper1-gpl/archive/refs/tags/v$pkgver.tar.gz
+	cmake-system-libs.patch
+	libpiper-system-libs.patch
+	"
+builddir="$srcdir/piper1-gpl-$pkgver/"
+
+build() {
+	cmake -B libpiper/build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		libpiper
+	cmake --build libpiper/build
+
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages _testenv
+	_testenv/bin/python3 -m installer .dist/*.whl
+	_testenv/bin/python3 -m pytest
+}
+
+py3() {
+	depends="$_pydepends"
+	amove usr/lib/python3.14/
+}
+
+package() {
+	depends="py3-piper-tts"
+
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+
+	DESTDIR="$pkgdir" cmake --install libpiper/build
+
+	install -dm 755 "$pkgdir/usr/share/licenses/$pkgname/"
+	mv "$pkgdir/usr/COPYING" "$pkgdir/usr/share/licenses/$pkgname/"
+}
+
+libpiper() {
+	pkgdesc="C++ library for Piper text-to-speech"
+
+	amove usr/lib/libpiper.so
+}
+
+libpiper_dev() {
+	pkgdesc="Development files for libpiper"
+	depends="libpiper=$pkgver-r$pkgrel"
+
+	amove usr/include/piper.h
+}
+
+sha512sums="
+040abff723a31c387f4b4c8c3396a18e817113dbdbe63a0b3121741cbdb59750caa82c4e1fb6b5e41c882c89106a1446eb4c991c0f9aa4bcfc47574a538017f0  piper-tts-1.8.0.tar.gz
+59e1d5e7446044899e33fdd6cbaf30dedacd503eeecb62e2858e299a1b7d536a975dbea054de1e98bf3bbcb252119e4e1d8fa16d2c43b8f7ba8d55d1ca787df3  cmake-system-libs.patch
+ec99fee05392bb2ea235ab1b265a69d6cf4fe08f76a525315dc1fe7cf6c8ed29a72f1768441a70183ce493dde35cc78a5c2be932b80b4cefd0cb2e953cedefe4  libpiper-system-libs.patch
+"

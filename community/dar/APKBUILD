@@ -1,0 +1,33 @@
+# Maintainer: Simon Rupf <simon@rupf.net>
+pkgname=dar
+pkgver=2.8.6
+pkgrel=0
+pkgdesc="Disk ARchive"
+url="http://dar.linux.free.fr/"
+arch="all"
+license="GPL-2.0-or-later"
+options="!check" # the provided "make check" requires root permissions
+makedepends="argon2-dev bzip2-dev curl-dev e2fsprogs-dev gettext-dev gpgme-dev
+	libgcrypt-dev libssh-dev librsync-dev libthreadar-dev lz4-dev lzo-dev
+	rhash-dev xz-dev zlib-dev zstd-dev"
+subpackages="$pkgname-doc $pkgname-lang $pkgname-libs $pkgname-dev"
+source="https://downloads.sourceforge.net/dar/dar-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--disable-dar-static \
+		--disable-static \
+		--disable-upx \
+		--disable-dependency-tracking
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+3905150dfffaf0c24d7393528cb710ddd18b04ae914949c36064543bdf608165e3232fb8ccc3f817eba762f1e7a3bd57c57ad143e278d19605a92bae2786e1cf  dar-2.8.6.tar.gz
+"

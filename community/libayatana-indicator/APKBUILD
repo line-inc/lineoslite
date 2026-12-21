@@ -1,0 +1,49 @@
+# Contributor: Luca Weiss <luca@lucaweiss.eu>
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=libayatana-indicator
+pkgver=0.9.5
+pkgrel=0
+pkgdesc="Ayatana Indicators Shared Library"
+url="https://github.com/AyatanaIndicators/libayatana-indicator"
+arch="all"
+license="GPL-3.0-only"
+makedepends="
+	ayatana-ido-dev
+	cmake
+	glib-dev
+	samurai
+	"
+checkdepends="bash dbus-test-runner hicolor-icon-theme xvfb-run"
+subpackages="$pkgname-dev $pkgname-debug"
+source="https://github.com/AyatanaIndicators/libayatana-indicator/archive/$pkgver/libayatana-indicator-$pkgver.tar.gz"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DENABLE_TESTS=ON \
+		$CMAKE_CROSSOPTS
+	cmake --build build
+}
+
+check() {
+	cd build
+	xvfb-run ctest
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+debug() {
+	amove usr/share
+}
+
+sha512sums="
+00df45813aa0a801158e4e9a22af4b4d58d9ee232a6896424a3db073ad1e0cc8ac5e1c335bb0286d9c8cea671a02ea5bf9070d6bd6043d24810b4cad9275611c  libayatana-indicator-0.9.5.tar.gz
+"

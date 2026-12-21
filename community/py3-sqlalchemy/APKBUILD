@@ -1,0 +1,66 @@
+# Contributor: Steven Guikal <void@fluix.one>
+# Maintainer: Steven Guikal <void@fluix.one>
+pkgname=py3-sqlalchemy
+pkgver=2.0.54
+pkgrel=0
+pkgdesc="object relational mapper for Python"
+url="https://pypi.org/project/SQLAlchemy"
+arch="all"
+license="MIT"
+depends="
+	py3-greenlet
+	"
+makedepends="
+	cython
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	python3-dev
+	"
+checkdepends="
+	py3-mock
+	py3-mypy
+	py3-pytest
+	py3-pytest-xdist
+	"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/S/SQLAlchemy/sqlalchemy-$pkgver.tar.gz"
+builddir="$srcdir/sqlalchemy-$pkgver"
+
+replaces="py-sqlalchemy" # Backwards compatibility
+provides="py-sqlalchemy=$pkgver-r$pkgrel" # Backwards compatibility
+
+# crashloops until it eventually passes, fixme
+case "$CARCH" in
+x86) options="$options !check" ;;
+esac
+
+prepare() {
+	default_prepare
+	# we have a new enough python for every typing extension
+	grep -l -r 'typing_extensions' . \
+		| grep '.py' \
+		| xargs -n 1 -P ${JOBS:-1} sed -i 's|typing_extensions|typing|g'
+}
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	# mypy tests expect mypy 1.20.x
+	.testenv/bin/python3 -m pytest -n auto -m "not mypy"
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+d88af975c7fc7d4e1b0781e654ef003fb1de90f00e6a4168b167c2b8c6927732caea5bb9ec084451994d89e8808691bc18abf236d80f6e13158f6f1f0a406d1b  sqlalchemy-2.0.54.tar.gz
+"

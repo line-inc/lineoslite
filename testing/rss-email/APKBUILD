@@ -1,0 +1,45 @@
+# Contributor: Thomas Böhler <witcher@wiredspace.de>
+maintainer="Hugo Osvaldo Barrera <hugo@whynothugo.nl>"
+pkgname=rss-email
+pkgver=0.6.2
+pkgrel=0
+pkgdesc="Send RSS/Atom posts as email"
+url="https://git.sr.ht/~witcher/rss-email"
+arch="all"
+license="WTFPL"
+makedepends="
+	cargo
+	cargo-auditable
+	scdoc
+	"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~witcher/rss-email/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-v$pkgver"
+options="!check net" # no tests, cargo fetch
+
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+	scdoc < docs/rss-email.1.scd > rss-email.1
+	scdoc < docs/rss-email.5.scd > rss-email.5
+}
+
+package() {
+	install -Dm755 target/release/rss-email "$pkgdir"/usr/bin/rss-email
+	install -Dm644 rss-email.1 "$pkgdir"/usr/share/man/man1/rss-email.1
+	install -Dm644 rss-email.5 "$pkgdir"/usr/share/man/man5/rss-email.5
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/"$pkgname"/LICENSE
+	install -Dm644 README.md "$pkgdir"/usr/share/doc/"$pkgname"/README.md
+	install -Dm644 config.example.toml "$pkgdir"/usr/share/"$pkgname"/config.toml
+}
+
+
+sha512sums="
+3ace53d0a220777b26a9a37e4e39b6834e6b37da3cc090c7452bd4ac54cc6cb63ca345da05e7a61d9cbbfd965e0848a55898ca0391832d1732c210c16fa47012  rss-email-0.6.2.tar.gz
+"

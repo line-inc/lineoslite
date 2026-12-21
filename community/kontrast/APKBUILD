@@ -1,0 +1,47 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=kontrast
+pkgver=26.08.3
+pkgrel=0
+pkgdesc="Tool to check contrast for colors that allows verifying that your colors are correctly accessible"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+url="https://invent.kde.org/accessibility/kontrast"
+license="GPL-3.0-or-later AND CC0-1.0"
+depends="kirigami"
+makedepends="
+	extra-cmake-modules
+	futuresql-dev
+	kcoreaddons-dev
+	kdeclarative-dev
+	kdoctools-dev
+	ki18n-dev
+	kirigami-addons-dev
+	kirigami-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtdeclarative-private-dev
+	qt6-qtsvg-dev
+	samurai
+	"
+subpackages="$pkgname-lang"
+_repo_url="https://invent.kde.org/accessibility/kontrast.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/kontrast-$pkgver.tar.xz"
+# No tests
+options="!check"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+ae964acecf72a1eae3827856b06c327dc88a653b0c6f4b942ace095f447b161f83954db101545d6079e37e56d701b7dc43e0d0e62d391d99ccd0d8dfac55c831  kontrast-26.08.3.tar.xz
+"

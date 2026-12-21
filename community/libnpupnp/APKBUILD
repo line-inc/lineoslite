@@ -1,0 +1,31 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Maintainer:
+pkgname=libnpupnp
+pkgver=6.3.2
+pkgrel=0
+pkgdesc="UPnP library based on libupnp, but extensively rewritten"
+url="https://www.lesbonscomptes.com/upmpdcli/npupnp-doc/libnpupnp.html"
+arch="all"
+options="!check" # no test suite
+license="BSD-3-Clause"
+makedepends="
+	curl-dev
+	expat-dev
+	libmicrohttpd-dev
+	meson
+	"
+subpackages="$pkgname-dev"
+source="https://www.lesbonscomptes.com/upmpdcli/downloads/libnpupnp-$pkgver.tar.gz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+6f2e13b35395f77ff0f88c3134726da5fb32cb2260545b1925e8e57bebe8e98eea7bbe0fb83430de0e690cca32882269e9b8cc4cb73ee698ff29572fc40523d0  libnpupnp-6.3.2.tar.gz
+"

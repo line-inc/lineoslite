@@ -1,0 +1,38 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=emacs-consult
+pkgver=3.10
+pkgrel=0
+_pkgreal=consult
+pkgdesc="Useful commands based on Emacs completing-read"
+url="https://github.com/minad/consult"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="
+	cmd:emacs
+	emacs-compat
+	"
+makedepends="emacs-nox"
+source="https://github.com/minad/consult/archive/$pkgver/consult-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+options="!check" # no tests provided
+
+build() {
+	emacs -batch -q -no-site-file -L . \
+		-eval '(setq byte-compile-error-on-warn t)' \
+		-f batch-byte-compile \
+		./*.el
+}
+
+package() {
+	install -Dvm644 ./*.el ./*.elc \
+		-t "$pkgdir"/usr/share/emacs/site-lisp/$_pkgreal/
+
+	cd "$pkgdir"/usr/share/emacs/site-lisp/$_pkgreal
+	emacs -batch -q -no-site-file \
+		-eval "(loaddefs-generate \".\" \"$_pkgreal-loaddefs.el\")"
+}
+
+sha512sums="
+d46fe0e66de5257ed2b77baa0f68a8bf57a4042fb306e1f2b6d564fbd2f1a26813f87bbc7371431e3fc0286014c5e5c628babf63dc40e43dbe8e8d164287211d  consult-3.10.tar.gz
+"

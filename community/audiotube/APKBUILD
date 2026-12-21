@@ -1,0 +1,61 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=audiotube
+pkgver=26.08.3
+pkgrel=0
+pkgdesc="Client for YouTube Music"
+url="https://invent.kde.org/plasma-mobile/audiotube"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+license="GPL-2.0-or-later"
+depends="
+	gst-plugins-bad
+	gst-plugins-good
+	kirigami-addons
+	kirigami
+	kitemmodels
+	prison
+	purpose
+	py3-ytmusicapi
+	qt6-qtbase-sqlite
+	yt-dlp
+	"
+makedepends="
+	extra-cmake-modules
+	futuresql-dev
+	kcrash-dev
+	ki18n-dev
+	kiconthemes-dev
+	kirigami-addons-dev
+	kirigami-dev
+	py3-pybind11-dev
+	python3-dev
+	qcoro-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtdeclarative-private-dev
+	qt6-qtmultimedia-dev
+	qt6-qtsvg-dev
+	samurai
+	"
+subpackages="$pkgname-lang"
+_repo_url="https://invent.kde.org/multimedia/audiotube.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/audiotube-$pkgver.tar.xz"
+options="!check" # No tests
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+788ecf5cce03b3f5c07c76bf3ed2213e3a81e95c098d2d5d2e6f5c7611b9e9d3fe544e61f85ac3067231ecb686c3aee8e0cb64861e4d3779612f111815870ff0  audiotube-26.08.3.tar.xz
+"

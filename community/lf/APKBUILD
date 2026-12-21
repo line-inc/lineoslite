@@ -1,0 +1,46 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+maintainer=""
+pkgname=lf
+pkgver=42
+pkgrel=1
+pkgdesc="Terminal filemanager written in Go with vim-style keybindings"
+options="chmod-clean net"
+url="https://github.com/gokcehan/lf"
+license="MIT"
+arch="all"
+makedepends="go"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-fish-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/gokcehan/lf/archive/r$pkgver.tar.gz"
+builddir="$srcdir/lf-r$pkgver"
+
+build() {
+	go build -v -ldflags "-X main.gVersion=r$pkgver" -o bin/$pkgname
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm0755 bin/$pkgname -t "$pkgdir"/usr/bin
+
+	# Manpages
+	install -Dm0644 lf.1 "$pkgdir"/usr/share/man/man1/lf.1
+
+	# .desktop file for menus
+	install -Dm0644 lf.desktop -t "$pkgdir"/usr/share/applications
+
+	# Shell completions
+	install -Dm0644 etc/lf.bash "$pkgdir"/usr/share/bash-completion/completions/lf
+	install -Dm0644 etc/lf.zsh "$pkgdir"/usr/share/zsh/site-functions/_lf
+	install -Dm0644 etc/lf.fish -t "$pkgdir"/usr/share/fish/vendor_completions.d
+}
+
+sha512sums="
+59fb07bbc5de589378aa301dee2282f0ab0a5770f41c3c9e40cf45d9b25ff26eaef721c8b38e53883db2f149b33ea4cb641c17694bd359e9d43fa3cced539a3d  lf-42.tar.gz
+"

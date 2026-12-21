@@ -1,0 +1,72 @@
+# Contributor: Holger Jaekel <holger.jaekel@gmx.de>
+# Maintainer: Holger Jaekel <holger.jaekel@gmx.de>
+pkgname=netcdf
+pkgver=4.10.1
+pkgrel=2
+pkgdesc="Libraries for the Unidata network Common Data Format"
+url="https://www.unidata.ucar.edu/software/netcdf/"
+arch="all"
+license="BSD-3-Clause"
+options="net"  # tests need network access
+makedepends="
+	bash
+	bzip2-dev
+	cmake
+	curl-dev
+	hdf5-dev
+	libaec-dev
+	libxml2-dev
+	m4
+	samurai
+	"
+subpackages="
+	$pkgname-doc
+	$pkgname-dev
+	$pkgname-utils:utils
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/Unidata/netcdf-c/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-c-$pkgver"
+
+build() {
+	local _enable_cdf5=ON
+	case "$CARCH" in
+		x86|armhf|armv7) _enable_cdf5=OFF ;;
+	esac
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_BUILD_TYPE=None \
+		-DNETCDF_ENABLE_CDF5=$_enable_cdf5 \
+		-DNETCDF_ENABLE_DAP_LONG_TESTS=ON \
+		-DNETCDF_ENABLE_EXAMPLE_TESTS=ON \
+		-DNETCDF_ENABLE_EXTRA_TESTS=ON \
+		-DNETCDF_ENABLE_FAILING_TESTS=ON \
+		-DNETCDF_ENABLE_FILTER_TESTING=ON \
+		-DNETCDF_ENABLE_LARGE_FILE_TESTS=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+utils() {
+	amove usr/bin
+}
+
+check() {
+	local skip=""
+	case "$CARCH" in
+		# See https://github.com/Unidata/netcdf-c/issues/2616
+		# Originally, was x86 only fail, then riscv64, now it fails
+		# consistently on 32bit arches. Re-enabling for riscv64
+		# for testing purposes... can add it back if needs must.
+		armhf|armv7|x86) skip="-E nc_test4_tst_large2" ;;
+	esac
+
+	ctest --test-dir build --timeout 3600 $skip
+}
+
+sha512sums="
+6be6fee55daeb93b5cdae7ffeb2633583c75c3148e1114c7131ad5a81ad2252e698c8bcbde5654d30c73c0b0c3a169d61280766096f820a67b00b847aa7c6b50  netcdf-4.10.1.tar.gz
+"

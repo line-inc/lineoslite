@@ -1,0 +1,39 @@
+# Contributor: Duncan Bellamy <dunk@denkimushi.com>
+# Maintainer: Duncan Bellamy <dunk@denkimushi.com>
+pkgname=isa-l_crypto
+pkgver=2.26.1
+pkgrel=0
+pkgdesc="Intelligent Storage Acceleration Library with crypto"
+url="https://github.com/intel/isa-l_crypto"
+arch="all"
+license="BSD-3-Clause"
+source="$pkgname-$pkgver.tar.gz::https://github.com/intel/isa-l_crypto/archive/refs/tags/v$pkgver.tar.gz"
+subpackages="$pkgname-dev"
+makedepends="autoconf automake libtool openssl-dev linux-headers nasm"
+
+case "$CARCH" in
+	# FIXME tests fail on CI
+	arm*) options="!check" ;;
+esac
+
+prepare() {
+	default_prepare
+	autoreconf -vif
+}
+
+build() {
+	./configure --build=$CBUILD --host=$CHOST --disable-static
+	make
+}
+
+check() {
+	make -j1 test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+6be9070e1da1851973e1745fe2fd51e4477db64e9f56789c878ec7a14a8ce69dc99c1879fcfddd4ec6a45db6d503d98965d871148c80111517af707bee8417e5  isa-l_crypto-2.26.1.tar.gz
+"

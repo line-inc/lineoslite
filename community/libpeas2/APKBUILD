@@ -1,0 +1,76 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <kboykinov@teamcentrixx.com>"
+pkgname=libpeas2
+pkgver=2.2.1
+pkgrel=0
+pkgdesc="GObject-based plugin system"
+url="https://gitlab.gnome.org/GNOME/libpeas/-/tree/2.0"
+arch="all"
+license="LGPL-2.1-or-later"
+makedepends="
+	glib-dev
+	gobject-introspection-dev
+	gtk+3.0-dev
+	meson
+	py3-gobject3-dev
+	python3-dev
+	vala
+	"
+checkdepends="dbus bash py3-gobject3 xvfb-run gobject-introspection"
+subpackages="$pkgname-dev $pkgname-python3:py3 $pkgname-lang"
+source="https://download.gnome.org/sources/libpeas/${pkgver%.*}/libpeas-$pkgver.tar.xz
+	disable-extension-gjs-test_patch
+	pygobject.patch
+	"
+builddir="$srcdir/libpeas-$pkgver"
+
+case "$CARCH" in
+# blocked by gjs-dev -> mozjs
+armhf) _gjs=false ;;
+*)
+	_gjs=true
+	makedepends="$makedepends gjs-dev"
+	;;
+esac
+
+prepare() {
+	default_prepare
+
+	case "$CARCH" in
+	x86*|loongarch64)
+		# FIXME!
+		# 4/6 test-extension-gjs FAIL             0.19s   killed by signal 11 SIGSEGV
+		patch tests/libpeas/meson.build "$srcdir"/disable-extension-gjs-test_patch
+		;;
+	esac
+}
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dlua51=false \
+		-Dvapi=true \
+		-Dgjs=$_gjs \
+		. output
+	meson compile -C output
+}
+
+check() {
+	xvfb-run -a meson test --print-errorlogs -C output -t 10
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+py3() {
+	depends="py3-gobject3"
+
+	amove usr/lib/libpeas-2/loaders/libpythonloader.*
+}
+
+sha512sums="
+9c7edaa39ef3e542c84417749979b478a592998c1ee3f33502fd43a53aa5fc57f006adb697b3b6893574d2c2796ef55271ac2bb90d868ecdd45621d1072252c5  libpeas-2.2.1.tar.xz
+5533c037dc9d9ff4f6dbb683a6433c7f6b12121143ec08e09e4f8e5232fa6058fa26c54a36577d6985ae61baa19eab1edaab1aeb6e5c1545c10de70844a0aa9b  disable-extension-gjs-test_patch
+ffda7a63ca0bcc4ac8d69fbe059763510e1504cbc0fad2ac6bf4ad943a417837e4b51cc841c56c28c785cc3e9ec7b739eed94bade9fb4581008f874dd7fdb09b  pygobject.patch
+"

@@ -1,0 +1,74 @@
+# Contributor: Pavlo Dembytskyi <me@devs.boo>
+# Contributor: Thomas Boerger <thomas@webhippie.de>
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: Thomas Boerger <thomas@webhippie.de>
+pkgname=hugo
+pkgver=0.169.0
+pkgrel=1
+pkgdesc="Fast and flexible static site generator written in Go"
+url="https://gohugo.io/"
+license="Apache-2.0"
+arch="all"
+makedepends="go"
+checkdepends="asciidoctor git npm py3-docutils tzdata"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="hugo-$pkgver.tar.gz::https://github.com/gohugoio/hugo/archive/v$pkgver/hugo-$pkgver.tar.gz
+	skip-dartsass-test.patch
+	skip-para-test.patch
+	skip-tailwindcss-test.patch
+	skip-images-test.patch
+	skip-webp-test.patch
+	skip-js-test.patch
+	increase-warpc-timeout.patch
+	skip-npm-global-install-test.patch
+	skip-asciidoctor-html5s-test.patch
+	x-sys-ppc64le-pie-fix.patch
+	"
+options="net"
+
+# secfixes:
+#   0.140.1-r0:
+#     - CVE-2024-55601
+
+build() {
+	go build -v -o bin/$pkgname --tags extended,withdeploy
+	./bin/hugo gen man
+	./bin/hugo completion bash > hugo.bash
+	./bin/hugo completion fish > hugo.fish
+	./bin/hugo completion zsh > hugo.zsh
+}
+
+check() {
+	go test -timeout 20m -skip TestVimeoShortcode ./...
+}
+
+package() {
+	install -Dm755 bin/$pkgname "$pkgdir"/usr/bin/$pkgname
+	install -Dm644 man/*.1 -t "$pkgdir"/usr/share/man/man1
+
+	install -Dm644 hugo.bash \
+		"$pkgdir"/usr/share/bash-completion/completions/hugo
+	install -Dm644 hugo.fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/hugo.fish
+	install -Dm644 hugo.zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_hugo
+}
+
+sha512sums="
+3caad2777b929d4afef694dbf2bca32ad897c623c9775da5f907a413ce942043727652ac2fe2cdec70c001888590be8e9cb144e34beaecda934ab40356b88c75  hugo-0.169.0.tar.gz
+ac383010dd46d537462bd6a693557876b496ba0e083ad6f5a022f06a63619b2e5c63d08597e530a6bb301d5c198bb2d33c660cd238f110fa2e5d667db3ab28cf  skip-dartsass-test.patch
+0e176d2baa18dad32cece15c040bfe746a1b43c918f54ebad2abfa96aea589c68d2f5ed26e0ed8493c8ef70ff67150461ac2671dcdbdcbafbb6f27173a7465ea  skip-para-test.patch
+181cd9a96c32daeed1b595c634b812f6fbc06dd3097f248d97bde3a292ca5924447bf62c6ee00b7ffd6655c4acbcbd6e8772d4535186b43a0b915a05ac699a75  skip-tailwindcss-test.patch
+608076119a549fa79150dcb030fc147a259be833210fbbcee29e8e06d6c2621ef6c5aae4ca920de45c22cc9b4dfc58fc0e350c70e9bb24182b481b014f02c954  skip-images-test.patch
+3a9bdc17f1e2c9fa30565a0c3c1dc439b2c2a63adbf7b00e69dfb11ec86916864786fb48c1a0c4ea3a6dfcbdf0cc183d0c29eb5828e12166340361930eb93285  skip-webp-test.patch
+3b336ccf96bb9ee8207e3d08888d6ad9a31e0c324a07da683efe62c889ff15490f756eb8cbce7dba67150988eb32997fe76ad2184be131a37b9c31b44760b55c  skip-js-test.patch
+a8ea138a02bc04419211f8c38c296109ff2beafbc838e974796b579f2b759bd08cb0a88c6d3eec6c9f02911caf51906cc0708152a1ca2bfe9b8242642fe59f9c  increase-warpc-timeout.patch
+771d4275c0bdb07913c0c2f59e70f605e73f352d33177267326dcc0783c98a65514b6beb06e4d677c8116591cf4c419b06a69728051db5a3eae8f180ab7c20b5  skip-npm-global-install-test.patch
+326ef973cd78dc8c89d04f5812a30aa2ade53e00232bc66743d6fa3b328a9607984085969b22aa61ead9ed003f3e033cffce1b13ce3d22f24d04ca23af02c902  skip-asciidoctor-html5s-test.patch
+edf8dcee4be49dcb4ce3f8274d487018373e6f144fc5fbfa28721d1e8b9f7f0bf4ef44bdf784ddd7e807bb3b43bf6c766fce415eca175061fd09186441b9b315  x-sys-ppc64le-pie-fix.patch
+"

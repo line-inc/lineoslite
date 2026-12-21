@@ -1,0 +1,38 @@
+# Contributor: Sascha Brawer <sascha@brawer.ch>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Wen Heping <wenhepingalpine@sohu.com>
+pkgname=py3-xmldiff
+pkgver=3.0
+pkgrel=0
+pkgdesc="Creates diffs of XML files"
+url="https://github.com/Shoobx/xmldiff"
+arch="noarch"
+license="MIT"
+depends="py3-lxml"
+makedepends="py3-gpep517 py3-setuptools py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/x/xmldiff/xmldiff-$pkgver.tar.gz
+	"
+builddir="$srcdir/xmldiff-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+b9f0a9123bd69194fb41d04442eee003637d0351194bd83d83662fa34fe44e2ab9d197f2ae0bbb35cc496cdf7411148924c12f6444361a3a59e9217e218ae913  xmldiff-3.0.tar.gz
+"

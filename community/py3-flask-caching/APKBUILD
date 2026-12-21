@@ -1,0 +1,37 @@
+# Maintainer: Simon Rupf <simon@rupf.net>
+pkgname=py3-flask-caching
+_pkgname=flask_caching
+pkgver=2.5.1
+pkgrel=0
+pkgdesc="Flask caching support"
+url="https://flask-caching.readthedocs.io/"
+arch="noarch"
+license="BSD-3-Clause"
+depends="python3 py3-cachelib py3-flask"
+makedepends="py3-gpep517 py3-flit-core"
+checkdepends="py3-asgiref py3-redis py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/${_pkgname:0:1}/$_pkgname/$_pkgname-$pkgver.tar.gz"
+builddir="$srcdir"/$_pkgname-$pkgver
+options="!check" # depends on nonfree redis features
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+8f35c1d59b7c5edda7fda09eeb068d622a76866481822b3e96254393ea0e8d253c67ffb5d3bf77511348869786171a39e6625fbb69dd6e2c0f578c7d5ffa6481  flask_caching-2.5.1.tar.gz
+"

@@ -1,0 +1,31 @@
+# Maintainer: Oliver Smith <ollieparanoid@postmarketos.org>
+pkgname=mobile-config-firefox
+pkgver=5.5.2
+pkgrel=1
+pkgdesc="Firefox tweaks for mobile and privacy"
+url="https://gitlab.nura.eco/nura/mobile-config-firefox"
+arch="noarch"
+license="GPL-3.0-or-later"
+subpackages="$pkgname-librewolf"
+source="https://gitlab.nura.eco/nura/mobile-config-firefox/-/archive/$pkgver/mobile-config-firefox-$pkgver.tar.gz"
+options="!check" # No tests
+
+package() {
+	make DESTDIR="$pkgdir" FIREFOX_DIR=/usr/lib/firefox install
+	make DESTDIR="$pkgdir" FIREFOX_DIR=/usr/lib/firefox-developer-edition install
+	make DESTDIR="$pkgdir" FIREFOX_DIR=/usr/lib/firefox-esr install
+	make DESTDIR="$pkgdir" FIREFOX_DIR=/usr/lib/librewolf install
+}
+
+librewolf() {
+	depends="librewolf"
+	amove /usr/lib/librewolf
+
+	# Librewolf already ships a policies.json file, which does similar
+	# things. Avoid the conflict.
+	rm "$subpkgdir"/usr/lib/librewolf/distribution/policies.json
+}
+
+sha512sums="
+aa18cc2cf1aca458e524f60d14c6afbc5b170fbc9f269fd96d378257f3413d8478b90452d18b46b647d66a902dad8d0d735f84a91852ee989da21e94210d9dd2  mobile-config-firefox-5.5.2.tar.gz
+"

@@ -1,0 +1,40 @@
+# Contributor: 6543 <6543@obermui.de>
+# Maintainer: 6543 <6543@obermui.de>
+pkgname=tea
+pkgver=0.16.0
+pkgrel=0
+pkgdesc="A command line tool to interact with Gitea servers"
+url="https://gitea.com/gitea/tea"
+license="MIT"
+arch="all"
+makedepends="go"
+checkdepends="git"
+subpackages="$pkgname-bash-completion"
+source="$pkgname-$pkgver.tar.gz::https://gitea.com/gitea/tea/archive/v$pkgver.tar.gz
+	bash_autocomplete
+	"
+builddir="$srcdir/$pkgname"
+options="chmod-clean net" # go
+
+build() {
+	local sdk=$(go list -f '{{.Version}}' -m gitea.dev/sdk)
+
+	go build -ldflags "
+		-X gitea.dev/tea/modules/version.Version=$pkgver
+		-X gitea.dev/tea/modules/version.SDK=$sdk
+		" -o $pkgname
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dm755 "$builddir"/$pkgname "$pkgdir"/usr/bin/$pkgname
+	install -Dm644 "$srcdir"/bash_autocomplete "$pkgdir"/usr/share/bash-completion/completions/tea
+}
+
+sha512sums="
+b485cb492f016d7e76212729160d00aacdfc32f620ffabbe2910fa7c58b4cc4cced2bfc73e379c1c53a681ba83a302778b14e35c7542d77b4635281142128a40  tea-0.16.0.tar.gz
+d89c90cde59ec43c0ff3eb9db9928cbb8be765e264eff8dabf2889507a5fe5d4799d89a7b02832c11954d684f232e1265f4aa740c9c5e26954d2ac8f7d4a7a57  bash_autocomplete
+"

@@ -1,0 +1,41 @@
+# Contributor: Leonardo Arena <rnalrd@alpinelinux.org>
+# Maintainer: Leonardo Arena <rnalrd@alpinelinux.org>
+pkgname=perl-lwp-mediatypes
+_pkgreal=LWP-MediaTypes
+pkgver=6.05
+pkgrel=0
+pkgdesc="Perl module - guess media type for a file or a URL"
+url="https://metacpan.org/dist/LWP-MediaTypes"
+arch="noarch"
+license="GPL-1.0-or-later OR Artistic-1.0-Perl"
+depends="perl"
+checkdepends="perl-test-fatal"
+replaces="perl-libwww"
+subpackages="$pkgname-doc"
+source="https://cpan.metacpan.org/authors/id/O/OA/OALDERS/LWP-MediaTypes-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+
+prepare() {
+	default_prepare
+	export CFLAGS=$(perl -MConfig -E 'say $Config{ccflags}')
+	PERL_MM_USE_DEFAULT=1 perl Makefile.PL INSTALLDIRS=vendor
+}
+
+build() {
+	export CFLAGS=$(perl -MConfig -E 'say $Config{ccflags}')
+	make
+}
+
+check() {
+	export CFLAGS=$(perl -MConfig -E 'say $Config{ccflags}')
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	find "$pkgdir" \( -name perllocal.pod -o -name .packlist \) -delete
+}
+
+sha512sums="
+cd47c478cefb10d18780d1ee59495d197056161ea73eeaa20b30122f4b99fcfb75c6cc56e3446abda848c2b8e47f7b21ff24036d5b17ebf29fd09dd716a9cfdb  LWP-MediaTypes-6.05.tar.gz
+"

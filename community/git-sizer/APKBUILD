@@ -1,0 +1,41 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=git-sizer
+pkgver=1.6.0
+pkgrel=0
+pkgdesc="Compute various size metrics for a Git repository"
+url="https://github.com/github/git-sizer"
+license="MIT"
+arch="all"
+makedepends="go"
+source="https://github.com/github/git-sizer/archive/v$pkgver/git-sizer-$pkgver.tar.gz
+	skip-test-exec.patch
+	"
+
+build() {
+	go build \
+		-ldflags="-X main.ReleaseVersion=$pkgver" \
+		-v -o bin/git-sizer
+}
+
+check() {
+	local skip=
+	case "$CARCH" in
+	ppc64le)
+		# With 64K pages the pipe buffer is 1 MiB, so the output of
+		# seq(1) fits and it may exit before getting EPIPE.
+		skip="-skip TestBigEPIPE"
+		;;
+	esac
+
+	# shellcheck disable=SC2086
+	go test $skip ./...
+}
+
+package() {
+	install -Dm755 bin/git-sizer "$pkgdir"/usr/bin/git-sizer
+}
+
+sha512sums="
+144c35901ce33d012bba3ebb8ccea7118826b6ecd348b2f72ab2f3c3395280e0074c4967b59dce60208f58b9257f472d2e9e0ca44b0a75f36275d2d14614d4e8  git-sizer-1.6.0.tar.gz
+5582360e17504b418393513700e3cfe582abfe041e1213beb3760ba493badbddf9008087940651fb1efd79bf4b289050e560607f712ef67b3fc4a7e9f64e7c20  skip-test-exec.patch
+"

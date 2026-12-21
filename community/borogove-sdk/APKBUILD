@@ -1,0 +1,60 @@
+# Contributor: Anjandev Momi <anjan@momi.ca>
+# Maintainer: Anjandev Momi <anjan@momi.ca>
+_gitcommit=7edad4b92ff0fc27febeda39a7cae6aa61c700c0
+pkgname=borogove-sdk
+pkgver=0_git20261103
+pkgrel=0
+pkgdesc="Pre-pre-pre-alpha experimental prototype work in progress. Nothing to see here!"
+url="https://borogove.dev"
+arch="all !riscv64 !loongarch64 !armv7 !armhf !s390x" # riscv64, loongarch64 blocked by haxe. armv7,armhf, s390x blocked by gcc -m32 not supported
+license="Apache-2.0"
+makedepends="haxe~4.3.3 opus-dev libdatachannel-dev libstrophe-dev libc++-dev musl-dev mbedtls3-dev sqlite-dev pcre2-dev"
+source="$pkgname-$pkgver.tar.gz::https://dev.alpinelinux.org/archive/borogove-sdk/borogove-sdk-$pkgver.tar.gz
+	xlocale.patch"
+
+snapshot() {
+	local tarball="$pkgname-$pkgver.tar.gz"
+
+	clean
+	deps
+
+	mkdir -p "$srcdir"
+	cd "$srcdir"
+
+	msg 'Cloning source repository'
+	git clone https://borogove.dev/src/r/sdk ${tarball%.tar.gz}
+	git -C ${tarball%.tar.gz} checkout $_gitcommit
+
+	# Create reproducible tarball (always same checksum for same content).
+	tar -cz \
+		--owner=0 --group=0 --mtime='1970-01-02' \
+		--exclude-vcs \
+		-f "$SRCDEST/$tarball" ${tarball%.tar.gz}
+
+	msg "Uploading $tarball"
+	rsync --progress "$SRCDEST/$tarball" dev.alpinelinux.org:/archive/$pkgname/
+}
+
+prepare() {
+	haxelib setup .
+	make hx-build-dep
+	default_prepare
+}
+
+build() {
+	make libborogove.so
+}
+
+check() {
+	make test
+}
+
+package() {
+	install -Dm644 libborogove.so "$pkgdir"/usr/lib/libborogove.so
+	install -Dm644 cpp/borogove.h "$pkgdir"/usr/include/borogove.h
+}
+
+sha512sums="
+80f1f483beb9525403ea88bbbff4d4f2471a0a8a158ebad4f49e09391dd43367df779db288f0e5ade16fb9f03f8fe622238377f4fa935a88103a20ec04e4e36b  borogove-sdk-0_git20261103.tar.gz
+166b91950516cfb30f1dda595f35cdaf4452756b64242753b120c40ee7768542e746edc055abf1adb2ae59be3aac029dd44e06adc948d04f699e6b919acaafa1  xlocale.patch
+"

@@ -1,0 +1,46 @@
+# Contributor: Andre Bierwolf <a.b.bierwolf@gmail.com>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer:
+pkgname=novnc
+pkgver=1.7.0
+pkgrel=0
+pkgdesc="VNC client using HTML5 (WebSockets, Canvas) with encryption (wss://) support"
+url="https://novnc.com/"
+arch="noarch"
+license="MPL-2.0"
+depends="websockify"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/novnc/noVNC/archive/v$pkgver.tar.gz
+	alpine-specific-launch.js.patch
+	man-page-rename-novnc_proxy.patch
+	"
+builddir="$srcdir/noVNC-$pkgver"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"/usr/share/$pkgname
+	cd "$pkgdir"/usr/share/$pkgname
+	cp -r "$builddir"/* .
+
+	# Move license files.
+	mkdir -vp "$pkgdir"/usr/share/licenses/$pkgname
+	mv -v LICENSE.txt docs/LICENSE.* "$pkgdir"/usr/share/licenses/$pkgname/
+
+	# Move documentation and man page.
+	mkdir -vp "$pkgdir"/usr/share/doc "$pkgdir"/usr/share/man/man1
+	mv -v docs/novnc_proxy.1 "$pkgdir"/usr/share/man/man1/novnc_server.1
+	mv -v docs "$pkgdir"/usr/share/doc/$pkgname
+	mv -v README.md "$pkgdir"/usr/share/doc/$pkgname/
+
+	# Install launch.sh to /usr/bin.
+	install -Dvm755 utils/novnc_proxy "$pkgdir"/usr/bin/novnc_server
+
+	# Remove irrelevant utils.
+	rm -rv utils
+}
+
+sha512sums="
+633efee783d54e66450631c0ba8f5bdd847aad39a97460f02adcfe9b3673532e63f332c640098bbe55717e7dba1779db3161df4e97c143112e0bba5d93b62b14  novnc-1.7.0.tar.gz
+429e08ee7c9eb8e60a1b5412efd5d8445aeae43d93343e7aaf4aab4e6e1168cfc4556d2b8522801a7bcc432a2ac9bde784db7c7faedeba0a288857e31983bd6d  alpine-specific-launch.js.patch
+e765c2981348e6f24810c3201810b8275ed9c850dbda9830e2b6f9983573a809b728597e9798bb69e8e6ccfc2a5c15b78592b23e5b8baf6674f7af38da871af2  man-page-rename-novnc_proxy.patch
+"

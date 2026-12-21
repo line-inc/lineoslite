@@ -1,0 +1,37 @@
+# Contributor: Oleg Titov <oleg.titov@gmail.com>
+# Contributor: Grigory Kirillov <txgk@bk.ru>
+# Maintainer: mio <miyopan@e.email>
+maintainer="mio <miyopan@e.email>"
+pkgname=gumbo-parser
+pkgver=0.14.1
+pkgrel=1
+pkgdesc="HTML5 parsing library in pure C99"
+url="https://codeberg.org/gumbo-parser/gumbo-parser"
+arch="all"
+license="Apache-2.0"
+makedepends="gtest-dev muon samurai"
+checkdepends="gtest"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://codeberg.org/gumbo-parser/gumbo-parser/archive/$pkgver.tar.gz"
+builddir="$srcdir/gumbo-parser"
+
+build() {
+	abuild-muon build . \
+		-Ddefault_library=both
+	ninja -C build
+}
+
+check() {
+	muon -C build test
+}
+
+package() {
+	DESTDIR="$pkgdir" muon -C build install
+
+	install -Dm 644 doc/COPYING -t "$pkgdir"/usr/share/licenses/$pkgname
+	install -Dm 644 README.md -t "$pkgdir"/usr/share/doc/$pkgname
+}
+
+sha512sums="
+5567c933f6db70ceca01460ab1021845d874f452f01bf829166d85bcf5ba67a3c0c7d94595c471234552860175bad4347363c8c107c0d65c1372948e02b8faf1  gumbo-parser-0.14.1.tar.gz
+"

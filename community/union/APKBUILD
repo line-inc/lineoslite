@@ -1,0 +1,70 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-plasma
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=union
+pkgver=6.8.4
+pkgrel=0
+pkgdesc="A Qt style supporting both QtQuick and QtWidgets"
+url="https://kde.org/plasma-desktop/"
+# armhf blocked by qt6-qtdeclarative
+arch="all !armhf"
+license="LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL"
+depends_dev="
+	breeze-dev
+	cxx-rust-cssparser
+	kcolorscheme-dev
+	kcoreaddons-dev
+	kguiaddons-dev
+	kiconthemes-dev
+	kirigami-dev
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtshadertools-dev
+	"
+makedepends="$depends_dev
+	extra-cmake-modules
+	samurai
+	"
+checkdepends="xwayland-run"
+subpackages="$pkgname-dev"
+
+case "$pkgver" in
+	*.*.9*) _rel=unstable;;
+	*) _rel=stable;;
+esac
+
+# strip fourth version component for source url
+case "$pkgver" in
+	*.*.*.*) _pkgver="${pkgver%.*}" ;;
+	*) _pkgver="$pkgver" ;;
+esac
+
+_repo_url="https://invent.kde.org/plasma/union.git"
+source="https://download.kde.org/$_rel/plasma/$_pkgver/union-$pkgver.tar.xz"
+
+# spdx: LicenseRef licenses are not SPDX compliant
+options="!spdx"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_TOOLS=OFF \
+		-DBUILD_EXAMPLES=OFF \
+		-DBUILD_TESTING="$(want_check && echo ON || echo OFF)"
+	cmake --build build
+}
+
+check() {
+	wlheadless-run -- ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+
+sha512sums="
+6d496f06fff108a2e935c4329c3e94bb58528ab628fd2866283117abcf792798eac61cc0c5b1159602a8246a836821d356f7deb813e47144383d7304332ea5ec  union-6.8.4.tar.xz
+"

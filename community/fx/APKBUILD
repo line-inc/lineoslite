@@ -1,0 +1,47 @@
+# Contributor: tetsumaki <yd-alpine@tetsumaki.net>
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=fx
+pkgver=40.0.2
+pkgrel=0
+pkgdesc="Command-line tool and terminal JSON viewer"
+url="https://github.com/antonmedv/fx"
+arch="all"
+license="MIT"
+makedepends="go"
+subpackages="$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+options="net" # go
+source="$pkgname-$pkgver.tar.gz::https://github.com/antonmedv/fx/archive/refs/tags/$pkgver.tar.gz"
+
+build() {
+	go build -v .
+
+	for shellcomp in bash fish zsh; do
+		./"$pkgname" --comp  "$shellcomp" > "$pkgname"."$shellcomp"
+	done
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	install -Dvm0755 fx -t "$pkgdir"/usr/bin/
+
+	install -Dvm0644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+
+	install -Dm0644 "$pkgname".bash \
+		"$pkgdir"/usr/share/bash-completion/completions/"$pkgname"
+	install -Dm0644 "$pkgname".fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/"$pkgname".fish
+	install -Dm0644 "$pkgname".zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_"$pkgname"
+}
+
+sha512sums="
+dae32fa074ac23f10e2c1dc54855c2314d737f422cd2e9be07a6d9999c8623d8a2c1a446c3131d96f480b905ca71a73b4d0d7617ce1bef3777f34b592602795a  fx-40.0.2.tar.gz
+"

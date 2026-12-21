@@ -1,0 +1,38 @@
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: Michał Polański <michal@polanski.me>
+pkgname=wayvnc
+pkgver=0.10.2
+pkgrel=0
+pkgdesc="A VNC server for wlroots-based Wayland compositors"
+url="https://github.com/any1/wayvnc"
+license="ISC"
+arch="all"
+makedepends="
+	bsd-compat-headers
+	jansson-dev
+	libuv-dev
+	libxkbcommon-dev
+	meson
+	neatvnc-dev
+	scdoc
+	wayland-dev
+	"
+subpackages="$pkgname-dbg $pkgname-doc"
+source="https://github.com/any1/wayvnc/archive/v$pkgver/wayvnc-$pkgver.tar.gz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	 meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+3bc101eb6bd9ca0a9cd6547f7fa144aedd0e5be020ee4a441f03cc80195cfb5c2443f695cce935c7ccdfa7d570167385196c2fcc16985249b1b99225da5bc7e7  wayvnc-0.10.2.tar.gz
+"

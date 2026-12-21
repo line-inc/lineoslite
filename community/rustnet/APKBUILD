@@ -1,0 +1,75 @@
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=rustnet
+pkgver=1.8.0
+pkgrel=0
+pkgdesc="process network monitoring for your terminal with deep packet inspection"
+# armhf, armv7, x86: blocked by nix https://github.com/nix-rust/nix/pull/1900
+arch="all !armhf !armv7 !x86"
+url="https://github.com/domcyrus/rustnet"
+license="Apache-2.0"
+makedepends="cargo cargo-auditable
+	clang
+	elfutils-dev
+	libcap-utils
+	libpcap-dev
+	linux-headers
+	zlib-dev
+	"
+subpackages="$pkgname-doc
+	$pkgname-bash-completion $pkgname-fish-completion $pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/domcyrus/rustnet/archive/refs/tags/v$pkgver.tar.gz"
+options="net setcap" # fetch crates and set capabilities
+
+export RUSTNET_ASSET_DIR="$srcdir"/"$pkgver"/assets/
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CTARGET" --locked
+
+	# make sure it is there
+	mkdir -p "$RUSTNET_ASSET_DIR"
+}
+
+build() {
+	cargo auditable build --release --frozen
+}
+
+check() {
+	case "$CARCH" in
+	loongarch64)
+		cargo test --frozen --no-fail-fast -- \
+			--skip ui::snapshot_tests::host_attempts_and_endpoints_scroll_independently
+		;;
+	ppc64le|riscv64)
+		cargo test --frozen --no-fail-fast -- \
+			--skip ui::snapshot_tests::host_attempts_and_endpoints_scroll_independently \
+			--skip accounts::background::tests::full_headless_shutdown_does_not_wait_for_account_names
+		;;
+	*)
+		cargo test --frozen --no-fail-fast
+		;;
+	esac
+}
+
+package() {
+	install -Dm0755 -t "$pkgdir"/usr/bin/ target/release/"$pkgname"
+	setcap 'cap_net_raw,cap_bpf,cap_perfmon+eip' "$pkgdir"/usr/bin/"$pkgname"
+
+	install -Dm0644 -t "$pkgdir"/usr/share/man/man1/ \
+		"$RUSTNET_ASSET_DIR"/"$pkgname".1
+	install -Dm0644 -t "$pkgdir"/usr/share/doc/"$pkgname"/ \
+		ARCHITECTURE.md USAGE.md SECURITY.md
+
+	install -Dm0644 "$RUSTNET_ASSET_DIR"/"$pkgname".bash \
+		"$pkgdir"/usr/share/bash-completion/completions/"$pkgname"
+	install -Dm0644 "$RUSTNET_ASSET_DIR"/"$pkgname".fish \
+		-t "$pkgdir"/usr/share/fish/vendor_completions.d/
+	install -Dm0644 "$RUSTNET_ASSET_DIR"/_"$pkgname" \
+		-t "$pkgdir"/usr/share/zsh/site-functions/
+}
+
+sha512sums="
+8d5f9c0de549c3d33c39f23c886b60222b5029eb0f873cd97858ea538a9b303e683786f8df0d8b8378c1fea3041bdf1ff9ecefbe5556f63566f675fc6e45223b  rustnet-1.8.0.tar.gz
+"

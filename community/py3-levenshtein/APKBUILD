@@ -1,0 +1,46 @@
+# Contributor: Galen Abell <galen@galenabell.com>
+# Maintainer: Galen Abell <galen@galenabell.com>
+pkgname=py3-levenshtein
+pkgver=0.27.5
+pkgrel=0
+pkgdesc="Python extension for computing string edit distances and similarities"
+url="https://github.com/rapidfuzz/Levenshtein"
+arch="all"
+license="GPL-2.0-only"
+depends="py3-rapidfuzz"
+makedepends="
+	cmake
+	cython
+	py3-gpep517
+	py3-scikit-build
+	py3-scikit-build-core
+	python3-dev
+	rapidfuzz
+	samurai
+	"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/maxbachmann/Levenshtein/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/Levenshtein-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer \
+		.dist/levenshtein*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/levenshtein*.whl
+}
+
+sha512sums="
+bd63e2b1eb57ea67a079631ca09485dfdfc29ecebfbb973466f25610d461dbc993f75903bde9fb945558cb339d229df5a8351f7a839df2c8c1d20b9aab56cdad  py3-levenshtein-0.27.5.tar.gz
+"

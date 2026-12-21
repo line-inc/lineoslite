@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LineOS Lite desktop setup
+Exec=/usr/bin/lineos-lite-session
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-XFCE-Autostart-Override=true

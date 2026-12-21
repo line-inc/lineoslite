@@ -1,0 +1,57 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=muffin
+pkgver=6.8.6
+pkgrel=0
+pkgdesc="Window management library for the Cinnamon desktop (fork of mutter)"
+url="https://github.com/linuxmint/muffin"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="
+	cinnamon-desktop-dev
+	elogind-dev
+	eudev-dev
+	gobject-introspection-dev
+	graphene-dev
+	gtk+3.0-dev
+	json-glib-dev
+	libcanberra-dev
+	libgudev-dev
+	libice-dev
+	libinput-dev
+	libsm-dev
+	libwacom-dev
+	libx11-dev
+	meson
+	pipewire-dev
+	startup-notification-dev
+	xkeyboard-config-dev
+	xwayland-dev
+	"
+subpackages="
+	$pkgname-dbg
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-lang
+	"
+source="https://github.com/linuxmint/muffin/archive/$pkgver/muffin-$pkgver.tar.gz
+	muffin-menu-icon.patch
+	"
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+820726a59785f27e879edf175f19cc2b1a8742aace79ebf52da36defebe6357cd4f99bff74b6f1d3ba3e3032ede5dd390ff7601decda3495e685655eebe8735d  muffin-6.8.6.tar.gz
+3614071bcdbf8ffe9d3646ffdcda3ede0b97316a4254359fd97a5342c0e01fe48787286f8decf03e141528650efe40d397dcbe137cd3c03f99d8e9795f8b713c  muffin-menu-icon.patch
+"

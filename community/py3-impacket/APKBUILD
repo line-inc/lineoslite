@@ -1,0 +1,64 @@
+# Contributor: Fabian Affolter <fabian@affolter-engineering.ch>
+# Maintainer: Fabian Affolter <fabian@affolter-engineering.ch>
+pkgname=py3-impacket
+_pkgname=impacket
+pkgver=0.13.1
+pkgrel=1
+pkgdesc="Collection of Python3 classes providing access to network packets"
+url="https://github.com/SecureAuthCorp/impacket"
+arch="noarch"
+license="Apache-2.0"
+depends="
+	py3-asn1
+	py3-chardet
+	py3-cryptography
+	py3-flask
+	py3-ldap3
+	py3-openssl
+	py3-pycryptodomex
+	py3-six
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/${_pkgname:0:1}/$_pkgname/$_pkgname-$pkgver.tar.gz
+	pyopenssl-26-csr.patch
+	"
+builddir="$srcdir"/$_pkgname-$pkgver
+
+replaces="py-impacket" # Backwards compatibility
+provides="py-impacket=$pkgver-r$pkgrel" # Backwards compatibility
+
+# secfixes:
+#   0.9.23-r0:
+#     - CVE-2021-31800
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -m 'not remote'
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+
+	rm -r "$pkgdir"/usr/share/doc # LICENSE and README.md
+	# "examples" but imported for cli apps
+	# rm -r "$pkgdir"/usr/lib/python*/site-packages/impacket/examples
+}
+
+sha512sums="
+6f5e398d07b9a677c90bb420b5e3d2e7c62ab4ab42f429eb618334632919701671e17d06bf55815f3d5da90dfa3c579abe4e3946c73c6017b5e3332e3cdb8183  impacket-0.13.1.tar.gz
+ff4839647af9cd586c731b0b32835424a321ae309206066ce933edd77458d476be3fc43b21df50d12382b47891c24d5d6cacf3c1e0dd1bc5247eb4d09832900d  pyopenssl-26-csr.patch
+"

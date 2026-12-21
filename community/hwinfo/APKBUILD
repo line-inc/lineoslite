@@ -1,0 +1,53 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=hwinfo
+pkgver=26.0
+pkgrel=0
+pkgdesc="Hardware information tool"
+url="https://github.com/openSUSE/hwinfo"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="flex perl linux-headers util-linux-dev"
+subpackages="$pkgname-bash-completion $pkgname-dev $pkgname-doc $pkgname-libs"
+source="$pkgname-$pkgver.tar.gz::https://github.com/openSUSE/hwinfo/archive/$pkgver.tar.gz
+	respect-flags.patch
+	eudev-udevadm-path.patch"
+options="!check"  # no tests provided
+
+case "$CARCH" in
+x86|x86_64)	makedepends="$makedepends libx86emu-dev" ;;
+esac
+
+export HWINFO_VERSION=$pkgver
+
+build() {
+	# Build full and tiny static libraries.
+	#make tinystatic  # FIXME: fails
+	# this takes forever but it's not stuck
+	make -j1 static
+	cp src/libhd*.a .
+	make clean
+
+	# Build full shared library.
+	make -j1 shared LIBDIR=/usr/lib
+}
+
+package() {
+	make install \
+		LIBDIR=/usr/lib \
+		DESTDIR="$pkgdir"
+
+	rmdir "$pkgdir"/sbin "$pkgdir"/usr/lib || true
+
+	install -m 644 -t "$pkgdir"/usr/lib/ libhd.a
+	#install -m 644 -t "$pkgdir"/usr/lib/ libhd_tiny.a  # FIXME: disabled above
+
+	install -Dm644 doc/*.1 -t "$pkgdir"/usr/share/man/man1/
+	install -Dm644 doc/*.8 -t "$pkgdir"/usr/share/man/man8/
+}
+
+sha512sums="
+243ee67863b0b7d8cc4f14ba3dfe41a0e05064d257813e4ad9ec094613812b2894509d14124007b440ccad5a2ffe0317864ad1e643dd1b1f12d529015e1da10b  hwinfo-26.0.tar.gz
+98ce2fdccea06c5284e32fe9c6e21fb9a870577099bf46e0e5d2861f10e7d4af5d19f4776b51b5b82117d0884b24f5d1a0423b92e29814ab685bf71c5f93091a  respect-flags.patch
+5ce6e3bb98ac0dcee59663fd6267c89c71d9539a38d271b91885cfa4baaabc3d1d511a10ebaf318f0df9a267b1b3e65be85069a93cc264b58ce43fd4f22a1bf3  eudev-udevadm-path.patch
+"

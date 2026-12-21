@@ -1,0 +1,29 @@
+# Contributor: Matthew T Hoare <matthew.t.hoare@gmail.com>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Runxi Yu <me@runxiyu.org>
+maintainer="Runxi Yu <me@runxiyu.org>"
+pkgname=oksh
+pkgver=7.9
+pkgrel=0
+pkgdesc="Portable OpenBSD ksh, based on the Public Domain KornShell (pdksh)"
+url="https://github.com/ibara/oksh"
+arch="all"
+license="Public-Domain"
+options="!check" # no checks
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
+makedepends="ncurses-dev"
+subpackages="$pkgname-doc"
+source="https://github.com/ibara/oksh/releases/download/oksh-$pkgver/oksh-$pkgver.tar.gz"
+
+build() {
+	./configure --prefix=/usr
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+de10b9f6d3f10b87ddc334256f629275358b1a4bff4ba83596f1e2a596782d5813910928c44bf0fbd39ba503fc7abad56d1fb509a4464785f13a0ecd01c05f2b  oksh-7.9.tar.gz
+"

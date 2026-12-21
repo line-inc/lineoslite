@@ -1,0 +1,29 @@
+# Contributor: Erwan Rouchet <lucidiot@brainshit.fr>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=gnome-sudoku
+pkgver=51.0.1
+pkgrel=0
+arch="all"
+url="https://gitlab.gnome.org/GNOME/gnome-sudoku/-/wikis/home"
+pkgdesc="Test your logic skills in this number grid puzzle"
+license="GPL-3.0-or-later"
+makedepends="yelp-tools vala meson libgee-dev libadwaita-dev gtk4.0-dev json-glib-dev qqwing-dev itstool desktop-file-utils blueprint-compiler"
+source="https://download.gnome.org/sources/gnome-sudoku/${pkgver%%.*}/gnome-sudoku-$pkgver.tar.xz"
+subpackages="$pkgname-doc $pkgname-lang"
+
+build() {
+	abuild-meson -Db_lto=true . build
+	meson compile -C build
+}
+
+check() {
+	meson test -C build --print-errorlogs
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install -C build
+}
+
+sha512sums="
+8b0e127204a82cc752d1b3f029c9ce921144ac888ec4c00d9cc19892c31b76068d105dd9719b5a0578a7ba52ed3c0e2baae65c5acb9917aa26332983e4df8dc3  gnome-sudoku-51.0.1.tar.xz
+"

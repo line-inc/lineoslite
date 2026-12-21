@@ -1,0 +1,28 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=mobile-broadband-provider-info
+pkgver=20261111
+pkgrel=0
+pkgdesc="Mobile broadband settings for various service providers"
+url="https://gitlab.gnome.org/GNOME/mobile-broadband-provider-info/"
+arch="noarch"
+license="CC-PDDC"
+makedepends="libxml2-utils libxslt meson"
+source="https://download.gnome.org/sources/mobile-broadband-provider-info/$pkgver/mobile-broadband-provider-info-$pkgver.tar.xz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+45ab99421e6b801436f5999510a03fb5b0ea4e209d459f0c688fc8ebf072c8cfd049a9e5d1bdefe0acd6e7cb2403e56effebc912cb936f4bb8eb9128d372bed8  mobile-broadband-provider-info-20261111.tar.xz
+"

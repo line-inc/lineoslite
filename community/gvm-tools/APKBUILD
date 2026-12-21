@@ -1,0 +1,39 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=gvm-tools
+# follow the same version of py3-gvm
+pkgver=26.1.2
+pkgrel=0
+pkgdesc="Collection of tools for remote controlling a OpenVAS / Greenbone"
+url="https://github.com/greenbone/gvm-tools"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="python3 py3-gvm py3-lxml"
+makedepends="py3-gpep517 py3-installer py3-poetry-core py3-wheel py3-hatchling"
+checkdepends="py3-gvm py3-pytest"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/greenbone/gvm-tools/archive/refs/tags/v$pkgver.tar.gz"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	# outdated snapshot compare
+	.testenv/bin/python3 -m pytest --ignore tests/test_parser.py
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+	mkdir -p "$pkgdir"/usr/share/$pkgname/scripts
+	cp $builddir/scripts/*.py "$pkgdir"/usr/share/$pkgname/scripts/
+}
+
+sha512sums="
+af4dc0137f00f4f9059bb1ad3c229ec383f6715ae3765a109484be0a34057921590e79d8bcac405129e8477cec998a1420293955388fa68058c3817b3b95c126  gvm-tools-26.1.2.tar.gz
+"

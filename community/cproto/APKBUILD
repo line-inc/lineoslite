@@ -1,0 +1,37 @@
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: John Vogel <jvogel@stygian.me>
+maintainer="John Vogel <jvogel@stygian.me>"
+pkgname=cproto
+pkgver=4.8a
+pkgrel=0
+pkgdesc="Generate C function prototypes from C source code"
+url="https://invisible-island.net/cproto/"
+arch="all"
+license="LicenseRef-$pkgname-Public-Domain"
+makedepends="bison flex"
+checkdepends="diffutils"
+subpackages="$pkgname-doc"
+source="https://invisible-mirror.net/archives/cproto/cproto-$pkgver.tgz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+14a2cc6508e16a064b94f339af3e157188505097e1a3f8eeab5187e2b084ce6131761df36debef6f0f7de7ae7338252bac02e7adb4731f3d0d50827c2c5f9f12  cproto-4.8a.tgz
+"

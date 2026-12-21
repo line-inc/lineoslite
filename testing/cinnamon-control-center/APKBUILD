@@ -1,0 +1,42 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=cinnamon-control-center
+pkgver=6.8.1
+pkgrel=0
+pkgdesc="Collection of configuration plugins used in cinnamon-settings (fork of gnome-control-center)"
+url="https://github.com/linuxmint/cinnamon-control-center"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="
+	cinnamon-desktop-dev
+	cinnamon-menus-dev
+	colord-dev
+	libgudev-dev
+	libnma-dev
+	libnotify-dev
+	libwacom-dev
+	meson
+	modemmanager-dev
+	networkmanager-dev
+	polkit-dev
+	upower-dev
+	"
+subpackages="$pkgname-dev"
+source="https://github.com/linuxmint/cinnamon-control-center/archive/$pkgver/cinnamon-control-center-$pkgver.tar.gz"
+
+build() {
+	abuild-meson \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+6e21382c5e2226f5a4049fb845e2c43731ada985da6411da3400bdab6ba61bfa6002b48618182cbdeb5c0e9dcbe193433aab11bbfe4729bea3ccbe0092ac2164  cinnamon-control-center-6.8.1.tar.gz
+"

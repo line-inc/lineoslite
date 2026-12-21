@@ -1,0 +1,42 @@
+maintainer="Michał Polański <michal@polanski.me>"
+pkgname=gfold
+pkgver=2026.9.0
+pkgrel=0
+pkgdesc="CLI tool to help keep track of Git repositories"
+url="https://github.com/nickgerace/gfold"
+license="Apache-2.0"
+arch="all"
+makedepends="cargo cargo-auditable"
+subpackages="$pkgname-doc"
+source="https://github.com/nickgerace/gfold/archive/$pkgver/gfold-$pkgver.tar.gz
+	rustix.patch
+	"
+options="net" # Cargo crates
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen
+
+	target/release/gfold --generate-man
+}
+
+check() {
+	git init # needed for the integration test
+	cargo test --frozen --workspace
+}
+
+package() {
+	install -Dm755 target/release/$pkgname -t "$pkgdir"/usr/bin/
+
+	install -Dm644 $pkgname.1 -t "$pkgdir"/usr/share/man/man1/
+}
+
+sha512sums="
+e36150b486e693a103b50a1894ce5c752b4d9e4139ccac7345ba791d36b365b7688643bc48b2e957735bfc05e80c92c9939fae28ae990b21cbd11f1bc11d5e1c  gfold-2026.9.0.tar.gz
+654fbadf7790a73775f801915cf29c01bcf7502b90701ab53221964a40280f5fc40e9b9b53f3f02a95223748c7a8c2f0b25dc4e2a272dc6386bfbce2fe605e08  rustix.patch
+"

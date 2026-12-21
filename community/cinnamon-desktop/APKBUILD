@@ -1,0 +1,37 @@
+# Contributor: Clayton Craft <clayton@craftyguy.net>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=cinnamon-desktop
+pkgver=6.8.1
+pkgrel=0
+pkgdesc="Library providing shared API for Cinnamon applications"
+arch="all"
+url="https://github.com/linuxmint/cinnamon-desktop"
+license="GPL-2.0-only"
+makedepends="
+	accountsservice-dev
+	dconf-dev
+	eudev-dev
+	gobject-introspection-dev
+	gtk+3.0-dev
+	iso-codes-dev
+	libxkbfile-dev
+	meson
+	pulseaudio-dev
+	xkeyboard-config-dev
+	"
+subpackages="$pkgname-dev $pkgname-lang"
+source="https://github.com/linuxmint/cinnamon-desktop/archive/$pkgver/cinnamon-desktop-$pkgver.tar.gz"
+options="!check"  # no tests
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+7ded5fe5c476405d5723b8e908bbe4bcd7f8b5b60c34b8e1dd9946bce46bf486769b3c841749b9db393a9d3130ec9e71c6401f0e6fca956c26f42b4a4471a96d  cinnamon-desktop-6.8.1.tar.gz
+"

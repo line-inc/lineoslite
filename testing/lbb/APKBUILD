@@ -1,0 +1,34 @@
+# Contributor: Sean E. Russell <ser@ser1.net>
+# Maintainer: Sean E. Russell <ser@ser1.net>
+pkgname=lbb
+pkgver=0.10.4
+pkgrel=8
+pkgdesc="lbb is a CLI address book application for CardDAV servers and vcard directries."
+url="https://git.sr.ht/~ser/lbb"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="go"
+subpackages="$pkgname-doc"
+options="net"
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~ser/lbb/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-v$pkgver"
+
+build() {
+	go build -ldflags "-X main.Version=v$pkgver" -v .
+}
+
+check() {
+	[ "$(./lbb version)" = "lbb v$pkgver" ]
+}
+
+package() {
+	install -Dm755 lbb -t "$pkgdir"/usr/bin/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/"$pkgname"/
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/"$pkgname"/
+	install -Dm644 CHANGELOG.md -t "$pkgdir"/usr/share/doc/"$pkgname"/
+	install -Dm644 config-sample.json -t "$pkgdir"/usr/share/doc/"$pkgname"/
+}
+
+sha512sums="
+9c720878be18311b6765e88a8d8a89842a20b76d2d630ceb339d19178989ec86febfe8f8702cd1b766f4c96e47080d2f7663e94a00e4ed29e1a2833f44ae290a  lbb-0.10.4.tar.gz
+"

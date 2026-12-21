@@ -1,0 +1,90 @@
+# Contributor: Valery Kartel <valery.kartel@gmail.com>
+# Contributor: Carlo Landmeter <clandmeter@alpinelinux.org>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=ntfs-3g
+pkgver=2026.11.23
+pkgrel=0
+pkgdesc="Stable, full-featured, read-write NTFS"
+url="https://www.tuxera.com/company/open-source/"
+arch="all"
+license="GPL-2.0-only"
+options="!check" # No test suite
+makedepends="attr-dev util-linux-dev linux-headers"
+subpackages="
+	$pkgname-static
+	$pkgname-doc
+	$pkgname-dev
+	$pkgname-libs
+	$pkgname-progs
+	"
+source="http://tuxera.com/opensource/ntfs-3g_ntfsprogs-$pkgver.tgz"
+
+# secfixes:
+#   2026.11.23-r0:
+#     - GHSA-pc48-m7cx-qf72
+#     - GHSA-x98j-3g35-f59x
+#     - GHSA-jcjj-9262-6j6p
+#     - GHSA-xrvx-6jrp-4q3x
+#     - GHSA-2c97-47cr-9xr8
+#     - GHSA-wf3w-fjjg-x4w3
+#     - GHSA-mc3c-983p-wqm8
+#     - GHSA-r6xj-6488-p8mv
+#   2026.7.7-r0:
+#     - CVE-2026-42616
+#     - CVE-2026-42617
+#     - CVE-2026-42618
+#     - CVE-2026-46569
+#     - CVE-2026-46570
+#     - CVE-2026-46571
+#     - CVE-2026-46572
+#     - CVE-2026-56135
+#     - CVE-2026-56136
+#   2026.2.25-r0:
+#     - CVE-2026-40706
+#   2022.10.3-r0:
+#     - CVE-2022-40284
+#   2022.5.17-r0:
+#     - CVE-2021-46790
+#     - CVE-2022-30783
+#     - CVE-2022-30784
+#     - CVE-2022-30785
+#     - CVE-2022-30786
+#     - CVE-2022-30787
+#     - CVE-2022-30788
+#     - CVE-2022-30789
+#   2017.3.23-r2:
+#     - CVE-2019-9755
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--infodir=/usr/share/info
+	make
+}
+
+package() {
+	pkgdesc="$pkgdesc (driver)"
+
+	# the installation step detects /usr-merge, and forces install
+	# to /lib regardless of prefix. This line and the mv below could
+	# be removed once tsc#73 is implemented
+	mkdir -p "$pkgdir"/lib
+	make -j1 DESTDIR="$pkgdir" LDCONFIG=: install
+	ln -s /bin/ntfs-3g "$pkgdir"/sbin/mount.ntfs
+	mv "$pkgdir"/lib/* "$pkgdir"/usr/lib/
+}
+
+progs() {
+	pkgdesc="$pkgdesc (utilities)"
+
+	amove usr/bin
+	amove usr/sbin
+}
+
+sha512sums="
+dff57ca33edbfac9f77decee79bc763602244f84ba5a5f2b17003c8436bb1b9f8530bc549e82df031721b9cc05bd0ee048d57af3ce3688f9ee1c3c215ad5dddd  ntfs-3g_ntfsprogs-2026.11.23.tgz
+"

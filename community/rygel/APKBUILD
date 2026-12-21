@@ -1,0 +1,43 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=rygel
+pkgver=46.1
+pkgrel=0
+pkgdesc="UPnP AV MediaServer and MediaRenderer"
+url="https://gnome.pages.gitlab.gnome.org/rygel/"
+arch="all"
+license="LGPL-2.1-or-later"
+depends="py3-yaml"
+makedepends="
+	gst-editing-services-dev
+	gtk4.0-dev
+	gupnp-av-dev
+	gupnp-dev
+	gupnp-dlna-dev
+	libgee-dev
+	libmediaart-dev
+	meson
+	py3-docutils
+	vala
+	"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-lang $pkgname-systemd"
+source="https://download.gnome.org/sources/rygel/${pkgver%.*}/rygel-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		-Dsystemd-user-units-dir=/usr/lib/systemd/user \
+		-Dtests="$(want_check && echo true || echo false)" \
+		output .
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+186db4a17dfbeb5ba67300265c7d33e9afb9f6d5658969c6fa611da6e23c34fd6a3f0d7600ba468f63649a05ca462883018f43478d181d9008d58821e2e726a7  rygel-46.1.tar.xz
+"

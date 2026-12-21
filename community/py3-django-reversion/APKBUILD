@@ -1,0 +1,40 @@
+# Contributor: Alex Denes <caskd@redxen.eu>
+# Maintainer: Wen Heping <wenhepingalpine@sohu.com>
+_pkgname=django-reversion
+pkgname="py3-$_pkgname"
+pkgver=6.3.0
+pkgrel=0
+pkgdesc="Extension to the Django web framework that provides version control for model instances"
+url="https://github.com/etianen/django-reversion"
+arch="noarch"
+license="BSD-3-Clause"
+depends="
+	py3-django
+"
+makedepends="py3-gpep517 py3-setuptools_scm"
+checkdepends="
+	py3-psycopg2
+"
+options="!check" # test suite expects module to be installed during tests
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/d/django_reversion/django_reversion-$pkgver.tar.gz"
+builddir="$srcdir/django_reversion-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 tests/manage.py test tests
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/django_reversion-$pkgver-py3-none-any.whl
+}
+
+sha512sums="
+a154a5675fbdce477f7660bf61ba0946b2d1d57f649d98ea6d2bbd18949c63d2315a50bcf1e59f9830e92e3d2fd0e6a89cb0e97dea46bc996fbd8a9648de481b  django_reversion-6.3.0.tar.gz
+"

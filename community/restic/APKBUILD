@@ -1,0 +1,60 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Sören Tempel <soeren+alpine@soeren-tempel.net>
+pkgname=restic
+pkgver=0.20.0
+pkgrel=0
+pkgdesc="Fast, secure, efficient backup program"
+url="https://restic.net/"
+arch="all"
+license="BSD-2-Clause"
+makedepends="go"
+checkdepends="python3"
+options="net chmod-clean"
+subpackages="$pkgname-doc $pkgname-bash-completion $pkgname-zsh-completion $pkgname-fish-completion"
+source="
+	https://github.com/restic/restic/releases/download/v$pkgver/restic-$pkgver.tar.gz
+	0001-TestFileChanged-s390x.patch
+	"
+
+prepare() {
+	default_prepare
+
+	# https://github.com/golang/go/issues/82324
+	# x/sys/unix: ppc64x syscall trampolines jump to a global entry point
+	# without setting R12, so PIE binaries crash at startup
+	#
+	# TODO: Drop this once Restic updates its golang.org/x/sys dependency.
+	if [ "$(go list -m -f '{{.Version}}' golang.org/x/sys)" = "v0.49.0" ]; then
+		go get golang.org/x/sys@v0.50.0
+	fi
+}
+
+build() {
+	go build -v ./cmd/...
+}
+
+check() {
+	RESTIC_TEST_FUSE=0 make test
+}
+
+package() {
+	install -Dm755 $pkgname "$pkgdir"/usr/bin/$pkgname
+
+	local man
+	for man in doc/man/*.?; do
+		install -Dm644 "$man" \
+			"$pkgdir"/usr/share/man/man${man##*.}/${man##*/}
+	done
+
+	install -Dm644 doc/bash-completion.sh \
+		"$pkgdir"/usr/share/bash-completion/completions/$pkgname
+	install -Dm644 doc/zsh-completion.zsh \
+		"$pkgdir"/usr/share/zsh/site-functions/_$pkgname
+	install -Dm644 doc/fish-completion.fish \
+		"$pkgdir"/usr/share/fish/vendor_completions.d/$pkgname.fish
+}
+
+sha512sums="
+e5a8a64fd15216308284d7a698bd588c0803382e818fb04e8f874b8737bcea7549019bf3858bb7927bc89ec3f137ee01c6006f6284421a0a48f760bef37d53cf  restic-0.20.0.tar.gz
+bd7e70c261dcb742e613912c761c964476da8d108b0efcb3b854a67498fe45e8b728dc4a7da493ee5b942bdcc6e2270d6c90209960701968ef96cbc30311ce65  0001-TestFileChanged-s390x.patch
+"

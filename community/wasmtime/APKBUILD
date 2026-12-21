@@ -1,0 +1,88 @@
+# Contributor: Patrycja Rosa <alpine@ptrcnull.me>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=wasmtime
+pkgver=50.0.1
+pkgrel=0
+pkgdesc="Fast and secure runtime for WebAssembly"
+url="https://wasmtime.dev/"
+arch="all !armv7 !armhf" # arm*: runs out of memory during build
+license="Apache-2.0"
+depends_dev="libwasmtime=$pkgver-r$pkgrel"
+makedepends="
+	cargo
+	cargo-auditable
+	chrpath
+	cmake
+	git
+	rust-wasm
+	samurai
+	zstd-dev
+	"
+subpackages="libwasmtime-static libwasmtime $pkgname-dev"
+source="https://github.com/bytecodealliance/wasmtime/releases/download/v$pkgver/wasmtime-v$pkgver-src.tar.gz
+	cargo-auditable.patch
+	system-zstd.patch
+	emudhra.patch
+	"
+builddir="$srcdir/wasmtime-v$pkgver-src"
+# net: fetch dependencies
+# check: thread 'main' panicked at src/cargo/ops/cargo_compile/mod.rs:933:14: packages downloaded: failed to download `windows-sys v0.52.0`
+# (attempting to make an HTTP request, but --frozen was specified)
+options="!check net"
+
+
+prepare() {
+	default_prepare
+
+	git init -q
+	# can't patch deps with vendor dir
+	rm -fv .cargo/config.toml
+	rm -rf vendor
+
+	# Rust target triple.
+	local target=$(rustc -vV | sed -n 's/host: //p')
+
+	# Build against system-provided libs
+	mkdir -p .cargo
+	cat >> .cargo/config.toml <<-EOF
+		[target.$target]
+		zstd = { rustc-link-lib = ["zstd"] }
+	EOF
+
+	cargo fetch --target="$CTARGET" --locked
+
+	# Work around type mismatch bug expected `u32`, found `u64` on s390x in rustix-linux-procfs
+	sed -i 's/if f_type != FsWord::from(PROC_SUPER_MAGIC)/if FsWord::from(f_type) != FsWord::from(PROC_SUPER_MAGIC)/' \
+		"$CARGO_HOME"/registry/src/*/rustix-linux-procfs-*/src/lib.rs
+}
+
+build() {
+	cargo auditable build --frozen --release
+	cargo auditable build --frozen --release -p wasmtime-c-api
+	cmake -G Ninja -B build-capi -S crates/c-api \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build-capi
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -Dm755 target/release/wasmtime -t "$pkgdir"/usr/bin/
+	# remove gigantic useless rpath to /usr/lib
+	chrpath -d target/release/libwasmtime.so
+	install -Dm644 target/release/libwasmtime.so -t "$pkgdir"/usr/lib/
+	cmake --install build-capi --prefix="$pkgdir"/usr
+}
+
+libwasmtime() {
+	amove usr/lib
+}
+
+sha512sums="
+54d72dfcf627e7d076752c48323b1e684fd9de702c04421452c24d6f5b2dd4de476cb0e5ad96d68d4128fff58387d9b0c37933dccb24367e0d2e8c6ef11c5eaf  wasmtime-v50.0.1-src.tar.gz
+d11691ed6b41b5cbdb325c9d2f2cad3972b3e275c4cff45a32e0795b27fae7acae474dc1d3d4cb81dcab753e67485b4597eb92270365e7e16cc9d614622302e0  cargo-auditable.patch
+458cc6d2aea7ae9b5b5e8ea1b6bc7669864b310a193033738b8b0afe96c8bce876f3ba94b8cf5c3a9c54d17abb5923be72908e747ad5a1290390517b25607707  system-zstd.patch
+effd79822072eaa6ac85c27c70375c7ebe2974a01ac361a991e755e6808caa6f6c488260377966d94bbc67a80e0330a0f26244f7a7cd51c01940859951960320  emudhra.patch
+"

@@ -1,0 +1,51 @@
+From 31359a314adb12b3b5a9fa787fa33ed66e9e0577 Mon Sep 17 00:00:00 2001
+From: John Vogel <jvogel4@stny.rr.com>
+Date: Sat, 12 Oct 2024 12:31:08 -0400
+Subject: [PATCH 2/3] add include for basename
+
+---
+ daemon/automount.c    | 2 +-
+ daemon/master.c       | 1 +
+ modules/lookup_file.c | 1 +
+ 3 files changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/daemon/automount.c b/daemon/automount.c
+index 360ff20b..82303cc0 100644
+--- a/daemon/automount.c
++++ b/daemon/automount.c
+@@ -33,7 +33,7 @@
+ #include <sys/time.h>
+ #include <sys/resource.h>
+ #include <sys/poll.h>
+-#include <dirent.h>
++#include <libgen.h>
+ #include <sys/vfs.h>
+ #include <sys/utsname.h>
+ #ifdef WITH_SYSTEMD
+diff --git a/daemon/master.c b/daemon/master.c
+index f1df8073..35f0325f 100644
+--- a/daemon/master.c
++++ b/daemon/master.c
+@@ -25,6 +25,7 @@
+ #include <sys/types.h>
+ #include <sys/stat.h>
+ #include <ctype.h>
++#include <libgen.h>
+ #include "automount.h"
+ 
+ /* The root of the map entry tree */
+diff --git a/modules/lookup_file.c b/modules/lookup_file.c
+index 99f2e21b..0a39a7f0 100644
+--- a/modules/lookup_file.c
++++ b/modules/lookup_file.c
+@@ -20,6 +20,7 @@
+ #include <time.h>
+ #include <ctype.h>
+ #include <signal.h>
++#include <libgen.h>
+ #include <sys/param.h>
+ #include <sys/types.h>
+ #include <sys/stat.h>
+-- 
+2.56.0
+

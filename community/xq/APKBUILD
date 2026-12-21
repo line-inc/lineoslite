@@ -1,0 +1,32 @@
+# Contributor: Jakob Meier <comcloudway@ccw.icu>
+# Maintainer: Jakob Meier <comcloudway@ccw.icu>
+pkgname=xq
+pkgver=1.5.1
+pkgrel=0
+pkgdesc="Command-line XML and HTML beautifier and content extractor"
+url="https://github.com/sibprogrammer/xq"
+arch="all"
+license="MIT"
+makedepends="go"
+subpackages="$pkgname-doc"
+source="https://github.com/sibprogrammer/xq/archive/v$pkgver/xq-$pkgver.tar.gz"
+options="net"
+
+build() {
+	go build
+}
+
+check() {
+	PAGER= go test -coverprofile=coverage.txt -covermode=atomic -v ./...
+}
+
+package() {
+	install -Dm755 xq $pkgdir/usr/bin/xq
+	install -Dm644 README.md "$pkgdir/usr/share/doc/xq/README"
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+	install -Dm644 docs/xq.man $pkgdir/usr/share/man/man1/xq.1
+}
+
+sha512sums="
+016b17a6e6e39819c3a309c173ff31a5e0ead2439fdd51766ec0ee5d8c789bc6f7fe65ee2f75252a0d493c594c4aa63f3fb3ea59f6054d4807a6c22d07e8a559  xq-1.5.1.tar.gz
+"

@@ -1,0 +1,68 @@
+# Contributor: omni <omni+alpine@hack.org>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=ruby-xmlrpc
+_gemname=xmlrpc
+pkgver=0.3.5
+pkgrel=0
+pkgdesc="XMLRPC library for Ruby"
+url="https://github.com/ruby/xmlrpc"
+arch="noarch"
+license="BSD-2-Clause"
+depends="
+	ruby
+	ruby-rexml
+	ruby-webrick
+	"
+checkdepends="
+	ruby-rake
+	ruby-test-unit
+	"
+makedepends="ruby-rdoc"
+subpackages="$pkgname-doc"
+source="https://github.com/ruby/xmlrpc/archive/v$pkgver/ruby-xmlrpc-$pkgver.tar.gz
+	gemspec.patch
+	"
+builddir="$srcdir/$_gemname-$pkgver"
+
+prepare() {
+	default_prepare
+	sed -i -e '/require .bundler/d' -e '/^release_task = /,$d' Rakefile
+
+	# Requires gem rack-test which we don't have in aports yet.
+	rm test/test_rack_server.rb
+}
+
+build() {
+	gem build $_gemname.gemspec
+}
+
+check() {
+	rake test
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+
+	gem install \
+		--local \
+		--build-root "$pkgdir" \
+		--document ri \
+		--verbose \
+		$_gemname
+
+	# Remove unnessecary files
+	cd "$gemdir"
+	rm -r build_info cache extensions
+	rmdir plugins || true
+}
+
+doc() {
+	pkgdesc="$pkgdesc (ri docs)"
+
+	amove "$(ruby -e 'puts Gem.default_dir')/doc"
+}
+
+sha512sums="
+81fcd140770fc8a8cb6add9a5fd5a21b8d322daf58aea2e9e53736d0ec9dde32f45fbd64b0f43f0c05a0df09d755d4b45c108563cac530dacf0b8bac5051fe66  ruby-xmlrpc-0.3.5.tar.gz
+b624f493152690b35e8426b87de63f8c26720e1770d3581d018fcd15c3480455784f39a7ee05291bdb052b0766dd325dfda96f12ad5c0823880320a1b2a2eef2  gemspec.patch
+"

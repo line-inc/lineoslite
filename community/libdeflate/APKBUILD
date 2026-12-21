@@ -1,0 +1,50 @@
+# Contributor: Holger Jaekel <holger.jaekel@gmx.de>
+maintainer="Holger Jaekel <holger.jaekel@gmx.de>"
+pkgname=libdeflate
+pkgver=1.26
+pkgrel=0
+pkgdesc="Library for fast, whole-buffer DEFLATE-based compression and decompression"
+url="https://github.com/ebiggers/libdeflate"
+arch="all"
+license="MIT"
+makedepends="
+	cmake
+	samurai
+	"
+checkdepends="
+	zlib-dev
+	"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-utils
+	"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/ebiggers/libdeflate/archive/refs/tags/v$pkgver.tar.gz
+	"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DLIBDEFLATE_BUILD_TESTS="$(want_check && echo ON || echo OFF)" \
+		-DLIBDEFLATE_USE_SHARED_LIB=ON
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build -j 4
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+utils() {
+	pkgdesc="Command line utilities for the DEFLATE library"
+	amove usr/bin
+}
+
+sha512sums="
+06605eabce8635b82e03863c87b515696d08b8a1fc36b746b44b660989613d2ebd6ca1bb13dd0f88244846894dbf5a15169dd443c34dcda64e960fdbd08a8d3b  libdeflate-1.26.tar.gz
+"

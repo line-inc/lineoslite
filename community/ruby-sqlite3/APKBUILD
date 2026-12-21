@@ -1,0 +1,52 @@
+# Contributor: Will Sinatra <wpsinatra@gmail.com>
+# Maintainer: Will Sinatra <wpsinatra@gmail.com>
+pkgname=ruby-sqlite3
+_gemname=${pkgname#ruby-}
+pkgver=2.10.2
+pkgrel=1
+pkgdesc="Ruby bindings for SQLite3"
+url="https://rubygems.org/gems/sqlite3"
+arch="all"
+license="BSD-3-Clause"
+makedepends="ruby-dev sqlite-dev"
+depends="ruby ruby-mini_portile2"
+checkdepends="ruby-rake ruby-bundler"
+source="$pkgname-$pkgver.tar.gz::https://github.com/sparklemotion/sqlite3-ruby/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/sqlite3-ruby-$pkgver"
+options="!check" # requires rubocop
+
+build() {
+	gem build $_gemname.gemspec
+	gem install \
+		--local \
+		--build-root dist \
+		--no-document \
+		--verbose \
+		$_gemname-$pkgver.gem -- \
+			--enable-system-libraries
+}
+
+check() {
+	rake
+}
+
+package() {
+	local gemdir="$pkgdir/$(ruby -e 'puts Gem.default_dir')"
+	local geminstdir="$gemdir/gems/$_gemname-$pkgver"
+
+	mkdir -p "$pkgdir"
+	cp -r dist/* "$pkgdir"/
+
+	# Remove unnecessary files...
+	cd "$gemdir"
+	rm -r build_info cache doc
+	rmdir plugins || true
+	find extensions/ -name mkmf.log -delete
+
+	cd "$geminstdir"
+	rm -r ext ./*.md ./*.yml .gemtest
+}
+
+sha512sums="
+ddc67bfbcadb4c05b9a9f95d932ba1c64471b8f6a15356075a3e0006336d5f54b896f720f4a2ca5021211564a35d15fd4b658e4f98bbd8067bc7eaf1f257632f  ruby-sqlite3-2.10.2.tar.gz
+"

@@ -1,0 +1,30 @@
+# Contributor: Bartłomiej Piotrowski <bpiotrowski@alpinelinux.org>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=fsarchiver
+pkgver=0.8.9
+pkgrel=0
+pkgdesc="Safe and flexible file-system backup and deployment tool"
+options="!check" # No testsuite
+arch="all"
+url="https://www.fsarchiver.org/"
+license="GPL-2.0-or-later"
+makedepends="linux-headers attr-dev bzip2-dev e2fsprogs-dev lz4-dev lzo-dev
+	xz-dev libgcrypt-dev zlib-dev zstd-dev"
+subpackages="$pkgname-doc"
+source="https://github.com/fdupoux/fsarchiver/releases/download/$pkgver/fsarchiver-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+bd491f3a60a7129ec78a3aa46f78944124a5809671c75b88f2a5d980331729a97af360522ad8fca645ee56956889f4a1cb607635e7d8936da02a708fb7fd4c2f  fsarchiver-0.8.9.tar.gz
+"

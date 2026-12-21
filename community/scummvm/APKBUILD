@@ -1,0 +1,55 @@
+# Contributor: Thomas Kienlen <kommander@laposte.net>
+# Maintainer: Thomas Kienlen <kommander@laposte.net>
+pkgname=scummvm
+pkgver=2026.3.0
+pkgrel=0
+pkgdesc="Engine for several graphical adventure games"
+url="https://www.scummvm.org/"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="
+	alsa-lib-dev
+	faad2-dev
+	flac-dev
+	fluidsynth-dev
+	freetype-dev
+	giflib-dev
+	glu-dev
+	jpeg-dev
+	libmad-dev
+	libmpeg2-dev
+	libogg-dev
+	libpng-dev
+	libtheora-dev
+	libvorbis-dev
+	sdl2-dev
+	zlib-dev
+	"
+subpackages="$pkgname-doc"
+source="
+	https://downloads.scummvm.org/frs/scummvm/$pkgver/scummvm-$pkgver.tar.gz
+	disable-forbidden.patch
+	debug-format.patch
+	"
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--enable-all-engines \
+		--enable-release
+	make
+}
+
+check() {
+	make test
+}
+
+package() {
+	make install DESTDIR="$pkgdir"
+}
+
+sha512sums="
+422af172fb8f9027344a1432cd20790dd48ef76a9f24fa02c18a70cea7d09072a1e329684956e8136ac5d275be0668d0e2848386a342d0fa6f27ae1688820df7  scummvm-2026.3.0.tar.gz
+8b47700b5d5e19ea3039a007c577bd14019c7c876f545f47bea94ac9b9be924b83d0c0c3cd092730c62260e64b31a282f8bcdd44856743f0fd6cec2a2a330aad  disable-forbidden.patch
+4e0d039907b7c0e5cc01921c6ce5db466bad4f60cd8150153b84f0cf4078655d01f1736036c7cc84fe156156d02b94c0160b0a1e478667a1ea4f22a3e842c8f3  debug-format.patch
+"

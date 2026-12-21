@@ -1,0 +1,47 @@
+# Contributor: Alex Ungur <alexaandru@gmail.com>
+maintainer="Alex Ungur <alexaandru@gmail.com>"
+pkgname=bustle
+pkgver=0.14.0
+pkgrel=0
+pkgdesc="Draw sequence diagrams of D-Bus traffic"
+url="https://gitlab.gnome.org/World/bustle"
+license="LGPL-2.1-or-later"
+arch="all"
+makedepends="
+	cargo
+	cargo-auditable
+	cmake
+	desktop-file-utils
+	gdk-pixbuf-dev
+	gtk4.0-dev
+	libadwaita-dev
+	meson
+"
+subpackages="$pkgname-lang $pkgname-doc"
+source="https://gitlab.gnome.org/World/bustle/-/archive/$pkgver/bustle-$pkgver.tar.gz
+	frozen-auditable.patch
+	"
+
+prepare() {
+	default_prepare
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	abuild-meson build
+	meson compile -C build
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install -C build
+	install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+sha512sums="
+325d6522610433ff9fd0defb6a93fd995c0d5419283da497ea2bcb430c6990dcf37a30591d588d017c08f7ae5aff961f418ff3988555c519c7fb868306465fad  bustle-0.14.0.tar.gz
+27e5ec7b9c565deca3609d55298fc3f53e9a7cdb53de15b792c06b85ae31d104869d9e40ab8f1e5b7337c113a2eaec38c4212314195452a3a22e73c1c65fac92  frozen-auditable.patch
+"

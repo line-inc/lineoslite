@@ -1,0 +1,44 @@
+# Contributor: Patrycja Rosa <alpine@ptrcnull.me>
+# Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
+pkgname=yoshimi
+pkgver=2.3.6.5
+pkgrel=0
+pkgdesc="Sophisticated software synthesizer"
+url="https://yoshimi.github.io/"
+arch="all"
+license="GPL-2.0-or-later"
+depends="fltk-fluid"
+makedepends="
+	alsa-lib-dev
+	argp-standalone
+	cairo-dev
+	cmake
+	fftw-dev
+	fltk-dev
+	fontconfig-dev
+	jack-dev
+	lv2-dev
+	mesa-dev
+	mxml-dev
+	readline-dev
+	samurai
+	"
+subpackages="$pkgname-doc"
+source="https://github.com/Yoshimi/yoshimi/archive/$pkgver/yoshimi-$pkgver.tar.gz"
+options="!check" # not sure if they even exist
+
+build() {
+	cmake -B build -G Ninja -S src \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+0e66a4a2616474c0a2f81ea5cec835740d4b0703be720833ec9f7dad2870f002c17ad1555b6d63783bcf0ecaca780431102b3f13693153e674734f3b7753887e  yoshimi-2.3.6.5.tar.gz
+"

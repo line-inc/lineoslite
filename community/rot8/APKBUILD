@@ -1,0 +1,34 @@
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=rot8
+pkgver=1.0.1
+pkgrel=2
+pkgdesc="A screen rotation daemon"
+arch="all"
+url="https://github.com/efernau/rot8"
+license="MIT"
+options="!check net" # No testsuite
+makedepends="rust cargo cargo-auditable"
+subpackages="$pkgname-doc"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/efernau/rot8/archive/refs/tags/v$pkgver.tar.gz
+	rot8-cargo.lock
+	"
+
+prepare() {
+	default_prepare
+	cp "$srcdir"/rot8-cargo.lock "$builddir"/Cargo.lock
+	cargo fetch --locked
+}
+
+build() {
+	cargo auditable build --frozen --release --all-features
+}
+
+package() {
+	install -Dm755 "$builddir"/target/release/rot8 "$pkgdir/usr/bin/rot8"
+	install -Dm644 "$builddir"/LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+sha512sums="
+7921a77ddf227da82f6f7728746aec4a6b64e5f96af914bf7b7db86a9853e65cb0169816061f72839878929abdd799f8831ce6a9333333d753015f763628a867  rot8-1.0.1.tar.gz
+367848d373159e0f77ab7a079d6eb0a49401119f64791f21763b375d370ff44ce6ce73996579acf86e9b9c9fe3441fcc3f6e4275977a9b3f49edf7cb5b794e31  rot8-cargo.lock
+"

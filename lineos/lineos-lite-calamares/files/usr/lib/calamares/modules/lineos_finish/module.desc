@@ -1,0 +1,6 @@
+# LineOS Lite installer step - Line Inc. (https://lineinc.ro)
+---
+type:       "job"
+name:       "lineos_finish"
+interface:  "python"
+script:     "main.py"

@@ -1,0 +1,40 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=confuse
+pkgver=3.4
+pkgrel=0
+pkgdesc="C library for parsing configuration files"
+url="https://github.com/libconfuse/libconfuse"
+arch="all"
+license="ISC"
+makedepends="flex bison"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+source="https://github.com/libconfuse/libconfuse/releases/download/v$pkgver/confuse-$pkgver.tar.xz"
+
+# secfixes:
+#   3.4-r0:
+#     - CVE-2022-40320
+#   3.2.2-r0:
+#     - CVE-2018-14447
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--enable-shared \
+		--enable-static \
+		--disable-nls
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+3b53b8bbda339f8af479219f39a14b0772e33236b2f3cd6f2cf022b03bd8a580d2dd7595232cf0524b03a5d8884ca7481bdb33c49d15b5d0ee044af5add4011f  confuse-3.4.tar.xz
+"

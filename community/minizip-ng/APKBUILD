@@ -1,0 +1,59 @@
+# Contributor: Lauren N. Liberda <lauren@selfisekai.rocks>
+# Maintainer: Duncan Bellamy <dunk@denkimushi.com>
+pkgname=minizip-ng
+pkgver=4.2.2
+pkgrel=0
+pkgdesc="zlib-ng fork of minizip"
+url="https://github.com/zlib-ng/minizip-ng"
+arch="all"
+license="Zlib"
+makedepends="
+	bzip2-dev
+	cmake
+	gtest-dev
+	ninja
+	openssl-dev
+	python3
+	xz-dev
+	zstd-dev
+	zlib-ng-dev
+	"
+subpackages="$pkgname-dev"
+source="
+	https://github.com/zlib-ng/minizip-ng/archive/refs/tags/$pkgver/minizip-ng-$pkgver.tar.gz
+	"
+# probably riscv64 kernel problem
+# https://gitlab.alpinelinux.org/alpine/aports/-/merge_requests/61939
+[ "$CARCH" = "riscv64" ] && options="!check"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		CMAKE_CROSSOPTS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build -G Ninja \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+		-DMZ_BUILD_TESTS=ON \
+		-DMZ_BUILD_UNIT_TESTS=ON \
+		-DMZ_COMPAT=ON \
+		-DMZ_FETCH_LIBS=OFF \
+		-DMZ_LIB_SUFFIX=-ng \
+		$CMAKE_CROSSOPTS
+	cmake --build build
+}
+
+check() {
+	cd build
+	ctest -j1
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+247e8e6a022dccfb19e1e2239e024adebbef4cba88c433997d41f3dd0cb9b09003fdcc0a77675ae1885b2ad7ec34c7fe222f7fc4ffda08b2ecf5de3f5d7d8262  minizip-ng-4.2.2.tar.gz
+"

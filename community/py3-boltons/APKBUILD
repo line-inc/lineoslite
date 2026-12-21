@@ -1,0 +1,43 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Maintainer: Wen Heping <wenhepingalpine@sohu.com>
+pkgname=py3-boltons
+pkgver=26.2.0
+pkgrel=0
+pkgdesc="Bolted-on functionality for python3"
+url="https://github.com/mahmoud/boltons"
+arch="noarch"
+license="BSD-3-Clause"
+depends="python3"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	py3-flit-core
+	"
+checkdepends="py3-pytest-xdist py3-pytest-cov"
+subpackages="$pkgname-pyc"
+source="
+	$pkgname-$pkgver.tar.gz::https://github.com/mahmoud/boltons/archive/$pkgver.tar.gz
+	"
+builddir="$srcdir/boltons-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest -n auto
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+00d09d9ac1e7f08b494ef4c4123fc3ad346d8ea83bf80502359c95ae62f815b1e395f6d282d8e67fbf5893bb1b4094060f401883bd01195a25e6607fe9492a0d  py3-boltons-26.2.0.tar.gz
+"

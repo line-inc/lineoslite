@@ -1,0 +1,70 @@
+# Contributor: Leo <thinkabit.ukim@gmail.com>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=fd
+pkgver=10.5.1
+pkgrel=0
+pkgdesc="Simple, fast, user-friendly alternative to find"
+url="https://github.com/sharkdp/fd"
+arch="all"
+license="MIT OR Apache-2.0"
+makedepends="
+	cargo
+	cargo-auditable
+	jemalloc-dev
+	"
+checkdepends="coreutils"
+options="net"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/sharkdp/fd/archive/v$pkgver/fd-$pkgver.tar.gz
+	001-default-env-color.patch
+	002-enable-jemalloc.patch
+	"
+
+export CARGO_PROFILE_RELEASE_OPT_LEVEL="z"
+
+prepare() {
+	default_prepare
+
+	# Build against system-provided libs
+	mkdir -p .cargo
+	cat >> .cargo/config.toml <<-EOF
+
+		[target.$CHOST]
+		jemalloc = { rustc-link-lib = ["jemalloc"] }
+	EOF
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --frozen --release
+	make completions
+
+	# Rebuild without completions (-0.9 MiB)
+	cargo auditable build --frozen --release --no-default-features --features use-jemalloc
+}
+
+check() {
+	cargo test --frozen
+}
+
+package() {
+	install -D -m755 target/release/$pkgname -t "$pkgdir"/usr/bin/
+
+	install -D -m644 doc/fd.1 -t "$pkgdir"/usr/share/man/man1/
+
+	install -D -m644 autocomplete/fd.bash "$pkgdir"/usr/share/bash-completion/completions/fd
+	install -D -m644 autocomplete/fd.fish "$pkgdir"/usr/share/fish/vendor_completions.d/fd.fish
+	install -D -m644 autocomplete/_fd "$pkgdir"/usr/share/zsh/site-functions/_fd
+}
+
+sha512sums="
+d7bec7f8e7db06dd01a19c0e2d8cafa3d1002be4df8e95a5f307664b27348b42fc44aff053e90113cb994a43e417b73dd0f5f1000d3746d690d69de42754a59a  fd-10.5.1.tar.gz
+fa8d83edda0923fe4a844af567869250646419680d4a495ed8b5526d7fb9e1f5178ad54303ec0aa609bccab7b4fbef5bcdc2951fc93b6acc2352d3346357f3d5  001-default-env-color.patch
+9fd32f8550b15181af8ca689ad5ad059a71a0caa80e5833a1b1ed7c885bb324a9d2f6b6811b30829ae6432d89d4a52638bce6d3c8c5c1835b44e8ffe3c063ffe  002-enable-jemalloc.patch
+"

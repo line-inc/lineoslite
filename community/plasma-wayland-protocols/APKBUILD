@@ -1,0 +1,34 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-other
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=plasma-wayland-protocols
+pkgver=1.23.0
+pkgrel=0
+pkgdesc="Plasma Specific Protocols for Wayland"
+arch="noarch"
+url="https://www.kde.org/plasma-desktop/"
+license="GPL-2.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND LGPL-2.1-only"
+makedepends="
+	extra-cmake-modules
+	qt6-qttools-dev
+	samurai
+	"
+_repo_url="https://invent.kde.org/libraries/plasma-wayland-protocols.git"
+source="https://download.kde.org/stable/plasma-wayland-protocols/plasma-wayland-protocols-$pkgver.tar.xz"
+options="!check" # No code to test
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+d8f1bb78aafcdeebfeb4431507198e9f2a786c0407bdaa6417aa8d6a68e62397fd2ee9c0b1cfc0622200fc55596dfe91db40c887331609cb1a514077358b79f7  plasma-wayland-protocols-1.23.0.tar.xz
+"

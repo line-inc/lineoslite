@@ -1,0 +1,29 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=tree-sitter-elixir
+pkgver=0.3.5
+pkgrel=0
+pkgdesc="Elixir grammar for tree-sitter"
+url="https://github.com/elixir-lang/tree-sitter-elixir"
+arch="all"
+license="MIT"
+makedepends="tree-sitter-dev"
+checkdepends="tree-sitter-cli"
+install_if="tree-sitter-grammars"
+source="https://github.com/elixir-lang/tree-sitter-elixir/archive/v$pkgver/tree-sitter-elixir-$pkgver.tar.gz"
+
+build() {
+	abuild-tree-sitter build
+}
+
+check() {
+	tree-sitter test
+}
+
+package() {
+	DESTDIR="$pkgdir" abuild-tree-sitter install
+}
+
+sha512sums="
+bac9a054892da94f3ce492d90ab8bc9fd407a10536517eb93e66ddda1d945898a863dd52932efd863c91b1691da4bd5c60c13fa27689d3ff8052301634bcdb1c  tree-sitter-elixir-0.3.5.tar.gz
+"

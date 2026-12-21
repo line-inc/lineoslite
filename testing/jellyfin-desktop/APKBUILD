@@ -1,0 +1,54 @@
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=jellyfin-desktop
+pkgver=2.0.0
+pkgrel=3
+pkgdesc="Jellyfin Desktop Client"
+url="https://github.com/jellyfin-archive/jellyfin-desktop-qt"
+# arm*, riscv64, s390x, x86: qt6-qtwebengine
+arch="all !riscv64 !s390x !armhf !armv7 !x86"
+license="GPL-2.0-only"
+makedepends="
+	cmake
+	libcec-dev
+	lirc-dev
+	mpvqt-dev
+	python3
+	qt6-qtbase-dev
+	qt6-qtdeclarative-dev
+	qt6-qtwebchannel-dev
+	qt6-qtwebengine-dev
+	samurai
+	sdl2-dev
+	"
+
+source="$pkgname-$pkgver.tar.gz::https://github.com/jellyfin-archive/jellyfin-desktop-qt/archive/refs/tags/v$pkgver.tar.gz
+	mpvqt-1.2.0.patch
+	controls.patch
+	"
+
+build() {
+	if [ "$CBUILD" != "$CHOST" ]; then
+		local crossopts="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_HOST_SYSTEM_NAME=Linux"
+	fi
+	cmake -B build \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_BUILD_TYPE=None \
+		$crossopts
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+f7e4a67afb8dbfb8f29f9de0a1a3fe2d884a51f1f329a94289ede4fdec24ceca54d770295992e5e9bf6141bb0ec5a8acf1369a13018cb15ad327efb85df883f2  jellyfin-desktop-2.0.0.tar.gz
+7150c16ceadc84ca3507d548fa363e4acd8f5c26dfe0df892aed40b751c3d2971f619ad6751f7bca9a8cacd6bfbc828add8b80931695b5204a089e72b628e2be  mpvqt-1.2.0.patch
+73c9d9be9e5ee4deb6d254bb43d3a4047e68bb571de2d6b0a00a05f6f83e251671450a5f480de7f99ceea9c1382b8454ab743a827e22b2e6364b4573e6585ce4  controls.patch
+"

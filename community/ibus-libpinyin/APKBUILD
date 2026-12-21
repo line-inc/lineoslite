@@ -1,0 +1,44 @@
+# Contributor: Peng Huang <shawn.p.huang@gmail.com>
+# Contributor: BYVoid <byvoid1@gmail.com>
+# Contributor: Peng Wu <alexepico@gmail.com>
+# Contributor: Ziyao <ziyao@disroot.org>
+# Maintainer: Lindsay Zhou <i@lin.moe>
+maintainer="Lindsay Zhou <i@lin.moe>"
+pkgname=ibus-libpinyin
+pkgver=1.16.6
+pkgrel=0
+pkgdesc="Intelligent Pinyin engine based on libpinyin for IBus"
+url="https://github.com/libpinyin/ibus-libpinyin"
+arch="all"
+license="GPL-3.0-only"
+makedepends="
+	ibus-dev
+	libnotify-dev
+	libpinyin-dev
+	sqlite-dev
+	"
+subpackages="$pkgname-lang"
+source="https://github.com/libpinyin/ibus-libpinyin/releases/download/v$pkgver/ibus-libpinyin-$pkgver.tar.gz"
+options="!check" # there are none
+
+build() {
+	CFLAGS="$CFLAGS -flto=auto" \
+	CXXFLAGS="$CXXFLAGS -flto=auto" \
+	./configure \
+		--host=$CHOST \
+		--build=$CBUILD \
+		--prefix=/usr \
+		--libexecdir=/usr/lib/ibus
+	make
+}
+
+package() {
+	make install DESTDIR=$pkgdir
+
+	# remove duplicate python bytecode
+	find "$pkgdir" \( -name "*.opt-1.pyc" -o -name "*.opt-2.pyc" \) -delete
+}
+
+sha512sums="
+442b6294cca16e0c1ff4ace523bca235d051dbd2df62562343c37e59ba170dc522d305bdbb2e8cd0cbd7c12fb21e6a65e881876a5aac9afb0cf820df1294a955  ibus-libpinyin-1.16.6.tar.gz
+"

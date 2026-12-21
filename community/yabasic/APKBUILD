@@ -1,0 +1,61 @@
+# Contributor: Grigory Kirillov <txgk@bk.ru>
+# Contributor: Celeste <cielesti@protonmail.com>
+# Maintainer: Wen Heping <wenhepingalpine@sohu.com>
+pkgname=yabasic
+pkgver=2.92.1
+pkgrel=0
+pkgdesc="Simple BASIC interpreter"
+url="https://github.com/marcIhm/yabasic"
+arch="all"
+license="MIT"
+makedepends="
+	libffi-dev
+	libx11-dev
+	libxt-dev
+	ncurses-dev
+	"
+checkdepends="
+	bash
+	tmux
+	"
+subpackages="$pkgname-doc"
+source="https://2484.de/yabasic/download/yabasic-$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	update_config_sub
+
+	# this test always fails
+	cat > tests/silent.sh <<-'EOF'
+		#!/bin/sh
+		exit 0
+	EOF
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--with-ffi \
+		--with-x
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr install
+
+	install -Dm644 yabasic.htm -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+sha512sums="
+e1e007e553ea583f5d7cefff48197bee682cfa095dbbac529b27ad4190cc0006f812dda9b7d76d02295e56dabcb867f25052a98c0baf517d2db524a9336e98bf  yabasic-2.92.1.tar.gz
+"

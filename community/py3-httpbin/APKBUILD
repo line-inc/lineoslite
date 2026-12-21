@@ -1,0 +1,39 @@
+# Maintainer: Luca Weiss <luca@lucaweiss.eu>
+pkgname=py3-httpbin
+pkgver=0.10.4
+pkgrel=0
+pkgdesc="HTTP Request and Response Service"
+url="https://github.com/psf/httpbin"
+arch="noarch"
+license="ISC"
+depends="py3-flask py3-six py3-raven py3-blinker py3-brotli py3-decorator"
+makedepends="py3-setuptools py3-gpep517 py3-wheel"
+checkdepends="py3-pytest"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/h/httpbin/httpbin-$pkgver.tar.gz
+	brotli.patch
+	"
+
+builddir="$srcdir/httpbin-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m pytest
+}
+
+package() {
+	gpep517 install-wheel --destdir "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+dab715d21a134bf3b3d4d929c5685041195d383a91ee2dae2bbe13dcc9fbe5f4d60dc8131438547a48606997437ea7f5e77e0ed3d3d34e358fea88283de54a37  httpbin-0.10.4.tar.gz
+6acfbe7ec78ece018fd244c5b322187687cfb495f24e3b781a7db47d0729bdf40d5b11b554747e723977209f245c80381e7d429394d8fc9ee4ad5c08b9abbd17  brotli.patch
+"

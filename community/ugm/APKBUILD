@@ -1,0 +1,30 @@
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=ugm
+pkgver=1.10.0
+pkgrel=0
+pkgdesc="A terminal based UNIX user and group browser"
+url="https://github.com/ariasmn/ugm"
+license="MIT"
+arch="all"
+makedepends="go"
+options="!check net" # no test files, go
+source="$pkgname-$pkgver.tar.gz::https://github.com/ariasmn/ugm/archive/refs/tags/v$pkgver.tar.gz
+	unbump_go.patch
+	"
+
+build() {
+	go build \
+		-ldflags="-linkmode=external -extldflags \"$LDFLAGS\"" \
+		-v .
+}
+
+package() {
+	install -Dm0755 "$pkgname" -t "$pkgdir"/usr/bin
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+d659a616c04aa2a9598975ff2994c5a5a95c7185352e2b2ec5e24059c008f1228b58eca11469af0fa6ba9299e9519df82766f61025079ae0185cf3cb2ee665de  ugm-1.10.0.tar.gz
+8823256265ed1d8aa276deafa2d58d16856d4a86669d189c2d0c0ad70f0210f2edef37a91319bfbf746ea1ba32ad746318f6de32f0cb6eeed4734edea01264ea  unbump_go.patch
+"

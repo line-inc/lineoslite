@@ -1,0 +1,48 @@
+# Contributor: Dhruvin Gandhi <contact@dhru.vin>
+# Maintainer: Leon White <badfunkstripe@gmail.com>
+pkgname=hledger-interest
+pkgver=1.6.7
+pkgrel=3
+_llvmver=15
+pkgdesc="hledger addon to compute interest for a given account"
+url="https://github.com/peti/hledger-interest"
+arch="aarch64 x86_64" # limited by ghc
+license="BSD-3-Clause"
+makedepends="ghc cabal ncurses-dev zlib-dev"
+source="https://hackage.haskell.org/package/hledger-interest-$pkgver/hledger-interest-$pkgver.tar.gz
+	cabal.project.freeze
+	hledger-1.52.patch"
+options="net !check" # no tests
+
+export CABAL_DIR="$srcdir"/cabal
+export PATH="/usr/lib/llvm$_llvmver/bin:$PATH"
+
+cabal_update() {
+	cd $builddir
+	cabal v2-update
+	(
+		cd "$builddir"
+		cabal v2-freeze --shadow-installed-packages
+		mv cabal.project.freeze "$startdir/"
+	)
+}
+
+prepare() {
+	default_prepare
+	cp "$srcdir"/cabal.project.freeze .
+}
+
+build() {
+	cabal update
+	cabal build --prefix=/usr --enable-relocatable
+}
+
+package() {
+	install -Dm755 "$(cabal list-bin hledger-interest)" "$pkgdir"/usr/bin/hledger-interest
+}
+
+sha512sums="
+1483ab84525f0db82efdc9d7e77167a88e86b317d014229f6131f4cb0296cb82946faf172dea82f28435aea2b579e2549a04c4bdcfef79e38cf22e10c79c0d32  hledger-interest-1.6.7.tar.gz
+5cb0df26add4f6da24b33be16dd5242c14f3073ee653cd5b5927e382f3f65570f4d210f771350016c03e1ec0037c56bede636ea3a15429fd12b6a5304efc0d2d  cabal.project.freeze
+4e9038a17fff85ebb90f1982657dd6f173e746fa2ade7da0afe748a6bdd4c2c71fa5c6d35f4ec794ae90208800a4e2c71dcacf0937b348231782bd8952196df3  hledger-1.52.patch
+"

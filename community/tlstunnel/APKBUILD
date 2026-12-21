@@ -1,0 +1,42 @@
+# Contributor: Michał Polański <michal@polanski.me>
+# Maintainer: Michał Polański <michal@polanski.me>
+pkgname=tlstunnel
+pkgver=0.5.0
+pkgrel=2
+pkgdesc="TLS reverse proxy"
+url="https://codeberg.org/emersion/tlstunnel/src/tag/v0.4.0"
+license="MIT"
+arch="all"
+depends="ca-certificates"
+makedepends="go scdoc"
+subpackages="$pkgname-doc $pkgname-openrc"
+pkgusers="$pkgname"
+pkggroups="$pkgname"
+install="$pkgname.pre-install"
+source="$pkgname-$pkgver-1.tar.gz::https://codeberg.org/emersion/tlstunnel/archive/v$pkgver.tar.gz
+	$pkgname.initd
+	config
+	"
+options="net"
+builddir="$srcdir/tlstunnel"
+
+build() {
+	make GOFLAGS="$GOFLAGS"
+}
+
+check() {
+	go test ./...
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX=/usr BINDIR=/usr/sbin install
+
+	install -Dm644 "$srcdir"/config "$pkgdir"/etc/tlstunnel/config
+
+	install -Dm755 "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+}
+sha512sums="
+84743ef177968b62ce9b4078e7b925f993a18b4f796540cb34c7707bb854d6a1b93d9dc66d48f2c9c499856f3c6589d7ed48abb717f63abdd7dd2ef9708a49c9  tlstunnel-0.5.0-1.tar.gz
+a03db8adbebf7718e99b0a8431a30d7873b85c5280375e59b9895e95152cb1ad43789fae8e000779195c5502fe03111c44369c31a01190317b61d7a7e3979374  tlstunnel.initd
+a4ec6c1ff057b9ad5d9e9294725dbc03f937669da30956c33c11da86f8122740eb9d4989e7dd0ad3032e7351e8bf1f8fa4d2320771aa24d227ff766d20c05258  config
+"

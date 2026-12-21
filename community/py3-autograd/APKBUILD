@@ -1,0 +1,35 @@
+# Contributor: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+# Maintainer: Iztok Fister, Jr. <iztok@iztok-jr-fister.eu>
+pkgname=py3-autograd
+_pkgorig=autograd
+pkgver=1.9.1
+pkgrel=0
+pkgdesc="Efficiently computes derivatives of numpy code"
+url="https://github.com/HIPS/autograd"
+arch="noarch"
+license="MIT"
+options="!check" # no tests in pypi version/ no latest GH releases
+depends="
+	python3
+	py3-numpy
+	py3-scipy
+	"
+makedepends="py3-gpep517 py3-hatchling"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://files.pythonhosted.org/packages/source/a/autograd/autograd-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgorig-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+a6d160f1294259c6e081c0f3107478389efd68bbe8147fbfcad010242a8de5ae4f5b312ab0bf340fbd62754f05a8fcf92bebdceb468d32c01ff7f27ae61837dc  py3-autograd-1.9.1.tar.gz
+"

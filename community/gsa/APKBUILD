@@ -1,0 +1,33 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Francesco Colista <fcolista@alpinelinux.org>
+pkgname=gsa
+pkgver=28.6.0
+pkgrel=0
+pkgdesc="Greenbone Security Assistant - The web frontend for the Greenbone Vulnerability Management (GVM) framework "
+url="https://github.com/greenbone/gsa"
+# armhf, armv7, loongarch64, ppc64le, s390x, x86: npm: cannot find native binding (for rolldown).
+# riscv64: NonErrorEmittedError: (Emitted value instead of an instance of Error) [object Object]
+arch="noarch !armhf !armv7 !loongarch64 !ppc64le !riscv64 !s390x !x86"
+license="AGPL-3.0-or-later"
+options="net !check"
+makedepends="nodejs npm"
+source="$pkgname-$pkgver.tar.gz::https://github.com/greenbone/gsa/archive/refs/tags/v$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	rm -rf build
+	npm ci
+}
+
+build() {
+	npm run build
+}
+
+package() {
+	mkdir -p "$pkgdir"/usr/share/gvm/gsad/web/
+	cp -r build/* "$pkgdir"/usr/share/gvm/gsad/web/
+}
+
+sha512sums="
+00cf1918c92141d34a87d853e4f58aacb0346af26abf3657636fe543546ce63b87ec61033784891b662a0e269cbe83c8c7947e93dcf25e42f03c685460d3a0bd  gsa-28.6.0.tar.gz
+"

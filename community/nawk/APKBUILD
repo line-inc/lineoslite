@@ -1,0 +1,38 @@
+# Maintainer: John Vogel <jvogel@stygian.me>
+maintainer="John Vogel <jvogel@stygian.me>"
+pkgname=nawk
+pkgver=20261106	# When bumping pkver, set _ckver to the pkgver being replaced. This ensures tests are run against a known good version.
+_ckver=20260426
+pkgrel=0
+pkgdesc="The one, true implementation of AWK"
+url="https://github.com/onetrueawk/awk/"
+arch="all"
+license=MIT
+makedepends="bison"
+checkdepends="cmd:pr musl-locales"
+[ -n "$BOOTSTRAP" ] && options="$options !check"
+subpackages="$pkgname-doc"
+source="awk-$pkgver.tar.gz::https://github.com/onetrueawk/awk/archive/refs/tags/$pkgver.tar.gz
+	awk-$_ckver.tar.gz::https://github.com/onetrueawk/awk/archive/refs/tags/$_ckver.tar.gz"
+builddir="$srcdir/awk-$pkgver"
+
+build() {
+	make
+}
+
+check() {
+	make -C "$srcdir"/awk-"$_ckver"
+	oldawk="$srcdir"/awk-"$_ckver"/a.out make check
+}
+
+package() {
+	install -Dm755 a.out "$pkgdir"/usr/bin/$pkgname
+	install -Dm644 awk.1 "$pkgdir"/usr/share/man/man1/$pkgname.1
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/"$pkgname"
+	install -Dm644 FIXES FIXES.1e README.md TODO -t "$pkgdir"/usr/share/doc/"$pkgname"
+}
+
+sha512sums="
+bab79eda1d6610962c552a76ae3ddc2607561c3bc37d4915e2b43a3969bf875118910b5d196d79fd7c6fd7825bbe5c14b4b8bab55948e1b7f30d993ab425ac75  awk-20261106.tar.gz
+a10108c10bd3b0028482dda1d57d7ea426af74d5969784c84ac2ce316c1c48c37ee8f13d463a0c4855d199dabfe0fa70fe0e86285d46c2ae6bc331f9398095e3  awk-20260426.tar.gz
+"

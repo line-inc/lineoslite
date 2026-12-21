@@ -1,0 +1,36 @@
+# Contributor: Robin Candau <robincandau@mailbox.org>
+# Maintainer: Robin Candau <robincandau@mailbox.org>
+pkgname=nwg-look
+pkgver=1.2.1
+pkgrel=1
+pkgdesc="GTK settings editor adapted to work on wlroots-based compositors"
+url="https://github.com/nwg-piotr/nwg-look"
+arch="all"
+license="MIT"
+depends="xcur2png"
+makedepends="go gtk+3.0-dev at-spi2-core-dev cairo-dev fontconfig-dev freetype-dev gdk-pixbuf-dev glib-dev harfbuzz-dev pango-dev zlib-ng-dev"
+subpackages="$pkgname-doc"
+source="https://github.com/nwg-piotr/nwg-look/archive/v$pkgver/nwg-look-$pkgver.tar.gz
+	x-sys-ppc64le-pie-fix.patch
+	"
+options="net !check" # no test suite
+
+build() {
+	go build \
+		-trimpath \
+		-buildmode=pie \
+		-mod=readonly \
+		-modcacherw \
+		-ldflags "-linkmode external -extldflags \"$LDFLAGS\"" \
+		-o bin/nwg-look \
+		.
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+53a887e8393f0f2b83588684e3cb7a5e83d9f44b75a633f7e237155ae0739bd726ef685440b0bb070f33fbe99a20c3decbffb62579da810c987b65e9f334b63d  nwg-look-1.2.1.tar.gz
+211cc5fef1b778282cfbc46dd1fbb4147a00775d244f82449b46b0959b442d4f78032133437429c93fb06a367c7278d606467a9531e30e544ce63e7fab321878  x-sys-ppc64le-pie-fix.patch
+"

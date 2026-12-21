@@ -1,0 +1,180 @@
+# Contributor: Mark Riedesel <mark@klowner.com>
+# Contributor: Leon Marz <main@lmarz.org>
+# Maintainer: Leon Marz <main@lmarz.org>
+pkgname=blender
+pkgver=5.2.5
+_pkgver=${pkgver%.[0-9]}
+pkgrel=1
+pkgdesc="3D Creation/Animation/Publishing System"
+url="https://www.blender.org/"
+# riscv64 s390x: limited by openvdb
+# 32-bit: needs patches
+# x86_64: but not limited to, failing to build with cmake 4.5.1
+arch="all !armhf !armv7 !riscv64 !s390x !x86 !x86_64"
+license="GPL-2.0-or-later"
+depends="blender-shared=$pkgver-r$pkgrel"
+makedepends="
+	alembic-dev
+	ceres-dev
+	clang-dev
+	cmake
+	ffmpeg-dev
+	fftw-dev
+	fmt-dev
+	freetype-dev
+	gmp-dev
+	jack-dev
+	libepoxy-dev
+	libharu-dev
+	libjpeg-turbo-dev
+	libpng-dev
+	libsndfile-dev
+	libx11-dev
+	libxi-dev
+	libxkbcommon-dev
+	libxrender-dev
+	onetbb-dev
+	openal-soft-dev
+	opencolorio-dev
+	openexr-dev
+	openimageio-dev
+	openimageio-tools
+	openjpeg-dev
+	opensubdiv-dev
+	openvdb-dev
+	openvdb-nanovdb
+	openxr-dev
+	pipewire-dev
+	potrace-dev
+	pugixml-dev
+	pulseaudio-dev
+	py3-numpy-dev
+	python3-dev
+	rubberband-dev
+	samurai
+	shaderc-dev
+	sse2neon
+	tiff-dev
+	vulkan-loader-dev
+	wayland-dev
+	wayland-protocols
+	"
+subpackages="$pkgname-doc $pkgname-shared::noarch $pkgname-headless py3-$pkgname:python"
+source="https://download.blender.org/source/blender-$pkgver.tar.xz
+	0001-musl-fixes.patch
+	0002-fix-includes.patch
+	0003-fix-incorrect-jacobiSvd-calls.patch
+	0004-dont-poison-off_t.patch
+	0005-ffmpeg9.patch
+	0006-fix-build-with-onetbb-2023.2.patch
+	"
+
+
+_opts="
+	-DWITH_CYCLES_EMBREE=OFF
+	-DWITH_OPENIMAGEDENOISE=OFF
+	-DWITH_CYCLES_PATH_GUIDING=OFF
+	-DWITH_CYCLES_OSL=OFF
+	"
+case "$CARCH" in
+aarch64|x86_64)
+	makedepends="$makedepends
+		embree-dev
+		embree-static
+		openimagedenoise-dev
+		openimageio-plugin-osl
+		openpgl-dev
+		osl
+		osl-dev
+		"
+	_opts=
+	;;
+esac
+
+# secfixes:
+#   3.3.0-r0:
+#     - CVE-2022-2831
+#     - CVE-2022-2832
+#     - CVE-2022-2833
+
+build() {
+	# Headless
+	_build build-headless -C build_files/cmake/config/blender_headless.cmake
+
+	# Full
+	_build build-full -C build_files/cmake/config/blender_full.cmake
+
+	# Python module
+	_build build-py -C build_files/cmake/config/bpy_module.cmake
+}
+
+_build() {
+	local py_version=$(python3 -c 'import sys; print("%i.%i" % (sys.version_info.major, sys.version_info.minor))')
+	local outdir="$1"
+	shift
+
+	cmake -B "$outdir" -G Ninja -Wno-dev \
+		"$@" \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DWITH_PYTHON_INSTALL=OFF \
+		-DWITH_INSTALL_PORTABLE=OFF \
+		-DWITH_LIBS_PRECOMPILED=OFF \
+		-DWITH_SYSTEM_FREETYPE=ON \
+		-DWITH_SYSTEM_GLOG=ON \
+		-DPYTHON_VERSION=$py_version \
+		-DWITH_DRACO=OFF \
+		$_opts
+
+	cmake --build "$outdir"
+}
+
+package() {
+	# Install and rename the headless blender to blender-headless
+	install -Dm755 build-headless/bin/blender "$pkgdir"/usr/bin/blender-headless
+
+	# Install python module
+	DESTDIR="$pkgdir" cmake --install build-py
+
+	# Install the full package
+	DESTDIR="$pkgdir" cmake --install build-full
+}
+
+shared() {
+	pkgdesc="Blender shared runtime data and add-on scripts"
+	depends=""
+	amove usr/share/blender
+}
+
+headless() {
+	pkgdesc="$pkgdesc (headless build)"
+	depends="blender-shared=$pkgver-r$pkgrel"
+
+	amove usr/bin/blender-headless
+}
+
+python() {
+	pkgdesc="Blender modules for Python 3"
+	depends="py3-numpy py3-zstandard"
+	local py_version=$(python3 -c 'import sys; print("%i.%i" % (sys.version_info.major, sys.version_info.minor))')
+
+	mkdir -p "$subpkgdir"/usr/lib/python"$py_version"/site-packages
+
+	# temporary fix, while the build script has a bug
+	mv "$pkgdir"/usr/lib/python"$py_version"/site-packages/bpy/__init__.so "$subpkgdir"/usr/lib/python"$py_version"/site-packages/bpy.so
+
+	rm -rf "$pkgdir"/usr/lib
+
+	# Symlink to the blender-shared files
+	ln -s ../../../share/blender/"$_pkgver" "$subpkgdir"/usr/lib/python"$py_version"/site-packages/"$_pkgver"
+}
+
+sha512sums="
+55279642e63a725a15e3bb05f891391ee610a0dfcfbc872f49384ea47be861421cce6b597100c04d0f11d041cb16600aa59bc7c6b572316cfd4a369c6d6a252c  blender-5.2.5.tar.xz
+fca58e5ad765274c3c77ff9ae710bef8e52649967c814b7dc978abbf9e582d4a89da5e2107b0ed89a49c4de8586014faaf7d752edbbaab24c3d4d7bf6577d467  0001-musl-fixes.patch
+87cbc6bdda692868ba41f5e75ff6f2e3ba5ade7d8c8a0236302b7c237ae726388daf2f472d5a42b47da2ee7544236d8293d8b44fbd212283bd89087f23b5e31d  0002-fix-includes.patch
+39e5a523af0967b4c11935c6ede0232829ffc4a52c9d041a9d39903a297867ae9c368f9c3efdf4111623f536068db44db3e66a0781e30abef5cc978405f8deff  0003-fix-incorrect-jacobiSvd-calls.patch
+2242c73288d669f3c8353c7d24e0916265acbeb79346f5b0fba01487974f22e3736a69bbe49358fca888f6e29e02a241459180795f9386b6428e28e8ba491d6e  0004-dont-poison-off_t.patch
+94e02772787161d90d48f765524bdd52a11cfb77b577349cce815adad44cff6c3fb7fd5aaadf3a03e96be5870d2b25ce038335864b7f26777a378916770d5d7e  0005-ffmpeg9.patch
+1f5d83289a5de2368380cb367ee5be5be7057e163094ea616714952327e17dfbd32ce4f9e33f57b0e96cc04fbe034dcd18a61f8e03519a25df5bc9f305f2fc7d  0006-fix-build-with-onetbb-2023.2.patch
+"

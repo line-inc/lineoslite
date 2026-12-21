@@ -1,0 +1,58 @@
+# Contributor: Francesco Colista <fcolista@alpinelinux.org>
+# Maintainer: Nathan Angelacos <nangel@alpinelinux.org>
+pkgname=flashrom
+pkgver=1.8.0
+pkgrel=0
+pkgdesc="A utility for identifying, reading, writing, verifying and erasing flash chips"
+url="https://www.flashrom.org/Flashrom"
+arch="all"
+license="GPL-2.0-or-later"
+install="$pkgname.post-install"
+depends="dmidecode"
+makedepends="
+	libftdi1-dev
+	libusb-dev
+	linux-headers
+	meson
+	pciutils-dev
+	py3-sphinx
+	"
+checkdepends="cmocka-dev"
+subpackages="$pkgname-bash-completion $pkgname-doc $pkgname-dev $pkgname-libs"
+source="https://download.flashrom.org/releases/flashrom-v$pkgver.tar.xz
+	Add_PUYA_PY25Q16HB.patch
+	Add_AT25EU0041A.patch
+	Add_AT25FF041A.patch
+	Add_PUYA_P25Q40HB.patch
+	Add_AT25EU0161A.patch
+	"
+builddir="$srcdir"/$pkgname-v$pkgver
+options="!check" # can't run without special setup..?
+
+build() {
+	# internal dmi- false- prefer dmidecode cli
+	abuild-meson \
+		-Duse_internal_dmi=false \
+		-Ddocumentation=disabled \
+		-Dman-pages=enabled \
+		-Dtests="$(want_check && echo enabled || echo disabled)" \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+e6db71dac1e0884981d343087b523f094bb58434e8754e581736cf2d1d47edf2440eadb7c16f9dbccb4e4e25f8d8ed3af6aa5b1862201c924950f6d4cf822114  flashrom-v1.8.0.tar.xz
+189daef1cb46d48ac3ffff03893e1d366f5830193261ca39a61cbc754325d018b428584cb10766e4ae6b98c22626d3a39226bca1eb0ace3edad96b2223e46ef1  Add_PUYA_PY25Q16HB.patch
+6158463d54c42a0a85641135ebc99be9d2e049b849cb8067f695f82cdb80bd3f3fca0b6c17e15bb1fd5b5fd12be40a965c8eb896059291ba05a54c623be9c90a  Add_AT25EU0041A.patch
+42a4ed86132b245376b640058626d84ba65abbfc751fe8618dd1d451c7b2ca0d43e6aa46c2874d3a68a28bb40598ab63eda2bc9e1189c697f299e9c03dc47fc7  Add_AT25FF041A.patch
+0915c33de6e96ae9c44e3845944b4fc520082d079dd749f2ca9b98e16a5802a6454270474e653dfddbe2b160b14b294076701f6385aad686d4148268a6d0b7f9  Add_PUYA_P25Q40HB.patch
+4f457e1ae1a7b44445428ad3abc0c6697e78426ca4b20645f3a6e7901f2812f18074daa935a320ae9ec85b916188ed67b89328ed85c64fd6428448bfe49176ca  Add_AT25EU0161A.patch
+"

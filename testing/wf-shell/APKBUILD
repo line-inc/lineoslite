@@ -1,0 +1,41 @@
+# Maintainer: Maarten van Gompel <proycon@anaproy.nl>
+pkgname=wf-shell
+pkgver=0.11.0
+pkgrel=0
+pkgdesc="A GTK4-based panel for wayfire"
+url="https://wayfire.org"
+arch="all"
+license="MIT"
+install="$pkgname.post-install"
+makedepends="
+	alsa-lib-dev
+	gtk4-layer-shell-dev
+	gtkmm4-dev
+	libdbusmenu-glib-dev
+	openssl-dev
+	libxkbcommon-dev
+	meson
+	pulseaudio-dev
+	wayfire-dev
+	linux-pam-dev
+	ddcutil-dev
+	yyjson-dev
+	"
+options="!check" # no testsuite
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/WayfireWM/wf-shell/releases/download/v$pkgver/wf-shell-$pkgver.tar.xz"
+
+build() {
+	abuild-meson -Dwayland-logout=true . output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	install -Dm644 wf-shell.ini.example "$pkgdir"/usr/share/wf-shell/wf-shell.ini.example
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/"$pkgname"/LICENSE
+}
+
+sha512sums="
+bdcef9b03e2a51bda27422041444e97ddd92217d8f676d725fe3420ab85c515e1e057ca0544f4578d9ffd73fc488316c1b652d987a9fe160621f3d85cdb43796  wf-shell-0.11.0.tar.xz
+"

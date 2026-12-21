@@ -1,0 +1,40 @@
+# Contributor: kpcyrd <git@rxv.cc>
+# Maintainer: kpcyrd <git@rxv.cc>
+pkgname=cargo-audit
+pkgver=0.22.2
+pkgrel=0
+pkgdesc="Audit Cargo.lock for crates with security vulnerabilities"
+url="https://github.com/RustSec/rustsec"
+arch="all"
+license="MIT OR Apache-2.0"
+makedepends="cargo openssl-dev>3 cargo-auditable"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/RustSec/cargo-audit/archive/cargo-audit/v$pkgver.tar.gz
+	rustix-binfarce.patch
+	"
+builddir="$srcdir/rustsec-$pkgname-v$pkgver"
+options="net" # cargo fetch
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CTARGET" --locked
+}
+
+build() {
+	cargo auditable build --release --frozen --package cargo-audit --features fix
+}
+
+check() {
+	cargo test --frozen --package cargo-audit --features fix
+}
+
+package() {
+	install -Dm 755 target/release/cargo-audit -t "$pkgdir/usr/bin"
+	install -Dm 644 -t "$pkgdir/usr/share/doc/cargo-audit" cargo-audit/README.md
+}
+
+sha512sums="
+c10b8d68a5ced3874e766166e1a7b227833a241159c5c7199393a3055d1da8a5760fdfe72df1c9c45e143928af2f0fabc8d1142521bac4cd30108e1926e59dbd  cargo-audit-0.22.2.tar.gz
+d4b822f1496539e6d2d05307f9b7e8d1970cab2285b85725556c7d9433ca6326697523e6d62d6c6d264c987de8b60ce9bbd851e913ca87c0a1b59bb2b0471519  rustix-binfarce.patch
+"

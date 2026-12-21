@@ -1,0 +1,63 @@
+# Contributor: Rasmus Thomsen <oss@cogitri.dev>
+maintainer="team/gnome <achill@achill.org>"
+pkgname=gjs
+pkgver=1.90.2
+pkgrel=0
+# NOTE: Upgrade only to even-numbered versions (e.g. 1.18.x, 1.20.x)!
+pkgdesc="GNOME javascript library"
+url="https://gitlab.gnome.org/GNOME/gjs"
+# armhf blocked by mozjs
+arch="all !armhf"
+license="MIT AND LGPL-2.0-or-later"
+makedepends="
+	cairo-dev
+	clang
+	dbus
+	gobject-introspection-dev
+	gtk+3.0-dev
+	libffi>=3.3
+	lld
+	meson
+	mozjs-dev
+	"
+checkdepends="xvfb-run"
+subpackages="$pkgname-dev $pkgname-dbg"
+source="https://download.gnome.org/sources/gjs/${pkgver%.*}/gjs-$pkgver.tar.xz"
+options="$options !check" # https://gitlab.gnome.org/GNOME/gjs/-/issues/681#note_2382535
+
+build() {
+	case "$CARCH" in
+	aarch64|arm*|riscv64|loongarch64)
+		# not supported by clang here
+		export CFLAGS="${CFLAGS/-fstack-clash-protection}"
+		export CXXFLAGS="${CXXFLAGS/-fstack-clash-protection}"
+		;;
+	esac
+
+	CC=clang \
+	CXX=clang++ \
+	CFLAGS="$CFLAGS -O2" \
+	CXXFLAGS="$CXXFLAGS -O2" \
+	LDFLAGS="$LDFLAGS -fuse-ld=lld" \
+	abuild-meson \
+		--buildtype=release \
+		-Db_lto=true \
+		-Db_ndebug=true \
+		-Dprofiler=disabled \
+		-Dinstalled_tests=false \
+		output
+	meson compile -C output
+}
+
+check() {
+	# Tests can take a while on armv7
+	xvfb-run -a meson test --print-errorlogs -C output -t 10
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+3387dd747d2360597b195e7e39a090eaa5a374550e8d6a04e1ee0e25a631a947b1ec1eeef48ae5125ce9e98c9fc55b51512968c8f507d255509c9aa3f12b0e05  gjs-1.90.2.tar.xz
+"

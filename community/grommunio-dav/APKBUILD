@@ -1,0 +1,90 @@
+# Contributor: Noel Kuntze <noel.kuntze@contauro.com>
+# Maintainer: Miguel da Silva <midas@contauro.com>
+pkgname=grommunio-dav
+pkgver=1.9
+pkgrel=1
+pkgdesc="CalDAV and CardDAV interface for grommunio"
+# s390x: blocked by grommunio-gromox
+arch="noarch !s390x"
+url="https://grommunio.com/"
+license="AGPL-3.0-only"
+options="!check" # No test suite
+_php=php84
+_composer="$_php -d memory_limit=512M /usr/bin/composer.phar"
+install="$pkgname.pre-install $pkgname.pre-upgrade"
+subpackages="$pkgname-doc"
+makedepends="
+	composer
+	$_php-phar
+	"
+
+depends="
+	grommunio-gromox
+	grommunio-mapi-header-php
+	$_php
+	$_php-ctype
+	$_php-curl
+	$_php-dom
+	$_php-iconv
+	$_php-mbstring
+	$_php-openssl
+	$_php-pdo_sqlite
+	$_php-simplexml
+	$_php-xml
+	$_php-xmlreader
+	$_php-xmlwriter
+	"
+
+pkgusers="grommunio grodav"
+pkggroups="grommunio grodav"
+
+source="$pkgname-$pkgver.tar.gz::https://github.com/grommunio/grommunio-dav/archive/refs/tags/$pkgver.tar.gz"
+
+build() {
+	$_composer install --no-interaction --no-dev
+
+	# Remove specified directories inside ./vendor
+	for dir in .github bin examples test tests; do
+	    find ./vendor -type d -name "$dir" -exec rm -rf \{\} \+
+	done
+	
+	# Remove specified files inside ./vendor
+	for file in .gitignore .travis.yml CHANGELOG.md README.md UPGRADE.md composer.json; do
+	    find ./vendor -type f -name "$file" -exec rm -f \{\} \+
+	done
+}
+
+package() {
+	# webapp & vendor libraries
+	install -dm755 "$pkgdir"/usr/share/webapps/$pkgname/
+	cp -r -- *.php lib vendor "$pkgdir"/usr/share/webapps/$pkgname/
+
+	# license
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+
+	# nginx conf
+	sed -i "s@/usr/share/grommunio-dav/@/usr/share/webapps/grommunio-dav/@" build/grommunio-dav.conf
+	install -Dpm644 build/grommunio-dav.conf "$pkgdir"/usr/share/grommunio-common/nginx/locations.d/grommunio-dav.conf
+	sed -i "s@/php-fpm/@/php-fpm${_php#php}/@" build/grommunio-dav-upstream.conf
+	install -Dpm644 build/grommunio-dav-upstream.conf "$pkgdir"/usr/share/grommunio-common/nginx/upstreams.d/grommunio-dav.conf
+
+	# php-fpm
+	sed -i "s@/php-fpm/@/php-fpm${_php#php}/@" build/pool-grommunio-dav.conf
+	install -Dpm644 build/pool-grommunio-dav.conf "$pkgdir"/etc/$_php/php-fpm.d/pool-grommunio-dav.conf
+
+	# logrotate
+	install -Dm644 build/grommunio-dav.lr "$pkgdir"/etc/logrotate.d/grommunio-dav
+
+	# config
+	install -Dm644 config.php "$pkgdir"/etc/grommunio-dav/config.php
+	ln -sf "/etc/grommunio-dav/config.php" "$pkgdir"/usr/share/webapps/grommunio-dav/config.php
+	install -Dm644 glogger.ini "$pkgdir"/etc/grommunio-dav/glogger.ini
+	ln -sf "/etc/grommunio-dav/glogger.ini" "$pkgdir"/usr/share/webapps/grommunio-dav/glogger.ini
+
+	# log folder
+	install -dm 0770 -o grodav "$pkgdir"/var/log/grommunio-dav
+}
+
+sha512sums="
+74b1827aae5746d721c714a52eb2be0a71e392eed396894af9b45771d0f4fa460f54722b90b69360cc8138c7feb18bbe984084efa901cd48ffe9f2314d088a35  grommunio-dav-1.9.tar.gz
+"

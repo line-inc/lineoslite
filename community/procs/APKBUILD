@@ -1,0 +1,62 @@
+# Contributor: Chloe Kudryavtsev <code@toast.bunkerlabs.net>
+# Maintainer: omni <omni+alpine@hack.org>
+pkgname=procs
+pkgver=0.14.12
+pkgrel=1
+pkgdesc="Modern replacement for ps written in Rust"
+url="https://github.com/dalance/procs"
+arch="all"
+license="MIT"
+makedepends="asciidoc cargo cargo-auditable"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/dalance/procs/archive/refs/tags/v$pkgver.tar.gz
+	rustix-1.1.5.patch
+	"
+
+export CARGO_PROFILE_RELEASE_OPT_LEVEL="z"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	# Default features enables "docker" feature that doubles the size of
+	# the resulting binary with unnecessary bloat!
+	cargo auditable build --release --frozen --no-default-features
+
+	# generate shell completions
+	target/release/procs --gen-completion bash
+	target/release/procs --gen-completion fish
+	target/release/procs --gen-completion zsh
+
+	# create manpage
+	a2x --format=manpage man/procs.1.adoc
+}
+
+check() {
+	cargo test --frozen --no-default-features
+}
+
+package() {
+	install -Dm755 target/release/procs "$pkgdir"/usr/bin/procs
+
+	# install completions
+	install -Dm644 procs.bash "$pkgdir"/usr/share/bash-completion/completions/procs
+	install -Dm644 procs.fish "$pkgdir"/usr/share/fish/vendor_completions.d/procs.fish
+	install -Dm644 _procs "$pkgdir"/usr/share/zsh/site-functions/_procs
+
+	install -Dm644 man/"$pkgname".1 "$pkgdir"/usr/share/man/man1/"$pkgname".1
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+5a43257746fdfeaa1635e9a347544317872902ed1f006e9f6f2600caadc61fcc74325afa3ec221e037f60bc7e7575fe364d1b2fe53a61331e69aec87e97f0a73  procs-0.14.12.tar.gz
+8256b6e84c4cf440fcdfe9304b69a4af3d7c63a3656465c20d0663d72628969c0bee86612cce71246054a1878ad478253c254af0710714f3417c8e873b59025b  rustix-1.1.5.patch
+"

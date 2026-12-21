@@ -1,0 +1,40 @@
+# Maintainer: omni <omni+alpine@hack.org>
+maintainer="omni <omni+alpine@hack.org>"
+pkgname=iaito
+pkgver=6.2.6
+pkgrel=0
+pkgdesc="Official QT frontend of radare2"
+url="https://www.radare.org/n/iaito.html"
+license="GPL-3.0-only"
+arch="all"
+depends="radare2
+	graphviz
+	qt6-qtsvg
+	"
+makedepends="radare2-dev
+	bash
+	qt6-qtsvg-dev
+	qt6-qtbase-dev
+	qt6-qttools-dev
+	"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/radareorg/iaito/archive/refs/tags/$pkgver.tar.gz"
+options="!check" # no testsuite
+
+build() {
+	./configure \
+		--with-qmake6 \
+		--build=$CBUILD \
+		--target=$CTARGET \
+		--prefix=/usr \
+		--sysconfdir=/etc
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+214a3b35556eee6f0ce0d2042107b03819d74ced581ff7a069d0d99424daf520c142b5811faa828733435ae39dc87b22994d0ded555bcd55c98b85b3ffa98c39  iaito-6.2.6.tar.gz
+"

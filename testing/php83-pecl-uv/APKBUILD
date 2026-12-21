@@ -1,0 +1,45 @@
+# Maintainer: Andy Postnikov <apostnikov@gmail.com>
+pkgname=php83-pecl-uv
+_extname=uv
+pkgver=0.3.1
+pkgrel=0
+pkgdesc="PHP 8.3 extension provides access to underlying libuv functions - PECL"
+url="https://pecl.php.net/package/uv"
+arch="all"
+license="PHP-3.01"
+_phpv=83
+_php=php$_phpv
+depends="$_php-common"
+makedepends="$_php-dev libuv-dev"
+checkdepends="$_php-cgi"
+source="php-pecl-$_extname-$pkgver.tgz::https://pecl.php.net/get/$_extname-$pkgver.tgz
+	fix-warning.patch"
+builddir="$srcdir/$_extname-$pkgver"
+
+build() {
+	phpize$_phpv
+	./configure --prefix=/usr --with-php-config=php-config$_phpv
+	make
+}
+
+check() {
+	# https://github.com/amphp/ext-uv/issues/108
+	rm -f tests/200-ares_getaddrinfo.phpt \
+		tests/800-uv_tty.phpt \
+		tests/005-uv_listen_cb-not-destroyed.phpt
+	[ "$CARCH" = "ppc64le" ] && rm -f tests/999-uv_resident_set_memory.phpt
+	$_php -d extension="$builddir"/modules/$_extname.so --ri $_extname
+	make NO_INTERACTION=1 REPORT_EXIT_STATUS=1 test TESTS=--show-diff
+}
+
+package() {
+	make INSTALL_ROOT="$pkgdir" install
+	local _confdir="$pkgdir"/etc/$_php/conf.d
+	mkdir -p $_confdir
+	echo "extension=$_extname" > $_confdir/$_extname.ini
+}
+
+sha512sums="
+9943f295e4066279923b0c2901dafc5538461968bdf8b8dfc44ef9683107ba8811b2574fc54959a7bd7112bf10d422f9605dacc719304be4330d755ca3aa9a96  php-pecl-uv-0.3.1.tgz
+c028fbbe39a10873bfba2f08eb4fbd1b3912d7398d7e973b57cd0cafcf4e5575cb43d83645a34bac705f53ef1b02d661e63e19ae7c410c760f8976884eadedb5  fix-warning.patch
+"

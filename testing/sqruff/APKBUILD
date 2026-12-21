@@ -1,0 +1,40 @@
+# Maintainer: qaqland <qaq@qaq.land>
+pkgname=sqruff
+pkgver=0.44.0
+pkgrel=0
+pkgdesc="Fast SQL formatter/linter"
+url="https://playground.quary.dev/"
+arch="all !s390x" # nix
+license="Apache-2.0"
+makedepends="cargo cargo-auditable"
+subpackages="$pkgname-doc"
+source="https://github.com/quarylabs/sqruff/archive/v$pkgver/sqruff-$pkgver.tar.gz
+	rustix-1.1.5.patch
+"
+options="net" # cargo fetch
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target="$CHOST" --locked
+}
+
+build() {
+	cargo auditable build -p sqruff --frozen --release
+}
+
+check() {
+	cargo test -p sqruff -p sqruff-lib-core --frozen
+}
+
+package() {
+	install -Dm755 target/release/sqruff -t "$pkgdir"/usr/bin
+
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/$pkgname
+}
+
+sha512sums="
+9029e718ae7ed9c308aacb99c2d28b9ca418c6a30fe606edcd28e51ad34d2f506346c7b6eb9464a40ce07c2c61cc5f4d55cb21a9b78d8f2586ead6dc5a51f2e9  sqruff-0.44.0.tar.gz
+720901c4127e9babbf385ee8de2c329426086aa0bf3e7f2369df660a82a220b031b86b97b374296dba2a1e80dbedbac7d0d4994b132450e7bcb235e1ae3e537c  rustix-1.1.5.patch
+"

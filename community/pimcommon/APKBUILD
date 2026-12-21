@@ -1,0 +1,73 @@
+# The group tag is just to easily find this APKBUILD by some scripts for automation
+# group=kde-applications
+maintainer="team/kde <bribbers@disroot.org>"
+pkgname=pimcommon
+pkgver=26.08.3
+pkgrel=0
+pkgdesc="Common lib for KDEPim"
+# armhf, s390x and riscv64 blocked by qt6-qtwebengine -> akonadi
+arch="all !armhf !s390x !riscv64"
+url="https://community.kde.org/KDE_PIM"
+license="GPL-2.0-or-later"
+depends_dev="
+	akonadi-contacts-dev
+	akonadi-dev
+	karchive-dev
+	kcodecs-dev
+	kcompletion-dev
+	kconfig-dev
+	kconfigwidgets-dev
+	kcontacts-dev
+	kcoreaddons-dev
+	kdbusaddons-dev
+	ki18n-dev
+	kiconthemes-dev
+	kimap-dev
+	kio-dev
+	kitemmodels-dev
+	kjobwidgets-dev
+	kmime-dev
+	knewstuff-dev
+	kpimtextedit-dev
+	kservice-dev
+	ktextaddons-dev
+	ktexttemplate-dev
+	kwidgetsaddons-dev
+	kxmlgui-dev
+	libkdepim-dev
+	purpose-dev
+	qt6-qtbase-dev
+	"
+makedepends="$depends_dev
+	extra-cmake-modules
+	qt6-qttools-dev
+	samurai
+	"
+checkdepends="xwayland-run"
+subpackages="
+	$pkgname-dev
+	$pkgname-lang
+	"
+_repo_url="https://invent.kde.org/pim/pimcommon.git"
+source="https://download.kde.org/stable/release-service/$pkgver/src/pimcommon-$pkgver.tar.xz"
+options="net" # net required for tests
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_DESIGNERPLUGIN=ON
+	cmake --build build
+}
+
+check() {
+	wlheadless-run -- ctest --test-dir build -E "pimcommon-needupdateversion-needupdateversionwidgettest"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+sha512sums="
+843687c75181bcd6851dac461192a72d67bc8c0b33e3d3581dcd181da0a0c37097e8a87aa448e801133d55635c0f54ebe1bc4334d5d5c1450477f7a0a1ef9932  pimcommon-26.08.3.tar.xz
+"

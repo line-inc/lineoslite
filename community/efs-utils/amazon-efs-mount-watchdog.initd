@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+
+# This init script uses supervise-daemon.
+# See https://github.com/OpenRC/openrc/blob/master/supervise-daemon-guide.md
+#
+command="/usr/bin/amazon-efs-mount-watchdog"
+supervisor=supervise-daemon
+pidfile="/run/amazon-efs-mount-watchdog.pid"
+respawn_delay=15
+
+depend() {
+	need net
+	provide amazon-efs-mount-watchdog
+}

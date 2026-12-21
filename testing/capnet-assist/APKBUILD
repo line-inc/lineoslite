@@ -1,0 +1,37 @@
+# Contributor: Angelo Verlain <hey@vixalien.com>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=capnet-assist
+pkgver=9.0.0
+pkgrel=0
+pkgdesc="Captive Portal Assistant for elementary OS"
+url="https://github.com/elementary/capnet-assist"
+arch="all"
+license="GPL-3.0-or-later"
+makedepends="
+	granite7-dev
+	gcr4-dev
+	gtk4.0-dev
+	libadwaita-dev
+	meson
+	vala
+	webkit2gtk-6.0-dev
+	"
+subpackages="$pkgname-lang"
+source="$pkgname-$pkgver.tar.gz::https://github.com/elementary/capnet-assist/archive/refs/tags/$pkgver.tar.gz"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+sha512sums="
+6f7163a0134cb57cfe19ddbbcad81047017a7dd553814191f5e4778a6f9854de7b8105bbd4a6669d1a2d4fad649e06ae0682852bce7712123e0a5049a282836d  capnet-assist-9.0.0.tar.gz
+"

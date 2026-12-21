@@ -1,0 +1,92 @@
+# Contributor: Philipp Glaum <p@pglaum.de>
+# Maintainer:
+pkgname=py3-requests-cache
+pkgver=1.3.3
+pkgrel=0
+pkgdesc="Persistent cache for requests library"
+url="https://github.com/requests-cache/requests-cache"
+arch="noarch"
+license="BSD-3-Clause"
+depends="
+	py3-attrs
+	py3-cattrs
+	py3-platformdirs
+	py3-requests
+	py3-url-normalize
+	py3-urllib3
+	py3-typing-extensions
+	"
+makedepends="
+	py3-gpep517
+	py3-hatchling
+	py3-poetry-core
+	py3-wheel
+	"
+checkdepends="
+	py3-itsdangerous
+	py3-mock
+	py3-mongo
+	py3-msgpack
+	py3-orjson
+	py3-pytest
+	py3-pytest-xdist
+	py3-requests-mock
+	py3-responses
+	py3-rich
+	py3-time-machine
+	py3-timeout-decorator
+	py3-ujson
+	py3-yaml
+	"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/requests-cache/requests-cache/archive/refs/tags/v$pkgver.tar.gz
+	url-normalize-3.0.1.patch
+	"
+builddir="$srcdir/requests-cache-$pkgver"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+
+	# XXX: Various tests are flaky because they are "timing-sensitive".
+	# Upstream recommends disabling them for now.
+	#
+	# See <https://github.com/requests-cache/requests-cache/issues/1033>
+	local skip_tests="
+		not test_request_expire_after__prepared_request
+		and not test_stale_if_error__error_code
+		and not test_request_only_if_cached__stale_if_error__expired
+		"
+	# Tests fail on ppc64le CI, the first two previously reported above
+	case "$CARCH" in
+	ppc64le) skip_tests="$skip_tests
+		and not test_delete__expired
+		and not test_delete__expired__per_request
+		and not test_delete__older_than
+		and not test_request_expire_after__enable_expiration
+		and not test_reset_expiration__extend_expiration
+		and not test_stale_if_error__exception[http+mock://requests-cache.com/etag]
+		and not test_stale_if_error__exception[http+mock://requests-cache.com/text]
+		and not test_stale_while_revalidate__time
+		"
+	esac
+	# shellcheck disable=SC2116
+	.testenv/bin/python3 -m pytest -n auto --ignore tests/integration \
+		-k "$(echo $skip_tests)"
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+
+sha512sums="
+61e9570295e1c6351a1c65afe2b693be47f76951aacb1a1ef9852f45214738c459de90fa14109f9322dd3d77f9b52ad0f98b741cdb9b3cb57a339a91549f02ac  py3-requests-cache-1.3.3.tar.gz
+2c14ef0ada875e35aa168ff1be78c574c03ea20414f95e18c1b3f2fceca636c36c2eb6f2c1265f10722b665ab92532c411d7253b6ee9599eda3206ddf9fabc81  url-normalize-3.0.1.patch
+"

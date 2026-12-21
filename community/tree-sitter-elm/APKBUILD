@@ -1,0 +1,29 @@
+# Contributor: Jakub Jirutka <jakub@jirutka.cz>
+# Maintainer: Jakub Jirutka <jakub@jirutka.cz>
+pkgname=tree-sitter-elm
+pkgver=5.9.4
+pkgrel=0
+pkgdesc="Elm grammar for tree-sitter"
+url="https://github.com/elm-tooling/tree-sitter-elm"
+arch="all"
+license="MIT"
+makedepends="tree-sitter-dev"
+checkdepends="tree-sitter-cli"
+install_if="tree-sitter-grammars"
+source="https://github.com/elm-tooling/tree-sitter-elm/archive/v$pkgver/tree-sitter-elm-$pkgver.tar.gz"
+
+build() {
+	abuild-tree-sitter build
+}
+
+check() {
+	tree-sitter test
+}
+
+package() {
+	DESTDIR="$pkgdir" abuild-tree-sitter install
+}
+
+sha512sums="
+444f10e5c54eaa13e797d798ea20d069466a7cf0fd0172fc7d4cb27f6cb22f2e00dd12d3e3602709352e36acb8f84001e267a84f8df1e43d56add901538deccb  tree-sitter-elm-5.9.4.tar.gz
+"

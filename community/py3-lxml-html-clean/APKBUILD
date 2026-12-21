@@ -1,0 +1,37 @@
+# Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
+# Maintainer: Antoine Martin (ayakael) <dev@ayakael.net>
+pkgname=py3-lxml-html-clean
+pkgver=0.4.6
+pkgrel=0
+#_pkgreal is used by apkbuild-pypi to find modules at PyPI
+_pkgreal=lxml_html_clean
+pkgdesc="HTML cleaner from lxml project"
+url="https://pypi.python.org/project/lxml-html-clean"
+arch="noarch"
+license="BSD-3-Clause"
+# missing py3-memory-profiler
+checkdepends="py3-pytest py3-lxml"
+makedepends="py3-setuptools py3-gpep517 py3-wheel"
+source="$pkgname-$pkgver.tar.gz::https://github.com/fedora-python/lxml_html_clean/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages .testenv
+	.testenv/bin/python3 -m installer .dist/*.whl
+	.testenv/bin/python3 -m unittest -v tests.test_clean
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" \
+		.dist/*.whl
+}
+sha512sums="
+f2122af80ba5cb91d3842df013bcafbd651a3abc15ffc11e48f1ed7ffc09547d6a8dda7e8196460a50f034e9fcdb7c8c790093cbb7bfb3344e423f7bf85887bb  py3-lxml-html-clean-0.4.6.tar.gz
+"
