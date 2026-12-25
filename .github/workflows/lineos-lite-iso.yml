@@ -1,0 +1,95 @@
+# LineOS Lite ISO build - Line Inc. (https://lineinc.ro)
+#
+# Builds the LineOS Lite live ISO for x86 and x86_64 on a GitHub runner
+# (privileged Docker is fine on ubuntu-latest). The run can be started by
+# hand (workflow_dispatch) or when linebrowser.env changes.
+#
+# Result: ISO + .sha256 uploaded as workflow artifacts; when run with
+# release=true, also attached to a GitHub release at tag lineos-lite-v<TAG>.
+
+name: LineOS Lite ISO
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - "lineos-lite/linebrowser.env"
+      - ".github/workflows/lineos-lite-iso.yml"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Attach the ISOs to a release (lineos-lite-v<TAG>)"
+        type: boolean
+        default: false
+      arch:
+        description: "Arch to build (x86_64, x86, or both)"
+        type: choice
+        options: [ both, x86_64, x86 ]
+        default: both
+
+concurrency:
+  group: lineos-lite-iso
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+    steps:
+      - id: p
+        run: |
+          case "${{ inputs.arch || 'both' }}" in
+            x86_64) echo 'matrix=["x86_64"]' >> "$GITHUB_OUTPUT" ;;
+            x86)    echo 'matrix=["x86"]'    >> "$GITHUB_OUTPUT" ;;
+            *)      echo 'matrix=["x86_64","x86"]' >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build ${{ matrix.arch }} ISO
+        run: |
+          mkdir -p out
+          bash lineos-lite/build-iso.sh "${{ matrix.arch }}" "$PWD/out"
+          ls -la out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iso-${{ matrix.arch }}
+          path: |
+            out/*.iso
+            out/*.iso.sha256
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: ${{ inputs.release == true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: iso-*
+          path: iso
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          . lineos-lite/linebrowser.env 2>/dev/null || true
+          TAG="lineos-lite-v${LINEOS_LITE_VERSION:-1.0}"
+          ls -la iso
+          gh release view "$TAG" >/dev/null 2>&1 \
+            && gh release upload "$TAG" iso/* --clobber \
+            || gh release create "$TAG" iso/* \
+                 --title "LineOS Lite ${LINEOS_LITE_VERSION:-1.0} (LineBrowser ${LINEBROWSER_VERSION})" \
+                 --notes "LineOS Lite live ISO with LineBrowser ${LINEBROWSER_VERSION}."
