@@ -3,7 +3,7 @@
 <h1 align="center">LineOS Lite 1.0</h1>
 
 <p align="center"><b>The lightweight LineOS by Line Inc.</b> - Xfce desktop on Alpine Linux for old and new PCs.<br>
-<a href="https://line-inc.github.io/lineoslite/">Website</a> · <a href="https://lineinc.ro">lineinc.ro</a> · big sister: <a href="https://github.com/Line-Incorporated/lineiso">LineOS 1.0</a></p>
+<a href="https://line-inc.github.io/lineoslite/">Website</a> · <a href="https://lineinc.ro">lineinc.ro</a> · big sister: <a href="https://github.com/line-inc/lineiso">LineOS 1.0</a></p>
 
 <p align="center">
   <img src="docs/gallery/desktop.png" width="49%" alt="LineOS Lite desktop">
