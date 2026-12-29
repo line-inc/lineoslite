@@ -138,14 +138,19 @@ setup_services() {
 	command -v rc-update >/dev/null || return 0
 	rc-update add lineos-plymouth sysinit >/dev/null 2>&1
 	rc-update add lineos-plymouth-quit default >/dev/null 2>&1
+	rc-update add lineos-splash-video default >/dev/null 2>&1
 	return 0
 }
 
 setup() {
 	[ "$(id -u)" -eq 0 ] || die "--setup must run as root"
+	# The 1.1 animation is a short video played by lineos-splash-video right
+	# before LightDM; Plymouth is kept on the minimal spinner so the two
+	# animations never overlap. The old "lineos-lite" script theme is still
+	# available for users who switch to it manually with `--set lineos`.
 	case "$(current_theme)" in
 		lineos-lite|lineos-lite-spinner) ;;
-		*) set_plymouth_theme lineos-lite ;;
+		*) set_plymouth_theme lineos-lite-spinner ;;
 	esac
 	setup_services
 	in_chroot || setup_cmdline

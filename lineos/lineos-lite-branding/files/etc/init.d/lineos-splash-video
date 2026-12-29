@@ -1,0 +1,30 @@
+#!/sbin/openrc-run
+# LineOS Lite splash video - Copyright (c) Line Inc. License: GPL-3.0-only.
+# https://lineinc.ro
+#
+# Plays the Line Inc. splash video fullscreen via mpv (DRM backend) right
+# before LightDM starts. Runs once per boot.
+
+description="LineOS Lite splash video"
+
+VIDEO=/usr/share/lineos-lite/splash.mp4
+
+depend() {
+	need dev
+	after lineos-plymouth-quit modules udev-settle
+	before display-manager lightdm xdm
+	keyword -prefix -vserver -lxc -docker -podman
+}
+
+start() {
+	[ -r "$VIDEO" ] || return 0
+	command -v mpv >/dev/null || return 0
+	grep -qw "splash=none" /proc/cmdline && return 0
+
+	ebegin "Playing LineOS splash"
+	# fbcon is already free (lineos-plymouth-quit released it)
+	mpv --vo=drm --no-audio --really-quiet --no-config \
+	    --no-input-default-bindings --no-osc --no-osd-bar \
+	    --no-input-terminal --fs --end=30 "$VIDEO" >/dev/null 2>&1
+	eend 0
+}

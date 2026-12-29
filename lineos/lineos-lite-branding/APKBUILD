@@ -1,13 +1,13 @@
 # LineOS Lite branding - Copyright (c) Line Inc. License: GPL-3.0-only.
 # Maintainer: Line Inc. <packages@lineinc.ro>
 pkgname=lineos-lite-branding
-pkgver=1.0
+pkgver=1.1
 pkgrel=${LINEOS_PKGREL:-0}
 pkgdesc="LineOS Lite branding: os-release, boot animation, wallpapers, icons, avatars, Xfce and login screen look"
 url="https://lineinc.ro"
 arch="noarch"
 license="GPL-3.0-only AND custom"
-depends="plymouth plymouth-drm yad fastfetch xrandr python3"
+depends="plymouth plymouth-drm yad fastfetch xrandr python3 mpv"
 install="$pkgname.post-install $pkgname.post-upgrade"
 triggers="$pkgname.trigger=/usr/lib:/etc:/etc/mkinitfs:/usr/lib/grub/*:/usr/share/applications"
 # the LineOS Lite init (live system + boot animation) is Alpine's current
