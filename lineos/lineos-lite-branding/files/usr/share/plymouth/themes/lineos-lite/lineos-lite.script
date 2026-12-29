@@ -1,18 +1,18 @@
-# LineOS Lite 1.0 boot animation
+# LineOS Lite 1.1 boot animation
 # Copyright (c) Line Inc. License: GPL-3.0-only. - https://lineinc.ro
 #
 # On pure black:
 #   1. the green LineOS square fades in at the centre
 #   2. it glides to the left
-#   3. "LineOS" is revealed letter by letter to its right, then "Lite 1.0" below
-#   4. "1.0" and "LineOS" retract into the square, which glides back to the
+#   3. "LineOS" is revealed letter by letter to its right, then "Lite 1.1" below
+#   4. "1.1" and "LineOS" retract into the square, which glides back to the
 #      centre (logo only, no text)
 #   5. a white spinning ring fades in below the logo until boot finishes
 # On shutdown / reboot the intro is skipped (centred logo + ring at once).
 # The disk-encryption password prompt works at any moment.
 #
 # Images (generated, see README in this folder): logo.png, logo-glow.png,
-# letter0..5.png ("LineOS" split per letter, same canvas), version.png ("Lite 1.0"),
+# letter0..5.png ("LineOS" split per letter, same canvas), version.png ("Lite 1.1"),
 # spinner.png, entry.png, bullet.png. All sizes follow the square size S.
 
 Window.SetBackgroundTopColor(0, 0, 0);
@@ -31,7 +31,7 @@ K = S / 480;                              # assets are drawn for S = 480
 
 LEFT_X   = center_x - 1.86 * S;           # square centre while the title shows
 TEXT_GAP = 0.312 * S;                     # square -> "LineOS"
-VER_GAP  = 0.259 * S;                     # square -> "1.0"
+VER_GAP  = 0.259 * S;                     # square -> "1.1"
 
 # --------------------------------------------------------------- timeline --
 # seconds since the splash appeared (the reference video minus its 4.45 s

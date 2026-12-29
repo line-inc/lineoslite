@@ -17,7 +17,7 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$(mkdir -p "${2:-$SRC/out}" && cd "${2:-$SRC/out}" && pwd)"
 REPO="${3:-https://line-inc.github.io/lineoslite/v3.25}"
 ALPINE=v3.25
-TAG="${LINEOS_LITE_VERSION:-1.0}"
+TAG="${LINEOS_LITE_VERSION:-1.1}"
 PLATFORM=linux/amd64; [[ $ARCH == x86 ]] && PLATFORM=linux/386
 
 mounts=(-v "$SRC:/src:ro" -v "$OUT:/out")
