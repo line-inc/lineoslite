@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=LineEnvironment
+GenericName=LineEnvironment (JWM)
+Comment=Ultra-light JWM desktop by Line Inc.
+Comment[ro]=Desktop JWM ultra-ușor de la Line Inc.
+Exec=/usr/local/bin/lineenv-session
+TryExec=/usr/bin/jwm
+Type=Application
+DesktopNames=LineEnvironment
+Keywords=jwm;line;lightweight;

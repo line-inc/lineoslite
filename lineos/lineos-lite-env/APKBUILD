@@ -1,0 +1,24 @@
+# LineEnvironment for LineOS Lite - Copyright (c) Line Inc. License: GPL-3.0-only.
+# Maintainer: Line Inc. <packages@lineinc.ro>
+#
+# Ultra-low-idle desktop for LineOS Lite: JWM + tint2 + feh + dmenu + pcmanfm
+# + xterm. Idle RSS around 50 MB vs XFCE's ~190 MB. Shows up as a session
+# called "LineEnvironment" in LightDM alongside Xfce.
+pkgname=lineos-lite-env
+pkgver=1.0
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="LineEnvironment: ultra-light JWM desktop for LineOS Lite"
+url="https://lineinc.ro"
+arch="noarch"
+license="GPL-3.0-only"
+depends="jwm tint2 feh dmenu xterm pcmanfm lxappearance xdg-utils dbus-x11 ttf-dejavu"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a "$startdir"/files/. "$pkgdir"/
+	chown -R root:root "$pkgdir"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir"/usr/local/bin/*
+}

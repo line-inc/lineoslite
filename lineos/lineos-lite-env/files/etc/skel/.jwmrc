@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<JWM>
+    <StartupCommand>feh --bg-scale /usr/share/lineos-lite/wallpaper.jpg 2&gt;/dev/null &amp;</StartupCommand>
+    <StartupCommand>tint2 2&gt;/dev/null &amp;</StartupCommand>
+    <RootMenu onroot="12" labeled="true" label="LineOS">
+        <Program icon="utilities-terminal" label="Terminal">xterm</Program>
+        <Program icon="system-file-manager" label="Fișiere">pcmanfm</Program>
+        <Program icon="web-browser" label="Line Browser">xdg-open https://browser.lineinc.ro</Program>
+        <Separator/>
+        <Program icon="system-run" label="Rulează...">dmenu_run</Program>
+        <Program icon="preferences-system" label="Setări">lxappearance</Program>
+        <Separator/>
+        <Restart label="Repornește LineEnvironment"/>
+        <Exit label="Deconectare" confirm="true"/>
+    </RootMenu>
+    <Group><Option>tiled</Option></Group>
+    <Desktops width="1" height="1"/>
+    <DoubleClickSpeed>400</DoubleClickSpeed>
+    <DoubleClickDelta>2</DoubleClickDelta>
+    <FocusModel>click</FocusModel>
+    <SnapMode distance="10">border</SnapMode>
+    <MoveMode>opaque</MoveMode>
+    <ResizeMode>opaque</ResizeMode>
+    <WindowStyle>
+        <Font>DejaVu Sans-9</Font>
+        <Width>2</Width>
+        <Height>22</Height>
+        <Corner>3</Corner>
+        <Foreground>#eeeeee</Foreground>
+        <Background>#2a2a2a</Background>
+        <Outline>#1a1a1a</Outline>
+        <Opacity>1.0</Opacity>
+        <Active>
+            <Foreground>#000000</Foreground>
+            <Background>#39c653</Background>
+            <Outline>#1e7a33</Outline>
+            <Opacity>1.0</Opacity>
+        </Active>
+    </WindowStyle>
+    <MenuStyle>
+        <Font>DejaVu Sans-10</Font>
+        <Foreground>#eeeeee</Foreground>
+        <Background>#2a2a2a</Background>
+        <Active><Foreground>#000000</Foreground><Background>#39c653</Background></Active>
+    </MenuStyle>
+    <ShutdownCommand>poweroff</ShutdownCommand>
+    <RebootCommand>reboot</RebootCommand>
+</JWM>

@@ -1,0 +1,19 @@
+#!/bin/sh
+# LineEnvironment session launcher.
+# Plays the LineOS splash video (if present) and starts JWM with tint2 and
+# the Line wallpaper, all via JWM's own StartupCommand entries. Idle RSS
+# target: ~50 MB.
+set -e
+
+if [ -f /usr/share/lineos-lite/splash.mp4 ] && command -v mpv >/dev/null; then
+    mpv --fullscreen --no-audio --really-quiet --no-config \
+        --no-input-default-bindings --no-osc --cursor-autohide=always --no-border \
+        --loop-file=no /usr/share/lineos-lite/splash.mp4 >/dev/null 2>&1 || true
+fi
+
+# Seed the user's .jwmrc from /etc/skel the first time
+if [ ! -f "$HOME/.jwmrc" ] && [ -r /etc/skel/.jwmrc ]; then
+    cp /etc/skel/.jwmrc "$HOME/.jwmrc"
+fi
+
+exec jwm
